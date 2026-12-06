@@ -41,6 +41,7 @@ import { isVideoExtension } from './utils/mediaTypeDetector';
 import { trackActivityEvent } from './utils/usageTelemetry';
 import { initKeepAwake } from './utils/keepAwakeManager';
 import { addRecentMediaItem } from './utils/recentHistoryManager';
+import { getGateAuthHeaders, setGateToken } from './utils/gateAuth';
 import {
   parseUrlState,
   syncUrlState,
@@ -647,6 +648,46 @@ function App() {
   const initialAlbumTarget = useMemo(() => {
     const { albumQuery } = parseUrlState();
     return albumQuery || undefined;
+  }, []);
+
+  // Watch for remote session invalidation (e.g. "Sign Out" clicked on another device)
+  useEffect(() => {
+    let cancelled = false;
+    const checkSession = async () => {
+      if (cancelled || document.visibilityState === 'hidden') return;
+      try {
+        const res = await fetch('/_gate/status', {
+          cache: 'no-store',
+          headers: getGateAuthHeaders(),
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) return;
+        const data = await res.json().catch(() => null);
+        if (!cancelled && data && data.authenticated === false) {
+          setGateToken('');
+          window.location.replace('/');
+        }
+      } catch {
+        // Ignore offline/network errors
+      }
+    };
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void checkSession();
+      }
+    };
+
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    const intervalId = window.setInterval(checkSession, 15000);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   return (

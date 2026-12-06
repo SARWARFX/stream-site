@@ -643,14 +643,19 @@ async function handleGateApi(request, env, pathname) {
   }
 
   if (pathname === "/_gate/logout" && request.method === "POST") {
+    let globalRevoked = false;
     if (env.SITE_KV) {
       await env.SITE_KV.put("GATE_EPOCH", String(Date.now()));
+      globalRevoked = true;
     }
     return jsonRes(
       {
         ok: true,
         authenticated: false,
-        message: "Signed out everywhere. All active sessions invalidated.",
+        globalRevoked,
+        message: globalRevoked
+          ? "Signed out everywhere. All active sessions invalidated."
+          : "Signed out on this device (SITE_KV not bound for global revocation).",
       },
       200,
       { "Set-Cookie": `${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` }
