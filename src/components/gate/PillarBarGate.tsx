@@ -943,7 +943,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     if (typeof window === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      if (isModalOpen || showTelemetry || isClearConfirmOpen || isInstallDialogOpen || notFoundInfo.isOpen) return;
+      if (isModalOpen || showTelemetry || showAdminControl || isClearConfirmOpen || isInstallDialogOpen || notFoundInfo.isOpen) return;
 
       const target = e.target as HTMLElement | null;
       if (
@@ -994,6 +994,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       } else if (key === 'g') {
         e.preventDefault();
         handleOpenTelemetryWithDay(0);
+      } else if (key === 'u') {
+        e.preventDefault();
+        setShowAdminControl(true);
       } else if (key === 'k') {
         e.preventDefault();
         setShowShortcutsNotification(true);
@@ -1008,6 +1011,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   }, [
     isModalOpen,
     showTelemetry,
+    showAdminControl,
     isClearConfirmOpen,
     isInstallDialogOpen,
     notFoundInfo.isOpen,
@@ -1705,6 +1709,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             ['Shift', 'Switch Page (Current Tab)'],
             ['C', 'Clear Cache'],
             ['G', 'Usage Telemetry Graph'],
+            ['U', 'Settings & Upload'],
             ['/', 'Focus Search'],
             ['K', 'Toggle Shortcuts'],
           ].map(([keyLabel, desc]) => (
