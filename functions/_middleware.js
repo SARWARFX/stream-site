@@ -198,13 +198,13 @@ function buildOfflineHtml() {
     cursor:pointer;
   }
   .wall-left{
-    position:relative;width:100%;height:92dvh;
-    display:flex;align-items:center;justify-content:flex-start;padding-left:1vw;
+    position:relative;width:100%;height:96dvh;
+    display:flex;align-items:center;justify-content:flex-start;padding-left:7vw;
     transform:rotateY(38deg) translateZ(10px);transform-origin:left center;
     transform-style:preserve-3d;pointer-events:none;
   }
   .wall-left-frame{
-    position:relative;width:16vw;height:82dvh;border-radius:0;overflow:hidden;
+    position:relative;width:58.5%;height:92dvh;border-radius:0;overflow:hidden;
     box-shadow:none;border:none;pointer-events:auto;cursor:pointer;
   }
   .wall-left-frame video{
@@ -240,10 +240,11 @@ function buildOfflineHtml() {
   }
   .p-strip{display:none}
   @media (orientation:portrait),(max-width:768px){
+    .marquee{display:none}
     .theater{grid-template-columns:1fr;perspective:none;padding:0}
-    .wall-left{transform:none;justify-content:center;padding-left:0;height:100dvh}
-    .wall-left-frame{width:82vw;height:auto;max-height:78dvh}
-    .wall-left-frame video{width:100%;height:auto;max-height:78dvh;object-fit:contain}
+    .wall-left{position:fixed;inset:0;width:100%;height:100dvh;transform:none;justify-content:center;padding-left:0;z-index:1}
+    .wall-left-frame{width:100%;height:100%}
+    .wall-left-frame video{width:100%;height:100%;object-fit:cover}
     .wall-right{display:none}
     .p-strip{
       display:block;position:fixed;left:0;right:0;height:15dvh;z-index:65;
@@ -336,7 +337,7 @@ function buildOfflineHtml() {
   @keyframes introFade{0%{opacity:0}100%{opacity:1}}
 </style>
 </head>
-<body>
+<body class="login-open">
   <div id="intro" aria-hidden="true"><div class="w">SARWARFX</div></div>
   <div class="marquee" aria-hidden="true">
     <div class="track">${slidesHtml}</div>
@@ -353,7 +354,7 @@ function buildOfflineHtml() {
   </main>
   <div class="p-strip p-strip-top" aria-hidden="true"><div class="h-reel h-reel-ltr" id="reel-top"></div></div>
   <div class="p-strip p-strip-bottom" aria-hidden="true"><div class="h-reel h-reel-rtl" id="reel-bottom"></div></div>
-  <div class="login-overlay" id="vault-overlay" aria-hidden="true">
+  <div class="login-overlay" id="vault-overlay" aria-hidden="false">
     <div class="gate-box" id="gate-box">
       <div class="notif-head">
         <div class="tag"><span class="ping-sq"></span><span>// RESTRICTED ARCHIVE</span></div>
