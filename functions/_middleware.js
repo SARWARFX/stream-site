@@ -732,9 +732,15 @@ function renderGatePage({ unlocked, isHidden, errorMsg = "" }) {
           else{setDeskStage(deskStage===0?1:0);}
         });
       }
-      if(wp)wp.addEventListener("click",function(){if(isMob()){document.body.classList.add("notif-open");playGateVideos();}});
-      if(cx)cx.addEventListener("click",function(){document.body.classList.remove("notif-open");pauseGateVideos();});
-      if(bd)bd.addEventListener("click",function(e){if(e.target===bd&&isMob()){document.body.classList.remove("notif-open");pauseGateVideos();}});
+      document.addEventListener("click",function(e){
+        if(!isMob())return;
+        if(document.body.classList.contains("notif-open"))return;
+        if(e.target===cx)return;
+        document.body.classList.add("notif-open");
+        playGateVideos();
+      });
+      if(cx)cx.addEventListener("click",function(e){e.stopPropagation();document.body.classList.remove("notif-open");pauseGateVideos();});
+      if(bd)bd.addEventListener("click",function(e){if(e.target===bd&&isMob()){e.stopPropagation();document.body.classList.remove("notif-open");pauseGateVideos();}});
     })();
   </script>
 </body>
@@ -763,10 +769,16 @@ async function handleSecretGate(request, env) {
       setCookieHeader = `${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
     } else if (!unlocked && submittedPin) {
       if (timingSafeEqual(submittedPin, secretPin)) {
-        unlocked = true;
-        const expMs = Date.now() + 10 * 60 * 1000;
+        const expMs = Date.now() + 24 * 60 * 60 * 1000;
         const signed = await signGateToken(secretPin, expMs);
-        setCookieHeader = `${cookieName}=${signed}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=600`;
+        return new Response(null, {
+          status: 303,
+          headers: {
+            Location: "/",
+            "Set-Cookie": `${cookieName}=${signed}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=86400`,
+            "Cache-Control": "no-store",
+          },
+        });
       } else {
         errorMsg = "Incorrect PIN.";
       }
@@ -809,12 +821,160 @@ async function checkSiteHidden(env) {
   return isSiteHidden(env.HIDE_THE_SITE);
 }
 
+function jsonRes(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...extraHeaders,
+    },
+  });
+}
+
+async function isGateAuthenticated(request, env) {
+  const secretPin = typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "";
+  if (!secretPin) return false;
+  const token = getCookie(request, "__sg_auth");
+  return verifyGateToken(secretPin, token);
+}
+
+async function handleGateApi(request, env, pathname) {
+  const secretPin = typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "";
+  const cookieName = "__sg_auth";
+  const authenticated = await isGateAuthenticated(request, env);
+
+  if (pathname === "/_gate/status" && request.method === "GET") {
+    const isHidden = await checkSiteHidden(env);
+    return jsonRes({ authenticated, isHidden });
+  }
+
+  if (pathname === "/_gate/auth" && request.method === "POST") {
+    if (!secretPin) return jsonRes({ error: "Gate PIN not configured" }, 500);
+    const body = await request.json().catch(() => ({}));
+    const pin = String(body.pin || "").trim();
+    if (!pin || !timingSafeEqual(pin, secretPin)) {
+      return jsonRes({ error: "Incorrect PIN" }, 403);
+    }
+    const expMs = Date.now() + 24 * 60 * 60 * 1000;
+    const signed = await signGateToken(secretPin, expMs);
+    return jsonRes(
+      { ok: true, authenticated: true },
+      200,
+      { "Set-Cookie": `${cookieName}=${signed}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=86400` }
+    );
+  }
+
+  if (!authenticated) {
+    return jsonRes({ error: "Unauthorized" }, 401);
+  }
+
+  if (pathname === "/_gate/visibility" && request.method === "POST") {
+    const body = await request.json().catch(() => ({}));
+    const action = String(body.action || "");
+    if (action === "logout") {
+      return jsonRes(
+        { ok: true, authenticated: false },
+        200,
+        { "Set-Cookie": `${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` }
+      );
+    }
+    if (action === "open" || action === "hidden") {
+      if (!env.SITE_KV) return jsonRes({ error: "SITE_KV not bound" }, 500);
+      await env.SITE_KV.put("HIDE_THE_SITE", action);
+      return jsonRes({ ok: true, isHidden: action === "hidden" });
+    }
+    return jsonRes({ error: "Invalid action" }, 400);
+  }
+
+  if (!env.HF_TOKEN) {
+    return jsonRes({ error: "HF_TOKEN not configured" }, 500);
+  }
+  const hfHeaders = { Authorization: `Bearer ${env.HF_TOKEN}` };
+
+  if (pathname === "/_gate/folders" && request.method === "GET") {
+    const url = new URL(request.url);
+    const folder = url.searchParams.get("folder") || "";
+    const encoded = folder
+      ? "/" + folder.split("/").filter(Boolean).map(encodeURIComponent).join("/")
+      : "";
+    const treeUrl = `https://huggingface.co/api/datasets/${REPO_ID}/tree/main${encoded}?recursive=${folder ? "false" : "true"}`;
+    const r = await fetch(treeUrl, { headers: hfHeaders });
+    if (!r.ok) return jsonRes({ error: `HF tree HTTP ${r.status}` }, r.status);
+    const data = await r.json();
+    return jsonRes({ items: data });
+  }
+
+  if (pathname === "/_gate/presign" && request.method === "POST") {
+    const body = await request.json().catch(() => ({}));
+    const size = Number(body.size);
+    const oid = String(body.oid || "");
+    if (!oid || !Number.isFinite(size)) return jsonRes({ error: "Missing oid/size" }, 400);
+
+    const batchRes = await fetch(`https://huggingface.co/datasets/${REPO_ID}.git/info/lfs/objects/batch`, {
+      method: "POST",
+      headers: {
+        ...hfHeaders,
+        Accept: "application/vnd.git-lfs+json",
+        "Content-Type": "application/vnd.git-lfs+json",
+      },
+      body: JSON.stringify({
+        operation: "upload",
+        transfers: ["basic"],
+        objects: [{ oid, size }],
+      }),
+    });
+    if (!batchRes.ok) return jsonRes({ error: `LFS batch HTTP ${batchRes.status}` }, batchRes.status);
+    const batchData = await batchRes.json();
+    const obj = batchData.objects && batchData.objects[0];
+    if (obj && obj.error) return jsonRes({ error: obj.error.message || "LFS error" }, 400);
+    return jsonRes({
+      upload: obj && obj.actions ? obj.actions.upload || null : null,
+      verify: obj && obj.actions ? obj.actions.verify || null : null,
+    });
+  }
+
+  if (pathname === "/_gate/commit" && request.method === "POST") {
+    const body = await request.json().catch(() => ({}));
+    const files = Array.isArray(body.files) ? body.files : [];
+    if (files.length === 0) return jsonRes({ error: "No files to commit" }, 400);
+    const summary = String(body.summary || `Upload ${files.length} file(s) via Site Control`);
+    const ndjson = [
+      JSON.stringify({ key: "header", value: { summary } }),
+      ...files.map((f) =>
+        JSON.stringify({
+          key: "lfsFile",
+          value: { path: f.path, algo: "sha256", oid: f.oid, size: Number(f.size) },
+        })
+      ),
+    ].join("\n");
+
+    const commitRes = await fetch(`https://huggingface.co/api/datasets/${REPO_ID}/commit/main`, {
+      method: "POST",
+      headers: { ...hfHeaders, "Content-Type": "application/x-ndjson" },
+      body: ndjson,
+    });
+    if (!commitRes.ok) {
+      const errText = await commitRes.text();
+      return jsonRes({ error: `Commit HTTP ${commitRes.status}: ${errText}` }, commitRes.status);
+    }
+    const result = await commitRes.json().catch(() => ({ ok: true }));
+    return jsonRes({ ok: true, result });
+  }
+
+  return jsonRes({ error: "Not found" }, 404);
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const gatePath = normalizeGatePath(context.env.GATE_PATH);
   const reqPath = normalizeGatePath(url.pathname);
   if (gatePath && reqPath === gatePath) {
     return handleSecretGate(context.request, context.env);
+  }
+
+  if (url.pathname.startsWith("/_gate/")) {
+    return handleGateApi(context.request, context.env, url.pathname);
   }
 
   // Always serve the wallpaper, slideshow images, and gate portrait videos in both open & hidden states
@@ -831,6 +991,11 @@ export async function onRequest(context) {
   }
 
   if (await checkSiteHidden(context.env)) {
+    // Allow authenticated owner ("Unlocked Only For Me") to bypass the locked screen
+    if (await isGateAuthenticated(context.request, context.env)) {
+      return context.next();
+    }
+
     const assetPath = resolveHiddenAssetPath(url.pathname);
     if (assetPath) {
       return proxyHiddenAsset(context.request, context.env, assetPath);
