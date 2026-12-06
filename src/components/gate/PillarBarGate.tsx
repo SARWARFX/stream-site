@@ -332,9 +332,23 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const [offlineBrowsing, setOfflineBrowsing] = useState<boolean>(() => isBrowsingOffline());
   const [showShortcutsNotification, setShowShortcutsNotification] = useState<boolean>(false);
   const [showAdminControl, setShowAdminControl] = useState<boolean>(false);
+  const [isGateAdmin, setIsGateAdmin] = useState<boolean>(false);
   const networkType = useNetworkType();
   const [isInstallDialogOpen, setIsInstallDialogOpen] = useState(false);
   const [appStandalone, setAppStandalone] = useState(() => isStandalone());
+
+  useEffect(() => {
+    let active = true;
+    fetch('/_gate/status', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && d) setIsGateAdmin(Boolean(d.authenticated));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [showAdminControl]);
 
   useEffect(() => {
     setAppStandalone(isStandalone());
@@ -1389,6 +1403,35 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               </div>
             )}
 
+            {/* Settings Gear Icon beside Search Box (Visible only when authenticated as admin) */}
+            {isGateAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  hapticLight();
+                  setShowAdminControl(true);
+                }}
+                className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none text-[#64748b] hover:text-white transition-colors cursor-pointer select-none"
+                style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+                title="Site Control & Upload"
+                aria-label="Open Site Control & Upload"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </button>
+            )}
+
             {/* Offline Text Indicator beside Search Box */}
             {offlineBrowsing && (
               <span
@@ -1633,33 +1676,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               </button>
             )
           )}
-
-          {/* Settings Gear Icon (Opens Lock/Unlock & Direct Uploader) */}
-          <button
-            type="button"
-            onClick={() => {
-              hapticLight();
-              setShowAdminControl(true);
-            }}
-            className="ml-3.5 shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none text-[#64748b] hover:text-white transition-colors cursor-pointer select-none"
-            style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-            title="Site Control & Upload"
-            aria-label="Open Site Control & Upload"
-          >
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-          </button>
         </div>
       </footer>
 
