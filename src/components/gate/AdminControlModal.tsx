@@ -57,6 +57,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
+  const [gateKey, setGateKey] = useState('');
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
 
@@ -121,12 +122,13 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       const r = await fetch('/_gate/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin }),
+        body: JSON.stringify({ gateKey, pin }),
       });
       if (!r.ok) {
-        setPinError('Incorrect PIN.');
+        setPinError('Invalid Gate Key or PIN.');
         return;
       }
+      setGateKey('');
       setPin('');
       setAuthenticated(true);
       fetchStatus();
@@ -278,15 +280,25 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       ) : !authenticated ? (
         <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3">
           <p className="text-xs text-neutral-300">
-            Enter your <span className="font-mono text-white">GATE_PIN</span> to unlock site visibility controls and direct uploads.
+            Enter your <span className="font-mono text-white">GATE_PATH</span> and{' '}
+            <span className="font-mono text-white">GATE_PIN</span> to unlock site visibility controls and direct uploads.
           </p>
+          <input
+            type="password"
+            value={gateKey}
+            onChange={(e) => setGateKey(e.target.value)}
+            placeholder="Enter GATE_PATH"
+            autoFocus
+            required
+            className="w-full px-3 py-2.5 bg-black/50 border border-white/15 text-white font-mono text-sm outline-none focus:border-[#38bdf8]"
+          />
           <input
             type="password"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             placeholder="Enter GATE_PIN"
             inputMode="numeric"
-            autoFocus
+            required
             className="w-full px-3 py-2.5 bg-black/50 border border-white/15 text-white font-mono text-sm outline-none focus:border-[#38bdf8]"
           />
           {pinError && <div className="text-xs font-mono text-rose-400">{pinError}</div>}

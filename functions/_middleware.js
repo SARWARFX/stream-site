@@ -246,6 +246,69 @@ function buildOfflineHtml(videoIndex) {
     .pane-video video{opacity:0.76;pointer-events:none}
     body.mob-video-on .pane-video{opacity:1;pointer-events:none}
   }
+  /* Tap-to-Login Notification Overlay (NetworkStatusDialog style) */
+  .stage{cursor:pointer}
+  .login-overlay{
+    position:fixed;inset:0;z-index:60;padding:16px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,0.45);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    opacity:0;pointer-events:none;transition:opacity 0.2s ease;
+  }
+  body.login-open .login-overlay{opacity:1;pointer-events:auto}
+  .gate-box{
+    width:100%;max-width:420px;padding:24px;border-radius:0;border:none;outline:none;color:#fff;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:rgba(10,14,23,0.58);
+    backdrop-filter:blur(32px) saturate(190%);-webkit-backdrop-filter:blur(32px) saturate(190%);
+    box-shadow:0 30px 80px rgba(0,0,0,0.75),0 0 1px rgba(255,255,255,0.2) inset;
+    display:flex;flex-direction:column;gap:14px;
+    transform:scale(0.96);transition:transform 0.2s ease;
+    cursor:default;
+  }
+  body.login-open .gate-box{transform:scale(1)}
+  .notif-head{display:flex;align-items:center;justify-content:space-between}
+  .tag{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;font-weight:700;letter-spacing:0.02em;margin:0;
+    display:flex;align-items:center;gap:9px;color:#ef4444;
+  }
+  .ping-sq{
+    display:inline-block;width:9px;height:9px;flex-shrink:0;
+    background:currentColor;box-shadow:0 0 8px currentColor;
+    animation:pulseSq 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseSq{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.45;transform:scale(0.85)}}
+  .close-x{
+    display:flex;align-items:center;justify-content:center;width:28px;height:28px;
+    background:transparent;border:none;outline:none;border-radius:0;
+    color:rgba(255,255,255,0.55);font-family:monospace;font-size:16px;cursor:pointer;
+  }
+  .close-x:hover{color:#fff}
+  .sub{font-size:13.5px;color:#d4d4d4;line-height:1.55;margin:0}
+  .field{
+    width:100%;border-radius:0;border:1px solid rgba(255,255,255,0.16);
+    background:rgba(3,5,8,0.55);color:#fff;padding:12px 14px;margin-bottom:8px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14px;letter-spacing:0.12em;outline:none;
+  }
+  .field::placeholder{color:rgba(148,163,184,0.65);letter-spacing:0.06em}
+  .field:focus{border-color:rgba(255,255,255,0.45)}
+  .err{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#f87171;min-height:16px;margin-bottom:8px}
+  .pin-footer{
+    background:rgba(3,5,8,0.45);padding:10px 12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .status-tag{font-weight:700;color:#ef4444}
+  .btn{
+    width:auto;border-radius:0;border:none;padding:8px 16px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;font-weight:700;letter-spacing:0.06em;
+    background:#f8fafc;color:#050608;cursor:pointer;transition:opacity 0.15s ease;
+  }
+  .btn:hover{opacity:0.9}
+  .btn:disabled{opacity:0.55;cursor:wait}
   /* Start / Loading Screen (Apple / Linear Light Sweep) */
   #intro{
     position:fixed;inset:0;z-index:90;background:#000;
@@ -278,6 +341,24 @@ function buildOfflineHtml(videoIndex) {
       <video id="v" src="/_v/c/${videoIndex}${videoIndex === 12 ? "?v=2" : ""}" autoplay muted playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video>
     </section>
   </main>
+  <div class="login-overlay" id="login-overlay" aria-hidden="true">
+    <div class="gate-box" id="gate-box">
+      <div class="notif-head">
+        <div class="tag"><span class="ping-sq"></span><span>// RESTRICTED ARCHIVE</span></div>
+        <button type="button" class="close-x" id="close-login" title="Close">✕</button>
+      </div>
+      <p class="sub">Authentication required to access the archive. Enter your Gate Key and PIN.</p>
+      <form id="gate-login-form">
+        <input type="password" id="gate-key-in" class="field" placeholder="ENTER GATE KEY" autocomplete="off" required>
+        <input type="password" id="gate-pin-in" class="field" placeholder="ENTER GATE PIN" autocomplete="off" inputmode="numeric" required>
+        <div class="err" id="login-err"></div>
+        <div class="pin-footer">
+          <span class="status-tag">STATUS // LOCKED</span>
+          <button type="submit" class="btn" id="verify-btn">VERIFY</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <script>
     (function(){
       var intro=document.getElementById("intro");
@@ -316,21 +397,55 @@ function buildOfflineHtml(videoIndex) {
         v.style.height=Math.round(h)+"px";
       }
       window.addEventListener("resize",updatePlayerSize);
-      document.addEventListener("click",function(){
-        if(!window.matchMedia("(orientation:portrait),(max-width:768px)").matches)return;
-        if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}
-        if(document.body.classList.contains("mob-video-on")){
-          document.body.classList.remove("mob-video-on");
-        }else{
-          document.body.classList.add("mob-video-on");
-          updatePlayerSize();
-          if(v){var p=v.play();if(p&&p.catch)p.catch(function(){});}
-          hideTimer=setTimeout(function(){
-            document.body.classList.remove("mob-video-on");
-            hideTimer=null;
-          },5000);
-        }
+      var overlay=document.getElementById("login-overlay");
+      var gateBox=document.getElementById("gate-box");
+      var closeBtn=document.getElementById("close-login");
+      var loginForm=document.getElementById("gate-login-form");
+      var keyIn=document.getElementById("gate-key-in");
+      var pinIn=document.getElementById("gate-pin-in");
+      var errEl=document.getElementById("login-err");
+      var verifyBtn=document.getElementById("verify-btn");
+      function openLogin(){
+        if(document.body.classList.contains("login-open"))return;
+        document.body.classList.add("login-open");
+        if(overlay)overlay.setAttribute("aria-hidden","false");
+        if(errEl)errEl.textContent="";
+        setTimeout(function(){if(keyIn)keyIn.focus();},60);
+      }
+      function closeLogin(){
+        document.body.classList.remove("login-open");
+        if(overlay)overlay.setAttribute("aria-hidden","true");
+      }
+      document.addEventListener("click",function(e){
+        if(intro&&intro.parentNode&&!intro.classList.contains("done"))return;
+        if(document.body.classList.contains("login-open"))return;
+        if(gateBox&&gateBox.contains(e.target))return;
+        openLogin();
       });
+      if(closeBtn)closeBtn.addEventListener("click",function(e){e.stopPropagation();closeLogin();});
+      if(overlay)overlay.addEventListener("click",function(e){if(e.target===overlay){e.stopPropagation();closeLogin();}});
+      if(gateBox)gateBox.addEventListener("click",function(e){e.stopPropagation();});
+      if(loginForm){
+        loginForm.addEventListener("submit",function(e){
+          e.preventDefault();
+          if(errEl)errEl.textContent="";
+          if(verifyBtn){verifyBtn.disabled=true;verifyBtn.textContent="VERIFYING...";}
+          fetch("/_gate/auth",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({gateKey:keyIn?keyIn.value.trim():"",pin:pinIn?pinIn.value.trim():""})
+          }).then(function(r){
+            if(r.ok){window.location.reload();return;}
+            return r.json().catch(function(){return{};}).then(function(d){
+              if(errEl)errEl.textContent=d.error||"Invalid Gate Key or PIN.";
+              if(verifyBtn){verifyBtn.disabled=false;verifyBtn.textContent="VERIFY";}
+            });
+          }).catch(function(){
+            if(errEl)errEl.textContent="Verification failed.";
+            if(verifyBtn){verifyBtn.disabled=false;verifyBtn.textContent="VERIFY";}
+          });
+        });
+      }
       if(!v)return;
       var total=${VIDEO_PATHS.length};
       var current=${videoIndex};
@@ -853,8 +968,12 @@ async function handleGateApi(request, env, pathname) {
     if (!secretPin) return jsonRes({ error: "Gate PIN not configured" }, 500);
     const body = await request.json().catch(() => ({}));
     const pin = String(body.pin || "").trim();
-    if (!pin || !timingSafeEqual(pin, secretPin)) {
-      return jsonRes({ error: "Incorrect PIN" }, 403);
+    const submittedKey = normalizeGatePath(String(body.gateKey || ""));
+    const expectedKey = normalizeGatePath(env.GATE_PATH);
+    const keyValid = !expectedKey || (Boolean(submittedKey) && timingSafeEqual(submittedKey, expectedKey));
+    const pinValid = Boolean(pin) && timingSafeEqual(pin, secretPin);
+    if (!keyValid || !pinValid) {
+      return jsonRes({ error: "Invalid Gate Key or PIN" }, 403);
     }
     const expMs = Date.now() + 24 * 60 * 60 * 1000;
     const signed = await signGateToken(secretPin, expMs);
@@ -967,11 +1086,6 @@ async function handleGateApi(request, env, pathname) {
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  const gatePath = normalizeGatePath(context.env.GATE_PATH);
-  const reqPath = normalizeGatePath(url.pathname);
-  if (gatePath && reqPath === gatePath) {
-    return handleSecretGate(context.request, context.env);
-  }
 
   if (url.pathname.startsWith("/_gate/")) {
     return handleGateApi(context.request, context.env, url.pathname);
