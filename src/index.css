@@ -2336,6 +2336,37 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
   animation: holoBeamModalClose 0.34s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+/* SARWAR // FX Top-Left Logo (Design 2 — Laser Scanline Sweep) */
+@keyframes sarwarfxScanSweep {
+  0%, 55% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+  65% {
+    opacity: 0.9;
+  }
+  90% {
+    transform: translateX(260%);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(260%);
+    opacity: 0;
+  }
+}
+
+.sarwarfx-scan-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 32%;
+  z-index: 1;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.34), transparent);
+  animation: sarwarfxScanSweep 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
 
 
 

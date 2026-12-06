@@ -1299,7 +1299,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }}
       />
 
-      {/* TOP HEADER: SEARCH (LEFT) + TABS + GRAPH (RIGHT) */}
+      {/* TOP HEADER: LOGO + SEARCH (LEFT) + TABS + GRAPH (RIGHT) */}
       <header
         className={`w-full flex justify-between items-start pt-5 sm:pt-7 pb-3 px-4 sm:px-10 shrink-0 z-30 gap-2 sm:gap-4 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           canAutoHideBars
@@ -1310,9 +1310,34 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }`}
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
-        {/* Left: Search Bar (replaces Logo) + Offline Indicator */}
+        {/* Left: SARWAR // FX Logo + Search Bar + Tools */}
         <div className="flex flex-col gap-2.5 sm:gap-4 shrink-0 max-w-full">
           <div className="flex items-center gap-2 sm:gap-5 max-w-full">
+            {/* Top-Left Brand Logo (Design 2 — Laser Scanline Sweep) */}
+            <button
+              type="button"
+              onClick={() => {
+                hapticLight();
+                if (searchState.isActive) handleClearSearch();
+                switchTab(0);
+              }}
+              className="relative inline-flex items-center shrink-0 px-[9px] py-[6px] sm:px-[11px] sm:py-[7px] bg-[#05080e]/75 font-mono font-extrabold text-[12px] sm:text-[14px] tracking-[0.12em] leading-none uppercase select-none cursor-pointer overflow-hidden border-0 outline-none"
+              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+              title="SARWAR // FX Home"
+              aria-label="SARWAR FX Home"
+            >
+              <span className="sarwarfx-scan-beam" aria-hidden="true" />
+              <span className="pointer-events-none absolute top-0 left-0 w-2 h-2 border-t-[1.8px] border-l-[1.8px] border-[#38bdf8] z-[3]" aria-hidden="true" />
+              <span className="pointer-events-none absolute top-0 right-0 w-2 h-2 border-t-[1.8px] border-r-[1.8px] border-[#38bdf8] z-[3]" aria-hidden="true" />
+              <span className="pointer-events-none absolute bottom-0 left-0 w-2 h-2 border-b-[1.8px] border-l-[1.8px] border-[#38bdf8] z-[3]" aria-hidden="true" />
+              <span className="pointer-events-none absolute bottom-0 right-0 w-2 h-2 border-b-[1.8px] border-r-[1.8px] border-[#38bdf8] z-[3]" aria-hidden="true" />
+              <span className="relative z-[2] inline-flex items-center gap-1">
+                <span className="text-[#f8fafc]">SARWAR</span>
+                <span className="text-[#38bdf8]">//</span>
+                <span className="text-[#f8fafc]">FX</span>
+              </span>
+            </button>
+
             {/* Network Status Icon (Left of Search Icon: shown only on Mobile Data or Offline) */}
             {networkType === 'cellular' && (
               <span
