@@ -246,12 +246,12 @@ function buildOfflineHtml() {
     .wall-left-frame video{width:100%;height:auto;max-height:78dvh;object-fit:contain}
     .wall-right{display:none}
     .p-strip{
-      display:block;position:fixed;left:0;right:0;height:16dvh;z-index:65;
+      display:block;position:fixed;left:0;right:0;height:15dvh;z-index:65;
       overflow:hidden;pointer-events:none;opacity:0;transition:opacity 0.25s ease;
     }
     body.login-open .p-strip{opacity:1}
-    .p-strip-top{top:0}
-    .p-strip-bottom{bottom:0}
+    .p-strip-top{top:4.5dvh}
+    .p-strip-bottom{bottom:4dvh}
     .h-reel{display:flex;flex-direction:row;gap:10px;height:100%;width:max-content;will-change:transform}
     .h-reel-ltr{animation:reelLTR 28s linear infinite}
     .h-reel-rtl{animation:reelRTL 28s linear infinite}
@@ -264,7 +264,6 @@ function buildOfflineHtml() {
     position:fixed;inset:0;z-index:60;padding:16px;
     display:flex;align-items:center;justify-content:center;
     background:rgba(0,0,0,0.22);
-    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
     opacity:0;pointer-events:none;transition:opacity 0.2s ease;
   }
   body.login-open .login-overlay{opacity:1;pointer-events:auto}
