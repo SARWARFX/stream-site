@@ -121,7 +121,7 @@ async function proxyHiddenAsset(request, env, assetPath) {
 }
 
 function resolveHiddenAssetPath(pathname) {
-  if (pathname === "/_v/w") return WALLPAPER_PATH;
+  if (pathname === "/_v/w" || pathname === "/_v/short") return WALLPAPER_PATH;
 
   const photoMatch = /^\/_v\/p\/(\d+)$/.exec(pathname);
   if (photoMatch) {
@@ -344,7 +344,7 @@ function buildOfflineHtml() {
   <main class="theater">
     <section class="wall-left">
       <div class="wall-left-frame">
-        <video id="wp-vid" src="/_v/w" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video>
+        <video id="wp-vid" src="/_v/short" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video>
       </div>
     </section>
     <section class="wall-right" aria-hidden="true">
