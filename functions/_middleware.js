@@ -263,8 +263,8 @@ function buildOfflineHtml() {
   .login-overlay{
     position:fixed;inset:0;z-index:60;padding:16px;
     display:flex;align-items:center;justify-content:center;
-    background:rgba(0,0,0,0.45);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    background:rgba(0,0,0,0.22);
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
     opacity:0;pointer-events:none;transition:opacity 0.2s ease;
   }
   body.login-open .login-overlay{opacity:1;pointer-events:auto}
