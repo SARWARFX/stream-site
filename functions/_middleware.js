@@ -244,7 +244,6 @@ function buildOfflineHtml(videoIndex) {
       opacity:0;pointer-events:none;transition:opacity 0.35s ease;
     }
     .pane-video video{opacity:0.76;pointer-events:none}
-    body.mob-video-on .pane-video{opacity:1;pointer-events:none}
   }
   /* Tap-to-Login Notification Overlay (NetworkStatusDialog style) */
   .stage{cursor:pointer}
@@ -345,7 +344,7 @@ function buildOfflineHtml(videoIndex) {
     <div class="gate-box" id="gate-box">
       <div class="notif-head">
         <div class="tag"><span class="ping-sq"></span><span>// RESTRICTED ARCHIVE</span></div>
-        <button type="button" class="close-x" id="close-login" title="Close">âœ•</button>
+        <button type="button" class="close-x" id="close-login" title="Close">&#x2715;</button>
       </div>
       <p class="sub">Authentication required to access the archive. Enter your Gate Key and PIN.</p>
       <form id="gate-login-form">
@@ -383,7 +382,6 @@ function buildOfflineHtml(videoIndex) {
       checkMediaReady();
 
       var vp=document.getElementById("vid-pane");
-      var hideTimer=null;
       function updatePlayerSize(){
         if(!v||!vp)return;
         var box=vp.getBoundingClientRect();
