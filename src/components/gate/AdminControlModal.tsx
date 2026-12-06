@@ -161,10 +161,20 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       const r = await fetch('/_gate/folders', { cache: 'no-store' });
       if (!r.ok) return;
       const d = await r.json();
-      const dirs = (Array.isArray(d.items) ? d.items : [])
-        .filter((x: { type?: string; path?: string }) => x.type === 'directory' && x.path)
-        .map((x: { path: string }) => x.path)
-        .sort();
+      const items: { type?: string; path?: string }[] = Array.isArray(d.items) ? d.items : [];
+      const dirSet = new Set<string>();
+      for (const x of items) {
+        if (!x.path) continue;
+        if (x.type === 'directory') {
+          dirSet.add(x.path);
+        } else if (x.type === 'file' && x.path.includes('/')) {
+          const parts = x.path.split('/');
+          for (let i = 1; i < parts.length; i++) {
+            dirSet.add(parts.slice(0, i).join('/'));
+          }
+        }
+      }
+      const dirs = [...dirSet].sort((a, b) => a.localeCompare(b));
       if (dirs.length > 0) {
         setFolders(dirs);
         if (!dirs.includes(targetFolder)) setTargetFolder(dirs[0]);
@@ -489,7 +499,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
           <div className="flex flex-col gap-3 bg-black/35 p-3.5 border border-white/10">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-                Direct Upload (No 100MB Limit)
+                Direct Upload
               </span>
               <button
                 type="button"
