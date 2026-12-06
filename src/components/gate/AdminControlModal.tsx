@@ -47,6 +47,42 @@ function putWithProgress(
   });
 }
 
+const REPO_ID = 'SARWARFX/stream-directory';
+
+function formatBytesMB(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatEta(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0s';
+  if (seconds < 60) return `${Math.ceil(seconds)}s`;
+  const m = Math.floor(seconds / 60);
+  const s = Math.ceil(seconds % 60);
+  return `${m}m ${s}s`;
+}
+
+function buildWebsiteUrl(repoPath: string): string {
+  const parts = repoPath.split('/').filter(Boolean);
+  if (parts.length < 2) return window.location.origin;
+  const rootMap: Record<string, string> = {
+    photographs: 'photographs',
+    shorts: 'shorts',
+    'video clips': 'clips',
+    bandhobi: 'bandhobiz',
+    bandhobiz: 'bandhobiz',
+  };
+  const mappedRoot = rootMap[parts[0].toLowerCase()] || encodeURIComponent(parts[0].toLowerCase());
+  const sub = parts.length >= 3 ? encodeURIComponent(parts[1].toLowerCase()) : '';
+  const file = encodeURIComponent(parts[parts.length - 1]);
+  const rel = sub ? `/${mappedRoot}/${sub}/${file}` : `/${mappedRoot}/${file}`;
+  return `${window.location.origin}${rel}`;
+}
+
+function buildHfUrl(repoPath: string): string {
+  const encoded = repoPath.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  return `https://huggingface.co/datasets/${REPO_ID}/blob/main/${encoded}`;
+}
+
 function splitNameExt(name: string): { stem: string; ext: string } {
   const idx = name.lastIndexOf('.');
   if (idx <= 0) return { stem: name, ext: '' };
@@ -68,6 +104,15 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
   const [progressPct, setProgressPct] = useState(0);
+  const [uploadMeta, setUploadMeta] = useState<{
+    uploadedBytes: number;
+    totalBytes: number;
+    speedMbps: string;
+    etaText: string;
+  } | null>(null);
+  const [uploadedResults, setUploadedResults] = useState<
+    { path: string; hfUrl: string; siteUrl: string }[]
+  >([]);
 
   const fetchStatus = useCallback(async () => {
     setLoadingStatus(true);
@@ -163,6 +208,8 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
     if (selectedFiles.length === 0 || uploading) return;
     setUploading(true);
     setProgressPct(0);
+    setUploadMeta(null);
+    setUploadedResults([]);
     setUploadStatus(`Checking existing files in ${targetFolder}...`);
 
     try {
@@ -201,6 +248,9 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       });
 
       const committedFiles: { path: string; oid: string; size: number }[] = [];
+      const totalBytes = planned.reduce((sum, item) => sum + item.file.size, 0);
+      let completedBytes = 0;
+      const startTimeMs = performance.now();
 
       for (let i = 0; i < planned.length; i++) {
         const { file, path } = planned[i];
@@ -219,10 +269,20 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         const { upload, verify } = await presignRes.json();
 
         if (upload && upload.href) {
-          setUploadStatus(`Uploading directly to Hugging Face (${i + 1}/${planned.length}): ${path}`);
-          await putWithProgress(upload.href, upload.header || {}, file, (loaded, total) => {
-            const fileFrac = total > 0 ? loaded / total : 0;
-            setProgressPct(Math.round(((i + fileFrac) / planned.length) * 100));
+          setUploadStatus(`Uploading (${i + 1}/${planned.length}): ${path}`);
+          await putWithProgress(upload.href, upload.header || {}, file, (loaded) => {
+            const currentBytes = completedBytes + loaded;
+            const elapsedSec = Math.max(0.1, (performance.now() - startTimeMs) / 1000);
+            const bytesPerSec = currentBytes / elapsedSec;
+            const remainingBytes = Math.max(0, totalBytes - currentBytes);
+            const pct = totalBytes > 0 ? Math.min(100, Math.round((currentBytes / totalBytes) * 100)) : 100;
+            setProgressPct(pct);
+            setUploadMeta({
+              uploadedBytes: currentBytes,
+              totalBytes,
+              speedMbps: (bytesPerSec / (1024 * 1024)).toFixed(2),
+              etaText: pct >= 100 ? '0s' : formatEta(bytesPerSec > 0 ? remainingBytes / bytesPerSec : 0),
+            });
           });
           if (verify && verify.href) {
             await fetch(verify.href, {
@@ -232,8 +292,10 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
             });
           }
         }
+        completedBytes += file.size;
         committedFiles.push({ path, oid, size: file.size });
-        setProgressPct(Math.round(((i + 1) / planned.length) * 100));
+        const pctAfter = totalBytes > 0 ? Math.round((completedBytes / totalBytes) * 100) : 100;
+        setProgressPct(pctAfter);
       }
 
       setUploadStatus('Committing to Hugging Face...');
@@ -251,6 +313,13 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       }
 
       setUploadStatus(`Uploaded ${committedFiles.length} file(s) to ${targetFolder}!`);
+      setUploadedResults(
+        committedFiles.map((f) => ({
+          path: f.path,
+          hfUrl: buildHfUrl(f.path),
+          siteUrl: buildWebsiteUrl(f.path),
+        }))
+      );
       setSelectedFiles([]);
       setBatchName('');
     } catch (err) {
@@ -392,11 +461,23 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
             </label>
 
             {uploading && (
-              <div className="w-full h-1.5 bg-white/10 overflow-hidden">
-                <div
-                  className="h-full bg-[#38bdf8] transition-all duration-150"
-                  style={{ width: `${progressPct}%` }}
-                />
+              <div className="flex flex-col gap-1.5">
+                <div className="w-full h-1.5 bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-[#38bdf8] transition-all duration-150"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+                {uploadMeta && (
+                  <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400">
+                    <span>
+                      {formatBytesMB(uploadMeta.uploadedBytes)} / {formatBytesMB(uploadMeta.totalBytes)} ({progressPct}%)
+                    </span>
+                    <span>
+                      {uploadMeta.speedMbps} MB/s • ETA {uploadMeta.etaText}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -412,6 +493,39 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
             {uploadStatus && (
               <div className="text-[11px] font-mono text-neutral-300 whitespace-pre-wrap break-all">
                 {uploadStatus}
+              </div>
+            )}
+
+            {uploadedResults.length > 0 && (
+              <div className="flex flex-col gap-2 max-h-40 overflow-y-auto border-t border-white/10 pt-2.5">
+                {uploadedResults.map((item) => (
+                  <div
+                    key={item.path}
+                    className="flex flex-col gap-1 bg-black/45 p-2 border border-white/10 text-[11px] font-mono"
+                  >
+                    <div className="text-white truncate" title={item.path}>
+                      {item.path}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <a
+                        href={item.hfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#38bdf8] hover:underline no-underline"
+                      >
+                        Hugging Face ↗
+                      </a>
+                      <a
+                        href={item.siteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-emerald-400 hover:underline no-underline"
+                      >
+                        Website ↗
+                      </a>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
