@@ -3,17 +3,15 @@
  * Single-Source-of-Truth (SSOT) client-side canvas watermarking pipeline.
  *
  * Implements offscreen HTML5 canvas drawing:
- * - Bottom-Right: White `streaming-site.pages.dev` text on a light black background
- * - Exports blob directly with `[ActualHFName]_streaming-site.pages.dev.[ext]` filename convention.
+ * - Bottom-Right: Brand 3 Viewfinder Bracket Mark (`SARWAR // FX`)
+ * - Exports blob directly with `[ActualHFName]_SARWARFX.[ext]` filename convention.
  */
 
 import { getMediaUrl } from './imageUrlResolver';
 import { safeEncodeUrl } from './mediaTypeDetector';
 
-const WATERMARK_TEXT = 'streaming-site.pages.dev';
-
 /**
- * Draws a crisp white `streaming-site.pages.dev` badge on a light black background
+ * Draws the Brand 3 Viewfinder Bracket Mark (`SARWAR // FX`)
  * at the bottom-right corner of the canvas.
  */
 function drawStreamingSiteWatermark(
@@ -21,29 +19,49 @@ function drawStreamingSiteWatermark(
   canvasWidth: number,
   canvasHeight: number
 ): void {
-  const fontSize = Math.max(15, Math.min(Math.round(canvasWidth * 0.022), 46));
-  const padX = Math.round(fontSize * 0.65);
-  const padY = Math.round(fontSize * 0.38);
-  const marginX = Math.round(canvasWidth * 0.03);
-  const marginY = Math.round(canvasHeight * 0.03);
+  const fontSize = Math.max(15, Math.min(Math.round(canvasWidth * 0.022), 44));
+  const padX = Math.round(fontSize * 0.75);
+  const padY = Math.round(fontSize * 0.48);
+  const marginX = Math.round(canvasWidth * 0.032);
+  const marginY = Math.round(canvasHeight * 0.032);
 
   ctx.save();
-  ctx.font = `600 ${fontSize}px 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
-  const textMetrics = ctx.measureText(WATERMARK_TEXT);
-  const boxWidth = Math.ceil(textMetrics.width + padX * 2);
+  ctx.font = `800 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  if ('letterSpacing' in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(fontSize * 0.12)}px`;
+  }
+  const w1 = ctx.measureText('SARWAR').width;
+  const wSlash = ctx.measureText('//').width;
+  const w2 = ctx.measureText('FX').width;
+  const sp = Math.round(fontSize * 0.2);
+  const boxWidth = Math.ceil(padX * 2 + w1 + wSlash + w2 + sp * 2);
   const boxHeight = Math.ceil(fontSize + padY * 2);
-  const boxX = canvasWidth - marginX - boxWidth;
-  const boxY = canvasHeight - marginY - boxHeight;
+  const x = canvasWidth - marginX - boxWidth;
+  const y = canvasHeight - marginY - boxHeight;
 
-  // Light black translucent background
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-  ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+  ctx.fillStyle = 'rgba(5, 8, 14, 0.66)';
+  ctx.fillRect(x, y, boxWidth, boxHeight);
 
-  // Pure white text
-  ctx.fillStyle = '#ffffff';
+  // Corner brackets
+  const cl = Math.round(boxHeight * 0.28);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = Math.max(1.5, fontSize * 0.08);
+  ctx.beginPath();
+  ctx.moveTo(x, y + cl); ctx.lineTo(x, y); ctx.lineTo(x + cl, y);
+  ctx.moveTo(x + boxWidth - cl, y); ctx.lineTo(x + boxWidth, y); ctx.lineTo(x + boxWidth, y + cl);
+  ctx.moveTo(x, y + boxHeight - cl); ctx.lineTo(x, y + boxHeight); ctx.lineTo(x + cl, y + boxHeight);
+  ctx.moveTo(x + boxWidth - cl, y + boxHeight); ctx.lineTo(x + boxWidth, y + boxHeight); ctx.lineTo(x + boxWidth, y + boxHeight - cl);
+  ctx.stroke();
+
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(WATERMARK_TEXT, boxX + padX, boxY + boxHeight / 2);
+  const ty = y + boxHeight / 2;
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText('SARWAR', x + padX, ty);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('//', x + padX + w1 + sp, ty);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText('FX', x + padX + w1 + wSlash + sp * 2, ty);
   ctx.restore();
 }
 
@@ -54,7 +72,7 @@ export function formatPhotoDownloadFilename(rawName?: string, ext = 'jpg'): stri
 
   // Strip image extensions and any already-appended suffix
   base = base.replace(/\.(jpg|jpeg|png|webp|avif|gif|bmp|tiff|heic)$/i, '');
-  base = base.replace(/_streaming-site\.pages\.dev$/i, '');
+  base = base.replace(/_(streaming-site\.pages\.dev|sarwarfx)$/i, '');
 
   try {
     base = decodeURIComponent(base);
@@ -67,7 +85,7 @@ export function formatPhotoDownloadFilename(rawName?: string, ext = 'jpg'): stri
   base = base.replace(/_+/g, '_').replace(/^_|_$/g, '') || 'photo';
 
   const cleanExt = (ext.replace(/^\./, '') || 'jpg').toLowerCase();
-  return `${base}_streaming-site.pages.dev.${cleanExt}`;
+  return `${base}_SARWARFX.${cleanExt}`;
 }
 
 /**
