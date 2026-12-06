@@ -1422,7 +1422,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               </button>
             )}
 
-            {/* Star Icon beside Search Box (Homepage only, visible to all visitors) */}
+            {/* Upload Icon beside Search Box (Homepage only) */}
             {tabIndex === 0 && (
               <button
                 type="button"
@@ -1430,7 +1430,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                   hapticLight();
                   setShowAdminControl(true);
                 }}
-                className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none text-[#64748b] hover:text-amber-400"
+                className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none text-[#64748b] hover:text-[#38bdf8]"
                 style={{ borderRadius: 0, outline: 'none', border: 'none' }}
                 title="Upload & Sign Out"
                 aria-label="Open Upload & Sign Out"
@@ -1445,7 +1445,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
               </button>
             )}
