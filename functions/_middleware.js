@@ -238,11 +238,27 @@ function buildOfflineHtml() {
   video::-webkit-media-controls-start-playback-button{
     display:none!important;opacity:0!important;-webkit-appearance:none!important;
   }
+  .p-strip{display:none}
   @media (orientation:portrait),(max-width:768px){
-    .theater{grid-template-columns:1fr;perspective:none;padding:4dvh 4vw}
-    .wall-left{transform:none;justify-content:center;padding-left:0;height:86dvh}
-    .wall-left-frame{width:80vw;height:78dvh}
+    .theater{grid-template-columns:1fr;perspective:none;padding:0}
+    .wall-left{transform:none;justify-content:center;padding-left:0;height:100dvh}
+    .wall-left-frame{width:82vw;height:auto;max-height:78dvh}
+    .wall-left-frame video{width:100%;height:auto;max-height:78dvh;object-fit:contain}
     .wall-right{display:none}
+    .p-strip{
+      display:block;position:fixed;left:0;right:0;height:16dvh;z-index:65;
+      overflow:hidden;pointer-events:none;opacity:0;transition:opacity 0.25s ease;
+    }
+    body.login-open .p-strip{opacity:1}
+    .p-strip-top{top:0}
+    .p-strip-bottom{bottom:0}
+    .h-reel{display:flex;flex-direction:row;gap:10px;height:100%;width:max-content;will-change:transform}
+    .h-reel-ltr{animation:reelLTR 28s linear infinite}
+    .h-reel-rtl{animation:reelRTL 28s linear infinite}
+    @keyframes reelLTR{0%{transform:translate3d(-33.333333%,0,0)}100%{transform:translate3d(0,0,0)}}
+    @keyframes reelRTL{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-33.333333%,0,0)}}
+    .h-item{height:100%;aspect-ratio:16 / 9;overflow:hidden;background:#000;flex-shrink:0}
+    .h-item video{width:100%;height:100%;object-fit:cover;transform:scale(1.25);display:block;pointer-events:none}
   }
   .login-overlay{
     position:fixed;inset:0;z-index:60;padding:16px;
@@ -336,6 +352,8 @@ function buildOfflineHtml() {
       <div class="reel-track" id="reel-track"></div>
     </section>
   </main>
+  <div class="p-strip p-strip-top" aria-hidden="true"><div class="h-reel h-reel-ltr" id="reel-top"></div></div>
+  <div class="p-strip p-strip-bottom" aria-hidden="true"><div class="h-reel h-reel-rtl" id="reel-bottom"></div></div>
   <div class="login-overlay" id="vault-overlay" aria-hidden="true">
     <div class="gate-box" id="gate-box">
       <div class="notif-head">
@@ -377,25 +395,33 @@ function buildOfflineHtml() {
       checkMediaReady();
 
       var totalClips=${VIDEO_PATHS.length};
-      var reelTrack=document.getElementById("reel-track");
-      if(reelTrack&&totalClips>0){
-        var picks=[];
-        var targetCount=Math.min(5,totalClips);
+      var isPortrait=window.matchMedia("(orientation:portrait),(max-width:768px)").matches;
+      function pickFive(){
+        var picks=[],targetCount=Math.min(5,totalClips);
         while(picks.length<targetCount){
           var r=Math.floor(Math.random()*totalClips);
           if(picks.indexOf(r)===-1)picks.push(r);
         }
-        var items=picks.concat(picks,picks);
-        reelTrack.innerHTML=items.map(function(idx){
-          return '<div class="reel-item"><video src="/_v/c/'+idx+(idx===12?"?v=2":"")+'" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video></div>';
+        return picks.concat(picks,picks);
+      }
+      function mountVideos(container,itemClass){
+        if(!container||totalClips<=0)return;
+        container.innerHTML=pickFive().map(function(idx){
+          return '<div class="'+itemClass+'"><video src="/_v/c/'+idx+(idx===12?"?v=2":"")+'" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video></div>';
         }).join("");
-        reelTrack.querySelectorAll("video").forEach(function(el){
+        container.querySelectorAll("video").forEach(function(el){
           el.muted=true;el.defaultMuted=true;el.controls=false;
           el.addEventListener("loadedmetadata",function(){
             if(isFinite(el.duration)&&el.duration>0)el.currentTime=el.duration*0.2;
             var p=el.play();if(p&&p.catch)p.catch(function(){});
           });
         });
+      }
+      if(isPortrait){
+        mountVideos(document.getElementById("reel-top"),"h-item");
+        mountVideos(document.getElementById("reel-bottom"),"h-item");
+      }else{
+        mountVideos(document.getElementById("reel-track"),"reel-item");
       }
 
       var overlay=document.getElementById("vault-overlay");
