@@ -332,23 +332,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const [offlineBrowsing, setOfflineBrowsing] = useState<boolean>(() => isBrowsingOffline());
   const [showShortcutsNotification, setShowShortcutsNotification] = useState<boolean>(false);
   const [showAdminControl, setShowAdminControl] = useState<boolean>(false);
-  const [isGateAdmin, setIsGateAdmin] = useState<boolean>(false);
   const networkType = useNetworkType();
   const [isInstallDialogOpen, setIsInstallDialogOpen] = useState(false);
   const [appStandalone, setAppStandalone] = useState(() => isStandalone());
-
-  useEffect(() => {
-    let active = true;
-    fetch('/_gate/status', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (active && d) setIsGateAdmin(Boolean(d.authenticated));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [showAdminControl]);
 
   useEffect(() => {
     setAppStandalone(isStandalone());
@@ -1343,8 +1329,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               isLoading={searchState.isLoading}
             />
 
-            {/* Portrait: Stories + Graph icons beside Search Bar */}
-            {isPortrait && (
+            {/* Homepage-only Portrait Icons: Stories + Graph beside Search Bar */}
+            {isPortrait && tabIndex === 0 && (
               <div className="shrink-0 flex items-center gap-3.5">
                 <button
                   type="button"
@@ -1352,9 +1338,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                     hapticLight();
                     switchTab(5);
                   }}
-                  className={`shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none ${
-                    tabIndex === 5 ? 'text-white' : 'text-[#64748b] hover:text-white'
-                  }`}
+                  className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none text-[#64748b] hover:text-white"
                   style={{ borderRadius: 0, outline: 'none', border: 'none' }}
                   title="Stories"
                   aria-label="Open Stories"
@@ -1403,8 +1387,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               </div>
             )}
 
-            {/* Settings Gear Icon beside Search Box (Visible only when authenticated as admin) */}
-            {isGateAdmin && (
+            {/* Settings Gear Icon beside Search Box (Homepage only, visible to all visitors) */}
+            {tabIndex === 0 && (
               <button
                 type="button"
                 onClick={() => {
@@ -1520,8 +1504,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         {/* Center: Spacer */}
         <div className="flex-1" />
 
-        {/* Right: Clean Tactical Telemetry Graph (Desktop/Tablet only) */}
-        {!isPortrait && (
+        {/* Right: Clean Tactical Telemetry Graph (Desktop/Tablet Homepage only) */}
+        {!isPortrait && tabIndex === 0 && (
           <div className="shrink-0 flex items-center justify-end">
             <TacticalTelemetryGraph
               onSelectDay={handleOpenTelemetryWithDay}
