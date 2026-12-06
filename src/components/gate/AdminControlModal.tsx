@@ -160,6 +160,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
 
   const [folders, setFolders] = useState<string[]>(DEFAULT_FOLDERS);
   const [targetFolder, setTargetFolder] = useState(DEFAULT_FOLDERS[0]);
+  const [userPickedFolder, setUserPickedFolder] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [batchName, setBatchName] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -218,21 +219,27 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         .sort((a, b) => a.localeCompare(b));
       if (dirs.length > 0) {
         setFolders(dirs);
-        if (!dirs.includes(targetFolder)) {
-          const firstTab = dirs[0].split('/')[0];
+        if (!userPickedFolder || !dirs.includes(targetFolder)) {
+          const curTab = targetFolder.split('/')[0];
+          const preferredTab = dirs.some((d) => d.startsWith(`${curTab}/`))
+            ? curTab
+            : dirs.some((d) => d.startsWith('Photographs/'))
+              ? 'Photographs'
+              : dirs[0].split('/')[0];
           const tabPages = sortPagesLatestFirst(
-            dirs.filter((d) => d.startsWith(`${firstTab}/`)).map((d) => d.slice(firstTab.length + 1))
+            dirs.filter((d) => d.startsWith(`${preferredTab}/`)).map((d) => d.slice(preferredTab.length + 1))
           );
-          setTargetFolder(tabPages[0] ? `${firstTab}/${tabPages[0]}` : dirs[0]);
+          setTargetFolder(tabPages[0] ? `${preferredTab}/${tabPages[0]}` : dirs[0]);
         }
       }
     } catch {
       // Keep default folders
     }
-  }, [targetFolder]);
+  }, [targetFolder, userPickedFolder]);
 
   useEffect(() => {
     if (isOpen) {
+      setUserPickedFolder(false);
       fetchStatus();
     }
   }, [isOpen, fetchStatus]);
@@ -587,6 +594,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
                   <select
                     value={selectedTab}
                     onChange={(e) => {
+                      setUserPickedFolder(true);
                       const nextTab = e.target.value;
                       const nextPages = tabGroups[nextTab] || [];
                       const latest = nextPages[0] || '';
@@ -603,7 +611,10 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
                   </select>
                   <select
                     value={selectedPage}
-                    onChange={(e) => setTargetFolder(`${selectedTab}/${e.target.value}`)}
+                    onChange={(e) => {
+                      setUserPickedFolder(true);
+                      setTargetFolder(`${selectedTab}/${e.target.value}`);
+                    }}
                     aria-label="Select Page"
                     className="w-full px-3 py-2 bg-black/60 border border-white/15 text-white font-mono text-xs outline-none"
                   >
