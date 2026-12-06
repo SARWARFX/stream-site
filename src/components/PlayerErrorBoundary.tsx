@@ -35,7 +35,7 @@ export class PlayerErrorBoundary extends Component<PlayerErrorBoundaryProps, Pla
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[99999] w-screen h-[100dvh] flex items-center justify-center p-4 text-white bg-black/45 backdrop-blur-[10px] select-none pointer-events-auto animate-fade-in"
+          className="fixed inset-0 z-[99999] w-screen h-[100dvh] flex items-center justify-center p-4 text-white bg-black/45 select-none pointer-events-auto animate-fade-in"
           style={{ borderRadius: 0, outline: 'none', border: 'none' }}
         >
           <div

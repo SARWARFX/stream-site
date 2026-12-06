@@ -157,15 +157,13 @@ export const DeepDiurnalTelemetryView: React.FC<DeepDiurnalTelemetryViewProps> =
           handleClose();
         }
       }}
-      className={`fixed inset-0 z-[99999] bg-black/45 backdrop-blur-[10px] flex items-center justify-center p-3 sm:p-5 select-none cursor-pointer overflow-hidden ${
+      className={`fixed inset-0 z-[99999] bg-black/45 flex items-center justify-center p-3 sm:p-5 select-none cursor-pointer overflow-hidden ${
         isClosing ? 'animate-holo-backdrop-out' : 'animate-holo-backdrop-in'
       }`}
       style={{
         borderRadius: 0,
         outline: 'none',
         border: 'none',
-        WebkitBackdropFilter: 'blur(10px)',
-        backdropFilter: 'blur(10px)',
       }}
       title="Click outside graph to close"
     >

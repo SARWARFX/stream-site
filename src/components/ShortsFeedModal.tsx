@@ -964,7 +964,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
   if (!isOpen) return null;
   if (!shorts || shorts.length === 0) {
     return (
-      <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md text-white p-6 select-none font-serif">
+      <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black/90 text-white p-6 select-none font-serif">
         <Loader2 className="w-10 h-10 animate-spin text-neutral-400 mb-4" />
         <p className="text-sm text-neutral-400 mb-6">No shorts available in this archive.</p>
         <button type="button" onClick={onClose} className="px-5 py-2 rounded-none bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-serif transition-all cursor-pointer active:scale-95">
@@ -982,7 +982,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
           onClose();
         }
       }}
-      className="fixed inset-0 z-[9999] bg-black md:bg-neutral-950/70 md:backdrop-blur-md flex flex-col items-center select-none overflow-hidden font-serif animate-backdrop-fade cursor-pointer"
+      className="fixed inset-0 z-[9999] bg-black md:bg-neutral-950/70 flex flex-col items-center select-none overflow-hidden font-serif animate-backdrop-fade cursor-pointer"
     >
       {/* ===== MOBILE PORTRAIT VERTICAL CYBER CONTROL RACK (OPTION A: RIGHT-SIDE THUMB RACK) ===== */}
       {isPhonePortrait ? (

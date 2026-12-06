@@ -325,7 +325,7 @@ export const StoriesVaultView: React.FC = () => {
       {activeNote && (
         <div
           onClick={() => setActiveNote(null)}
-          className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] bg-black/70 flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}

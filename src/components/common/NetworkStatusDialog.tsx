@@ -146,7 +146,7 @@ export const NetworkStatusDialog: React.FC = () => {
       <div
         role="alertdialog"
         aria-modal="true"
-        className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[10px] transition-opacity duration-200 select-none pointer-events-auto"
+        className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 transition-opacity duration-200 select-none pointer-events-auto"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
         onClick={(e) => {
           if (e.target === e.currentTarget) handleDismissOffline();
@@ -201,7 +201,7 @@ export const NetworkStatusDialog: React.FC = () => {
         role="alertdialog"
         aria-modal="true"
         onClick={() => setShowMeteredModal(false)}
-        className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[10px] transition-opacity duration-200 select-none cursor-pointer pointer-events-auto"
+        className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 transition-opacity duration-200 select-none cursor-pointer pointer-events-auto"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
         <div
@@ -253,7 +253,7 @@ export const NetworkStatusDialog: React.FC = () => {
         role="alertdialog"
         aria-modal="true"
         onClick={() => setShowWifiModal(false)}
-        className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[10px] transition-opacity duration-200 select-none cursor-pointer pointer-events-auto"
+        className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 transition-opacity duration-200 select-none cursor-pointer pointer-events-auto"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
         <div

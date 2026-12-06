@@ -51,7 +51,7 @@ export const HoloModal: React.FC<HoloModalProps> = ({
           onClose();
         }
       }}
-      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center p-4 bg-black/45 backdrop-blur-[10px] select-none pointer-events-auto ${
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center p-4 bg-black/45 select-none pointer-events-auto ${
         isClosing ? 'animate-holo-backdrop-out' : 'animate-holo-backdrop-in'
       }`}
       style={{ borderRadius: 0, outline: 'none', border: 'none' }}

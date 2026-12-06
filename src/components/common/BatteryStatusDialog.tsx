@@ -64,7 +64,7 @@ export const BatteryStatusDialog: React.FC = () => {
       <div
         role="alert"
         aria-live="assertive"
-        className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[10px] select-none pointer-events-auto animate-fade-in"
+        className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 select-none pointer-events-auto animate-fade-in"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
         onClick={(e) => {
           if (e.target === e.currentTarget) handleDismiss();
@@ -121,7 +121,7 @@ export const BatteryStatusDialog: React.FC = () => {
     <div
       role="alert"
       aria-live="assertive"
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[10px] select-none pointer-events-auto animate-fade-in"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/45 select-none pointer-events-auto animate-fade-in"
       style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       onClick={(e) => {
         if (e.target === e.currentTarget) {

@@ -875,11 +875,9 @@ export const MediaModal: React.FC<MediaModalProps> = ({
       ref={mediaBoxRef}
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-xl flex items-center justify-center overflow-hidden touch-none select-none overscroll-none animate-backdrop-fade"
+      className="fixed inset-0 z-[9999] bg-black/75 flex items-center justify-center overflow-hidden touch-none select-none overscroll-none animate-backdrop-fade"
       style={{
         touchAction: 'none',
-        WebkitBackdropFilter: 'blur(20px)',
-        backdropFilter: 'blur(20px)',
         backgroundColor: 'rgba(2, 4, 8, 0.75)',
       }}
       onClick={(e) => {
