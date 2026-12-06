@@ -250,7 +250,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         body: JSON.stringify({ gateKey, pin }),
       });
       if (!r.ok) {
-        setPinError('Invalid Gate Key or PIN.');
+        setPinError('Access denied.');
         return;
       }
       setGateKey('');
@@ -437,15 +437,11 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         <div className="py-6 text-center text-xs font-mono text-neutral-400">Checking session...</div>
       ) : !authenticated ? (
         <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3">
-          <p className="text-xs text-neutral-300">
-            Enter your <span className="font-mono text-white">GATE_PATH</span> and{' '}
-            <span className="font-mono text-white">GATE_PIN</span> to unlock site visibility controls and direct uploads.
-          </p>
           <input
             type="password"
             value={gateKey}
             onChange={(e) => setGateKey(e.target.value)}
-            placeholder="Enter GATE_PATH"
+            placeholder="Key"
             autoFocus
             required
             className="w-full px-3 py-2.5 bg-black/50 border border-white/15 text-white font-mono text-sm outline-none focus:border-[#38bdf8]"
@@ -454,7 +450,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
             type="password"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
-            placeholder="Enter GATE_PIN"
+            placeholder="PIN"
             inputMode="numeric"
             required
             className="w-full px-3 py-2.5 bg-black/50 border border-white/15 text-white font-mono text-sm outline-none focus:border-[#38bdf8]"
