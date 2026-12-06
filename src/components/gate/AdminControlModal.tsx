@@ -111,6 +111,17 @@ function splitNameExt(name: string): { stem: string; ext: string } {
   return { stem: name.slice(0, idx), ext: name.slice(idx) };
 }
 
+function sortPagesLatestFirst(pages: string[]): string[] {
+  return [...pages].sort((a, b) => {
+    const aYear = /^\d{4}$/.test(a) ? Number(a) : null;
+    const bYear = /^\d{4}$/.test(b) ? Number(b) : null;
+    if (aYear !== null && bYear !== null) return bYear - aYear;
+    if (aYear !== null) return -1;
+    if (bYear !== null) return 1;
+    return a.localeCompare(b);
+  });
+}
+
 function getMediaMismatchWarning(folder: string, files: File[]): string {
   if (!folder || files.length === 0) return '';
   const lower = folder.toLowerCase();
@@ -207,7 +218,13 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         .sort((a, b) => a.localeCompare(b));
       if (dirs.length > 0) {
         setFolders(dirs);
-        if (!dirs.includes(targetFolder)) setTargetFolder(dirs[0]);
+        if (!dirs.includes(targetFolder)) {
+          const firstTab = dirs[0].split('/')[0];
+          const tabPages = sortPagesLatestFirst(
+            dirs.filter((d) => d.startsWith(`${firstTab}/`)).map((d) => d.slice(firstTab.length + 1))
+          );
+          setTargetFolder(tabPages[0] ? `${firstTab}/${tabPages[0]}` : dirs[0]);
+        }
       }
     } catch {
       // Keep default folders
@@ -536,17 +553,69 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
               </button>
             </div>
 
-            <select
-              value={targetFolder}
-              onChange={(e) => setTargetFolder(e.target.value)}
-              className="w-full px-3 py-2 bg-black/60 border border-white/15 text-white font-mono text-xs outline-none"
-            >
-              {folders.map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </select>
+            {(() => {
+              const tabGroups: Record<string, string[]> = {};
+              for (const f of folders) {
+                const slash = f.indexOf('/');
+                if (slash <= 0) continue;
+                const tab = f.slice(0, slash);
+                const page = f.slice(slash + 1);
+                if (!tabGroups[tab]) tabGroups[tab] = [];
+                if (!tabGroups[tab].includes(page)) tabGroups[tab].push(page);
+              }
+              for (const tab of Object.keys(tabGroups)) {
+                tabGroups[tab] = sortPagesLatestFirst(tabGroups[tab]);
+              }
+              const tabOrder = ['Photographs', 'Video Clips', 'Shorts', 'bandhobiz'];
+              const tabNames = Object.keys(tabGroups).sort((a, b) => {
+                const ia = tabOrder.indexOf(a);
+                const ib = tabOrder.indexOf(b);
+                if (ia !== -1 && ib !== -1) return ia - ib;
+                if (ia !== -1) return -1;
+                if (ib !== -1) return 1;
+                return a.localeCompare(b);
+              });
+              const curSlash = targetFolder.indexOf('/');
+              const rawTab = curSlash > 0 ? targetFolder.slice(0, curSlash) : '';
+              const selectedTab = tabNames.includes(rawTab) ? rawTab : tabNames[0] || '';
+              const pagesForTab = tabGroups[selectedTab] || [];
+              const rawPage = curSlash > 0 ? targetFolder.slice(curSlash + 1) : '';
+              const selectedPage = pagesForTab.includes(rawPage) ? rawPage : pagesForTab[0] || '';
+
+              return (
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={selectedTab}
+                    onChange={(e) => {
+                      const nextTab = e.target.value;
+                      const nextPages = tabGroups[nextTab] || [];
+                      const latest = nextPages[0] || '';
+                      setTargetFolder(latest ? `${nextTab}/${latest}` : nextTab);
+                    }}
+                    aria-label="Select Tab"
+                    className="w-full px-3 py-2 bg-black/60 border border-white/15 text-white font-mono text-xs outline-none"
+                  >
+                    {tabNames.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={selectedPage}
+                    onChange={(e) => setTargetFolder(`${selectedTab}/${e.target.value}`)}
+                    aria-label="Select Page"
+                    className="w-full px-3 py-2 bg-black/60 border border-white/15 text-white font-mono text-xs outline-none"
+                  >
+                    {pagesForTab.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              );
+            })()}
 
             <input
               type="text"
