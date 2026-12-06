@@ -202,7 +202,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       const dirs = [...dirSet]
         .filter((p) => {
           const lower = p.toLowerCase();
-          return lower !== 'thumbnails' && !lower.startsWith('thumbnails/');
+          return p.includes('/') && lower !== 'thumbnails' && !lower.startsWith('thumbnails/');
         })
         .sort((a, b) => a.localeCompare(b));
       if (dirs.length > 0) {
