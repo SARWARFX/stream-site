@@ -111,6 +111,31 @@ function splitNameExt(name: string): { stem: string; ext: string } {
   return { stem: name.slice(0, idx), ext: name.slice(idx) };
 }
 
+function getMediaMismatchWarning(folder: string, files: File[]): string {
+  if (!folder || files.length === 0) return '';
+  const lower = folder.toLowerCase();
+  const isThumbFolder = /\bthumbnails\b/.test(lower);
+  const expectsPhotos = /\bphotographs\b/.test(lower) || isThumbFolder;
+  const expectsVideos = !isThumbFolder && (/\bshorts\b/.test(lower) || /\bvideo clips\b/.test(lower));
+
+  if (expectsPhotos) {
+    const bad = files.filter(
+      (f) => f.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name)
+    );
+    if (bad.length > 0) {
+      return `Warning: Video file selected for "${folder}" (${bad.map((f) => f.name).join(', ')}).`;
+    }
+  } else if (expectsVideos) {
+    const bad = files.filter(
+      (f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|avif|bmp|heic)$/i.test(f.name)
+    );
+    if (bad.length > 0) {
+      return `Warning: Image file selected for "${folder}" (${bad.map((f) => f.name).join(', ')}).`;
+    }
+  }
+  return '';
+}
+
 export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, onClose }) => {
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
@@ -545,6 +570,15 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
                   ).toFixed(2)} MB)`
                 : 'Tap to select Photos or Videos'}
             </label>
+
+            {(() => {
+              const mismatchWarning = getMediaMismatchWarning(targetFolder, selectedFiles);
+              return mismatchWarning ? (
+                <div className="px-3 py-2 bg-amber-500/15 border border-amber-400/50 text-amber-300 font-mono text-[11px] break-words">
+                  {mismatchWarning}
+                </div>
+              ) : null;
+            })()}
 
             {uploading && (
               <div className="flex flex-col gap-1.5">
