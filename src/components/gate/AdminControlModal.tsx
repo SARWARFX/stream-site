@@ -257,35 +257,40 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
     setUploadStatus(`Checking existing files in ${targetFolder}...`);
 
     try {
-      let existingLower = new Set<string>();
-      try {
-        const fr = await fetch(`/_gate/folders?folder=${encodeURIComponent(targetFolder)}`, {
-          cache: 'no-store',
-        });
-        if (fr.ok) {
-          const fd = await fr.json();
-          existingLower = new Set(
-            (Array.isArray(fd.items) ? fd.items : []).map((x: { path: string }) =>
-              x.path.split('/').pop()!.toLowerCase()
-            )
-          );
-        }
-      } catch {
-        // Proceed without collision list
+      const fr = await fetch(`/_gate/folders?folder=${encodeURIComponent(targetFolder)}`, {
+        cache: 'no-store',
+      });
+      if (!fr.ok) {
+        throw new Error(`Could not check existing files in ${targetFolder} (HTTP ${fr.status})`);
       }
+      const fd = await fr.json();
+      const existingLower = new Set<string>(
+        (Array.isArray(fd.items) ? fd.items : []).map((x: { path: string }) =>
+          x.path.split('/').pop()!.toLowerCase()
+        )
+      );
 
       const usedLower = new Set(existingLower);
       const base = batchName.trim();
       const planned: { file: File; path: string }[] = [];
+      let batchCounter = 1;
 
-      selectedFiles.forEach((file, idx) => {
+      selectedFiles.forEach((file) => {
         const { stem, ext } = splitNameExt(file.name);
-        let candidate = base ? `${base} ${idx + 1}${ext}` : file.name;
-        if (usedLower.has(candidate.toLowerCase())) {
-          const baseStem = base || stem;
-          let n = 2;
-          while (usedLower.has(`${baseStem} (${n})${ext}`.toLowerCase())) n++;
-          candidate = `${baseStem} (${n})${ext}`;
+        let candidate: string;
+        if (base) {
+          while (usedLower.has(`${base} ${batchCounter}${ext}`.toLowerCase())) {
+            batchCounter++;
+          }
+          candidate = `${base} ${batchCounter}${ext}`;
+          batchCounter++;
+        } else {
+          candidate = file.name;
+          if (usedLower.has(candidate.toLowerCase())) {
+            let n = 2;
+            while (usedLower.has(`${stem} (${n})${ext}`.toLowerCase())) n++;
+            candidate = `${stem} (${n})${ext}`;
+          }
         }
         usedLower.add(candidate.toLowerCase());
         planned.push({ file, path: `${targetFolder}/${candidate}` });

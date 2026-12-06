@@ -665,11 +665,18 @@ async function handleGateApi(request, env, pathname) {
     const encoded = folder
       ? "/" + folder.split("/").filter(Boolean).map(encodeURIComponent).join("/")
       : "";
-    const treeUrl = `https://huggingface.co/api/datasets/${REPO_ID}/tree/main${encoded}?recursive=${folder ? "false" : "true"}`;
-    const r = await fetch(treeUrl, { headers: hfHeaders });
-    if (!r.ok) return jsonRes({ error: `HF tree HTTP ${r.status}` }, r.status);
-    const data = await r.json();
-    return jsonRes({ items: data });
+    let nextUrl = `https://huggingface.co/api/datasets/${REPO_ID}/tree/main${encoded}?recursive=${folder ? "false" : "true"}&limit=1000`;
+    const allItems = [];
+    while (nextUrl) {
+      const r = await fetch(nextUrl, { headers: hfHeaders });
+      if (!r.ok) return jsonRes({ error: `HF tree HTTP ${r.status}` }, r.status);
+      const data = await r.json();
+      if (Array.isArray(data)) allItems.push(...data);
+      const link = r.headers.get("Link") || "";
+      const m = /<([^>]+)>;\s*rel="next"/i.exec(link);
+      nextUrl = m ? m[1] : "";
+    }
+    return jsonRes({ items: allItems });
   }
 
   if (pathname === "/_gate/presign" && request.method === "POST") {
