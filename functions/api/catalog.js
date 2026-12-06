@@ -92,10 +92,8 @@ export async function onRequest(context) {
   }
 
   try {
-    const isAdmin = await isAuthorizedAdmin(request, env);
-    const categoriesToFetch = isAdmin ? ADMIN_CATEGORIES : PUBLIC_CATEGORIES;
     const results = await Promise.all(
-      categoriesToFetch.map((category) => fetchPaginatedCategory(category, headers))
+      ADMIN_CATEGORIES.map((category) => fetchPaginatedCategory(category, headers))
     );
     const items = results.flat();
 

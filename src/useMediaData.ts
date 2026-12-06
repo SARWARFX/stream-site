@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import useSWR from 'swr';
 import type { HfMediaCatalog, HfMediaItem } from './types';
 import { FALLBACK_HF_CATALOG } from './data/fallbackData';
-import { getGateAuthHeaders, getGateToken, subscribeGateAuth } from './utils/gateAuth';
+import { getGateAuthHeaders, subscribeGateAuth } from './utils/gateAuth';
 
 export const CATALOG_API_URL = '/api/catalog';
 export const MEDIA_JSON_URL = '/media/media.json';
@@ -326,15 +326,13 @@ const getNormalizedFallbackCatalog = (): HfMediaCatalog => {
       url: getMediaUrl(x.url || x.path || x.name),
     }))
   );
-  const bandhobi = getGateToken()
-    ? sortItems(
-        (FALLBACK_HF_CATALOG.bandhobi || []).map((x) => ({
-          ...x,
-          date: x.date || extractTimestampFromPath(x.name || (x.path ? x.path.split('/').pop() : '') || ''),
-          url: getMediaUrl(x.url || x.path || x.name),
-        }))
-      )
-    : [];
+  const bandhobi = sortItems(
+    (FALLBACK_HF_CATALOG.bandhobi || []).map((x) => ({
+      ...x,
+      date: x.date || extractTimestampFromPath(x.name || (x.path ? x.path.split('/').pop() : '') || ''),
+      url: getMediaUrl(x.url || x.path || x.name),
+    }))
+  );
   const allMedia = sortItems([...clips, ...shorts, ...images]);
 
   return {

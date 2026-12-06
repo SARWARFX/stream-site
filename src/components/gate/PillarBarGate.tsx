@@ -156,7 +156,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     if (parsed.tab === 'PHOTOGRAPHY') return 1;
     if (parsed.tab === 'SHORTS') return 2;
     if (parsed.tab === 'CLIPS') return 3;
-    if (parsed.tab === 'BANDHOBI' && getGateToken()) return 4;
+    if (parsed.tab === 'BANDHOBI') return 4;
     if (parsed.tab === 'STORIES') return 5;
     return 0; // Default to Homepage
   });
@@ -621,14 +621,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         const sub = parsed.subfolder || 'Featured';
         setClipsSubfolder(sub);
         setTabIndex(3);
-      } else if (parsed.tab === 'BANDHOBI' && getGateToken()) {
+      } else if (parsed.tab === 'BANDHOBI') {
         const sub = parsed.subfolder || 'Featured';
         setBandhobiSubfolder(sub);
         setTabIndex(4);
       } else {
-        if (parsed.tab === 'BANDHOBI') {
-          updateBrowserUrl('/', true);
-        }
         // Root / or /cached lands on Homepage
         setTabIndex(0);
         setHomeSubfolder(parsed.subfolder || 'Featured');
@@ -989,7 +986,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
       if (e.key === 'Tab' && !e.shiftKey) {
         e.preventDefault();
-        const cycle = isGateAdmin ? [0, 1, 3, 2, 4] : [0, 1, 3, 2];
+        const cycle = [0, 1, 3, 2, 4];
         const curPos = cycle.indexOf(tabIndex);
         const nextTab = cycle[curPos === -1 ? 0 : (curPos + 1) % cycle.length];
         switchTab(nextTab);
@@ -1012,7 +1009,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         p: 1, // Photographs
         s: 2, // Shorts
         v: 3, // Video Clips
-        ...(isGateAdmin ? { b: 4 } : {}),
+        b: 4, // bandhobiz
       };
 
       if (key === 'h') {
@@ -1433,18 +1430,16 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                   hapticLight();
                   setShowAdminControl(true);
                 }}
-                className={`shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none ${
-                  isGateAdmin ? 'text-amber-400 hover:text-amber-300' : 'text-[#64748b] hover:text-white'
-                }`}
+                className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none text-[#64748b] hover:text-amber-400"
                 style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-                title="Vault Control"
-                aria-label="Open Vault Control"
+                title="Upload & Sign Out"
+                aria-label="Open Upload & Sign Out"
               >
                 <svg
                   width="18"
                   height="18"
                   viewBox="0 0 24 24"
-                  fill={isGateAdmin ? 'currentColor' : 'none'}
+                  fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
                   strokeLinecap="round"
@@ -1509,21 +1504,19 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             >
               Shorts
             </a>
-            {isGateAdmin && (
-              <a
-                href="/bandhobiz"
-                onClick={(e) => {
-                  e.preventDefault();
-                  switchTab(4);
-                }}
-                className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
-                  tabIndex === 4 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
-                }`}
-                style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-              >
-                bandhobiz
-              </a>
-            )}
+            <a
+              href="/bandhobiz"
+              onClick={(e) => {
+                e.preventDefault();
+                switchTab(4);
+              }}
+              className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
+                tabIndex === 4 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
+              }`}
+              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+            >
+              bandhobiz
+            </a>
           </nav>
         </div>
 
@@ -1740,7 +1733,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             ['P', 'Photographs'],
             ['V', 'Video Clips'],
             ['S', 'Shorts'],
-            ...(isGateAdmin ? [['B', 'bandhobiz']] : []),
+            ['B', 'bandhobiz'],
             ['Tab', 'Switch Tab'],
             ['Shift', 'Switch Page (Current Tab)'],
             ['C', 'Clear Cache'],

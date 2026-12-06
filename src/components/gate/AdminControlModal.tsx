@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { HoloModal } from '../common/HoloModal';
-import { getGateAuthHeaders, getGateToken, setGateToken } from '../../utils/gateAuth';
+import { getGateAuthHeaders, setGateToken } from '../../utils/gateAuth';
 
 export interface AdminControlModalProps {
   isOpen: boolean;
@@ -154,12 +154,6 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   >([]);
 
   const fetchStatus = useCallback(async () => {
-    const token = getGateToken();
-    if (!token) {
-      setAuthenticated(false);
-      setLoadingStatus(false);
-      return;
-    }
     setLoadingStatus(true);
     try {
       const r = await fetch('/_gate/status', {
@@ -271,21 +265,17 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
 
   const handleLogoutEverywhere = async () => {
     try {
-      const r = await fetch('/_gate/logout', {
+      await fetch('/_gate/logout', {
         method: 'POST',
         headers: getGateAuthHeaders(),
       });
-      const d = await r.json().catch(() => ({}));
-      setGateToken('');
-      setAuthenticated(false);
-      setLogoutNotice(
-        (d && d.message) || 'Logged out everywhere. All active sessions have been invalidated.'
-      );
     } catch {
-      setGateToken('');
-      setAuthenticated(false);
-      setLogoutNotice('Session cleared.');
+      // Ignore
     }
+    setGateToken('');
+    setAuthenticated(false);
+    onClose();
+    window.location.href = '/';
   };
 
   const handleUpload = async () => {
@@ -477,15 +467,16 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         </form>
       ) : (
         <div className="flex flex-col gap-4">
-          {/* Session Logout Everywhere */}
+          {/* Universal Sign Out */}
           <div className="flex items-center justify-between bg-black/35 px-3.5 py-2.5 border border-white/10 font-mono text-xs">
-            <span className="text-emerald-400 font-bold">SESSION // ACTIVE (THIS TAB ONLY)</span>
+            <span className="text-emerald-400 font-bold">VAULT // AUTHENTICATED</span>
             <button
               type="button"
               onClick={handleLogoutEverywhere}
               className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 font-mono text-[11px] font-bold uppercase cursor-pointer"
+              title="Sign out and revoke all signed-in devices"
             >
-              Logout Everywhere
+              Sign Out
             </button>
           </div>
 
