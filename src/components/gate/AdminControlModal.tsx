@@ -49,6 +49,28 @@ function putWithProgress(
 
 const REPO_ID = 'SARWARFX/stream-directory';
 
+const OPEN_DURATION_OPTIONS: { label: string; ms: number }[] = [
+  { label: '1h', ms: 60 * 60 * 1000 },
+  { label: '7h', ms: 7 * 60 * 60 * 1000 },
+  { label: '10h', ms: 10 * 60 * 60 * 1000 },
+  { label: '1d', ms: 24 * 60 * 60 * 1000 },
+  { label: '7d', ms: 7 * 24 * 60 * 60 * 1000 },
+  { label: 'Always', ms: 0 },
+];
+
+function formatRemaining(ms: number): string {
+  if (ms <= 0) return '0s';
+  const totalSec = Math.ceil(ms / 1000);
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
 function formatBytesMB(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
@@ -93,6 +115,9 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [selectedDurationMs, setSelectedDurationMs] = useState<number>(60 * 60 * 1000);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [gateKey, setGateKey] = useState('');
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
@@ -122,6 +147,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         const d = await r.json();
         setAuthenticated(Boolean(d.authenticated));
         setIsHidden(Boolean(d.isHidden));
+        setExpiresAt(typeof d.expiresAt === 'number' && d.expiresAt > 0 ? d.expiresAt : null);
       }
     } catch {
       // Ignore network hiccup
@@ -160,6 +186,20 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
     }
   }, [isOpen, authenticated, fetchFolders]);
 
+  useEffect(() => {
+    if (!isOpen || isHidden || expiresAt === null) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= expiresAt) {
+        setIsHidden(true);
+        setExpiresAt(null);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isOpen, isHidden, expiresAt]);
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPinError('');
@@ -184,10 +224,12 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
 
   const handleVisibilityAction = async (action: 'open' | 'hidden' | 'logout') => {
     try {
+      const payload =
+        action === 'open' ? { action, durationMs: selectedDurationMs } : { action };
       const r = await fetch('/_gate/visibility', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(payload),
       });
       const d = await r.json();
       if (action === 'logout') {
@@ -198,6 +240,8 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       }
       if (r.ok) {
         setIsHidden(Boolean(d.isHidden));
+        setExpiresAt(typeof d.expiresAt === 'number' && d.expiresAt > 0 ? d.expiresAt : null);
+        setNowMs(Date.now());
       }
     } catch {
       // Ignore
@@ -385,9 +429,34 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="text-neutral-400">PUBLIC STATUS (SITE_KV)</span>
               <span className={isHidden ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}>
-                {isHidden ? 'HIDDEN [503]' : 'OPEN [200]'}
+                {isHidden
+                  ? 'HIDDEN [503]'
+                  : expiresAt !== null
+                    ? `OPEN [200] • Locks in ${formatRemaining(expiresAt - nowMs)}`
+                    : 'OPEN [200] • Always'}
               </span>
             </div>
+            {isHidden && (
+              <div className="grid grid-cols-6 gap-1.5">
+                {OPEN_DURATION_OPTIONS.map((opt) => {
+                  const active = selectedDurationMs === opt.ms;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setSelectedDurationMs(opt.ms)}
+                      className={`py-1.5 font-mono text-[11px] font-bold border cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                          : 'bg-black/40 border-white/10 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -396,7 +465,9 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
                   isHidden ? 'bg-emerald-500 text-black' : 'bg-rose-500 text-white'
                 }`}
               >
-                {isHidden ? 'Open For Everyone' : 'Lock For Everyone'}
+                {isHidden
+                  ? `Open (${OPEN_DURATION_OPTIONS.find((o) => o.ms === selectedDurationMs)?.label || '1h'})`
+                  : 'Lock For Everyone'}
               </button>
               <button
                 type="button"

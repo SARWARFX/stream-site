@@ -533,18 +533,44 @@ function getCookie(request, name) {
   return "";
 }
 
-async function checkSiteHidden(env) {
+async function getSiteVisibilityState(env) {
   if (env.SITE_KV) {
     try {
       const kvValue = await env.SITE_KV.get("HIDE_THE_SITE");
       if (kvValue !== null && kvValue !== "") {
-        return isSiteHidden(kvValue);
+        const trimmed = kvValue.trim();
+        if (trimmed.startsWith("{")) {
+          try {
+            const parsed = JSON.parse(trimmed);
+            if (parsed && parsed.status === "hidden") {
+              return { isHidden: true, expiresAt: null };
+            }
+            if (parsed && parsed.status === "open") {
+              const exp = Number(parsed.expiresAt);
+              if (Number.isFinite(exp) && exp > 0) {
+                if (Date.now() >= exp) {
+                  return { isHidden: true, expiresAt: null };
+                }
+                return { isHidden: false, expiresAt: exp };
+              }
+              return { isHidden: false, expiresAt: null };
+            }
+          } catch (_) {
+            // Fall through to plain-string check
+          }
+        }
+        return { isHidden: isSiteHidden(kvValue), expiresAt: null };
       }
     } catch (_) {
       // Fall back to environment variable if KV read fails
     }
   }
-  return isSiteHidden(env.HIDE_THE_SITE);
+  return { isHidden: isSiteHidden(env.HIDE_THE_SITE), expiresAt: null };
+}
+
+async function checkSiteHidden(env) {
+  const { isHidden } = await getSiteVisibilityState(env);
+  return isHidden;
 }
 
 function jsonRes(data, status = 200, extraHeaders = {}) {
@@ -571,8 +597,8 @@ async function handleGateApi(request, env, pathname) {
   const authenticated = await isGateAuthenticated(request, env);
 
   if (pathname === "/_gate/status" && request.method === "GET") {
-    const isHidden = await checkSiteHidden(env);
-    return jsonRes({ authenticated, isHidden });
+    const { isHidden, expiresAt } = await getSiteVisibilityState(env);
+    return jsonRes({ authenticated, isHidden, expiresAt });
   }
 
   if (pathname === "/_gate/auth" && request.method === "POST") {
@@ -609,10 +635,21 @@ async function handleGateApi(request, env, pathname) {
         { "Set-Cookie": `${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` }
       );
     }
-    if (action === "open" || action === "hidden") {
+    if (action === "open") {
       if (!env.SITE_KV) return jsonRes({ error: "SITE_KV not bound" }, 500);
-      await env.SITE_KV.put("HIDE_THE_SITE", action);
-      return jsonRes({ ok: true, isHidden: action === "hidden" });
+      const durationMs = Number(body.durationMs);
+      if (Number.isFinite(durationMs) && durationMs > 0) {
+        const expiresAt = Date.now() + durationMs;
+        await env.SITE_KV.put("HIDE_THE_SITE", JSON.stringify({ status: "open", expiresAt }));
+        return jsonRes({ ok: true, isHidden: false, expiresAt });
+      }
+      await env.SITE_KV.put("HIDE_THE_SITE", "open");
+      return jsonRes({ ok: true, isHidden: false, expiresAt: null });
+    }
+    if (action === "hidden") {
+      if (!env.SITE_KV) return jsonRes({ error: "SITE_KV not bound" }, 500);
+      await env.SITE_KV.put("HIDE_THE_SITE", "hidden");
+      return jsonRes({ ok: true, isHidden: true, expiresAt: null });
     }
     return jsonRes({ error: "Invalid action" }, 400);
   }
