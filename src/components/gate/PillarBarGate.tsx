@@ -1327,6 +1327,66 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               isLoading={searchState.isLoading}
             />
 
+            {/* Portrait: Stories + Graph icons beside Search Bar */}
+            {isPortrait && (
+              <div className="shrink-0 flex items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticLight();
+                    switchTab(5);
+                  }}
+                  className={`shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none ${
+                    tabIndex === 5 ? 'text-white' : 'text-[#64748b] hover:text-white'
+                  }`}
+                  style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+                  title="Stories"
+                  aria-label="Open Stories"
+                >
+                  <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="13" y2="17" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticLight();
+                    handleOpenTelemetry();
+                  }}
+                  className={`shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none ${
+                    showTelemetry ? 'text-white' : 'text-[#64748b] hover:text-white'
+                  }`}
+                  style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+                  title="Open 7-Day & 24-Hour Telemetry"
+                  aria-label="Open Telemetry Graphs"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <rect x="3" y="13" width="3" height="8" />
+                    <rect x="8.5" y="7" width="3" height="14" />
+                    <rect x="14" y="10" width="3" height="11" />
+                    <rect x="19.5" y="4" width="3" height="17" />
+                  </svg>
+                </button>
+              </div>
+            )}
+
             {/* Offline Text Indicator beside Search Box */}
             {offlineBrowsing && (
               <span
@@ -1394,89 +1454,34 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             >
               bandhobiz
             </a>
-            <a
-              href="/stories"
-              onClick={(e) => {
-                e.preventDefault();
-                switchTab(5);
-              }}
-              className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
-                tabIndex === 5 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
-              }`}
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-            >
-              Stories
-            </a>
+            {!isPortrait && (
+              <a
+                href="/stories"
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchTab(5);
+                }}
+                className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
+                  tabIndex === 5 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
+                }`}
+                style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+              >
+                Stories
+              </a>
+            )}
           </nav>
         </div>
 
         {/* Center: Spacer */}
         <div className="flex-1" />
 
-        {/* Right: Clean Tactical Telemetry Graph (Desktop/Tablet) or Stories + Graph Icons (Portrait) */}
-        {!isPortrait ? (
+        {/* Right: Clean Tactical Telemetry Graph (Desktop/Tablet only) */}
+        {!isPortrait && (
           <div className="shrink-0 flex items-center justify-end">
             <TacticalTelemetryGraph
               onSelectDay={handleOpenTelemetryWithDay}
               onClick={handleOpenTelemetry}
             />
-          </div>
-        ) : (
-          <div className="shrink-0 flex items-center gap-3.5">
-            <button
-              type="button"
-              onClick={() => {
-                hapticLight();
-                switchTab(5);
-              }}
-              className={`shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none ${
-                tabIndex === 5 ? 'text-white' : 'text-[#64748b] hover:text-white'
-              }`}
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-              title="Stories"
-              aria-label="Open Stories"
-            >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="8" y1="13" x2="16" y2="13" />
-                <line x1="8" y1="17" x2="13" y2="17" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                hapticLight();
-                handleOpenTelemetry();
-              }}
-              className={`shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none ${
-                showTelemetry ? 'text-white' : 'text-[#64748b] hover:text-white'
-              }`}
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-              title="Open 7-Day & 24-Hour Telemetry"
-              aria-label="Open Telemetry Graphs"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <rect x="3" y="13" width="3" height="8" />
-                <rect x="8.5" y="7" width="3" height="14" />
-                <rect x="14" y="10" width="3" height="11" />
-                <rect x="19.5" y="4" width="3" height="17" />
-              </svg>
-            </button>
           </div>
         )}
       </header>
