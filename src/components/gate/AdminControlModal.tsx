@@ -222,7 +222,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
     }
   };
 
-  const handleVisibilityAction = async (action: 'open' | 'hidden' | 'logout') => {
+  const handleVisibilityAction = async (action: 'open' | 'hidden' | 'logout' | 'lock_all') => {
     try {
       const payload =
         action === 'open' ? { action, durationMs: selectedDurationMs } : { action };
@@ -232,7 +232,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         body: JSON.stringify(payload),
       });
       const d = await r.json();
-      if (action === 'logout') {
+      if (action === 'logout' || action === 'lock_all') {
         setAuthenticated(false);
         onClose();
         window.location.reload();
@@ -476,11 +476,11 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
               </button>
               <button
                 type="button"
-                onClick={() => handleVisibilityAction('logout')}
-                className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-mono text-xs uppercase border-0 cursor-pointer"
-                title="Clear your personal session cookie"
+                onClick={() => handleVisibilityAction('lock_all')}
+                className="px-3 py-2 bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 font-mono text-xs uppercase cursor-pointer"
+                title="Lock site for everyone and revoke sessions on all devices"
               >
-                Lock My Session
+                Lock Universally
               </button>
             </div>
           </div>

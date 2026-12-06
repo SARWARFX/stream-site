@@ -498,7 +498,19 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
-async function signGateToken(secret, expMs) {
+async function getGateEpoch(env) {
+  if (env.SITE_KV) {
+    try {
+      const v = await env.SITE_KV.get("GATE_EPOCH");
+      if (v) return String(v).trim();
+    } catch (_) {
+      // Fall back to default epoch
+    }
+  }
+  return "0";
+}
+
+async function signGateToken(secret, expMs, epoch = "0") {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
@@ -507,20 +519,22 @@ async function signGateToken(secret, expMs) {
     false,
     ["sign"]
   );
-  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(String(expMs)));
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${expMs}:${epoch}`));
   const hex = [...new Uint8Array(sig)]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-  return `${expMs}.${hex}`;
+  return `${expMs}.${epoch}.${hex}`;
 }
 
-async function verifyGateToken(secret, token) {
+async function verifyGateToken(secret, token, currentEpoch = "0") {
   if (!token || typeof token !== "string") return false;
-  const dot = token.indexOf(".");
-  if (dot <= 0) return false;
-  const expMs = Number(token.slice(0, dot));
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  const [expStr, tokenEpoch] = parts;
+  const expMs = Number(expStr);
   if (!Number.isFinite(expMs) || expMs < Date.now()) return false;
-  const expected = await signGateToken(secret, expMs);
+  if (tokenEpoch !== currentEpoch) return false;
+  const expected = await signGateToken(secret, expMs, tokenEpoch);
   return timingSafeEqual(token, expected);
 }
 
@@ -588,7 +602,8 @@ async function isGateAuthenticated(request, env) {
   const secretPin = typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "";
   if (!secretPin) return false;
   const token = getCookie(request, "__sg_auth");
-  return verifyGateToken(secretPin, token);
+  const epoch = await getGateEpoch(env);
+  return verifyGateToken(secretPin, token, epoch);
 }
 
 async function handleGateApi(request, env, pathname) {
@@ -613,7 +628,8 @@ async function handleGateApi(request, env, pathname) {
       return jsonRes({ error: "Invalid Gate Key or PIN" }, 403);
     }
     const expMs = Date.now() + 24 * 60 * 60 * 1000;
-    const signed = await signGateToken(secretPin, expMs);
+    const epoch = await getGateEpoch(env);
+    const signed = await signGateToken(secretPin, expMs, epoch);
     return jsonRes(
       { ok: true, authenticated: true },
       200,
@@ -628,6 +644,18 @@ async function handleGateApi(request, env, pathname) {
   if (pathname === "/_gate/visibility" && request.method === "POST") {
     const body = await request.json().catch(() => ({}));
     const action = String(body.action || "");
+    if (action === "lock_all") {
+      if (!env.SITE_KV) return jsonRes({ error: "SITE_KV not bound" }, 500);
+      await Promise.all([
+        env.SITE_KV.put("HIDE_THE_SITE", "hidden"),
+        env.SITE_KV.put("GATE_EPOCH", String(Date.now())),
+      ]);
+      return jsonRes(
+        { ok: true, authenticated: false, isHidden: true },
+        200,
+        { "Set-Cookie": `${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` }
+      );
+    }
     if (action === "logout") {
       return jsonRes(
         { ok: true, authenticated: false },
