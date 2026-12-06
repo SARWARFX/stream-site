@@ -24,6 +24,7 @@ import { VideoClipsCinemaTheater } from './VideoClipsCinemaTheater';
 import { BandhobiSlidingFeaturedPhotos } from './BandhobiSlidingFeaturedPhotos';
 import { StoriesVaultView } from '../stories/StoriesVaultView';
 import { AdminControlModal } from './AdminControlModal';
+import { getGateToken, subscribeGateAuth } from '../../utils/gateAuth';
 import { DeepDiurnalTelemetryView } from '../telemetry/DeepDiurnalTelemetryView';
 import { CyberSearchBar } from '../navigation/CyberSearchBar';
 import { useNetworkType } from '../common/NetworkStatusDialog';
@@ -155,7 +156,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     if (parsed.tab === 'PHOTOGRAPHY') return 1;
     if (parsed.tab === 'SHORTS') return 2;
     if (parsed.tab === 'CLIPS') return 3;
-    if (parsed.tab === 'BANDHOBI') return 4;
+    if (parsed.tab === 'BANDHOBI' && getGateToken()) return 4;
     if (parsed.tab === 'STORIES') return 5;
     return 0; // Default to Homepage
   });
@@ -332,6 +333,23 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const [offlineBrowsing, setOfflineBrowsing] = useState<boolean>(() => isBrowsingOffline());
   const [showShortcutsNotification, setShowShortcutsNotification] = useState<boolean>(false);
   const [showAdminControl, setShowAdminControl] = useState<boolean>(false);
+  const [isGateAdmin, setIsGateAdmin] = useState<boolean>(() => Boolean(getGateToken()));
+
+  useEffect(() => {
+    return subscribeGateAuth(() => {
+      const authed = Boolean(getGateToken());
+      setIsGateAdmin(authed);
+      if (!authed) {
+        setTabIndex((prev) => {
+          if (prev === 4) {
+            updateBrowserUrl('/', true);
+            return 0;
+          }
+          return prev;
+        });
+      }
+    });
+  }, []);
   const networkType = useNetworkType();
   const [isInstallDialogOpen, setIsInstallDialogOpen] = useState(false);
   const [appStandalone, setAppStandalone] = useState(() => isStandalone());
@@ -603,11 +621,14 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         const sub = parsed.subfolder || 'Featured';
         setClipsSubfolder(sub);
         setTabIndex(3);
-      } else if (parsed.tab === 'BANDHOBI') {
+      } else if (parsed.tab === 'BANDHOBI' && getGateToken()) {
         const sub = parsed.subfolder || 'Featured';
         setBandhobiSubfolder(sub);
         setTabIndex(4);
       } else {
+        if (parsed.tab === 'BANDHOBI') {
+          updateBrowserUrl('/', true);
+        }
         // Root / or /cached lands on Homepage
         setTabIndex(0);
         setHomeSubfolder(parsed.subfolder || 'Featured');
@@ -966,6 +987,15 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         return;
       }
 
+      if (e.key === 'Tab' && !e.shiftKey) {
+        e.preventDefault();
+        const cycle = isGateAdmin ? [0, 1, 3, 2, 4] : [0, 1, 3, 2];
+        const curPos = cycle.indexOf(tabIndex);
+        const nextTab = cycle[curPos === -1 ? 0 : (curPos + 1) % cycle.length];
+        switchTab(nextTab);
+        return;
+      }
+
       if (e.key === 'Shift') {
         e.preventDefault();
         if (currentSubfolderList.length > 1) {
@@ -982,7 +1012,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         p: 1, // Photographs
         s: 2, // Shorts
         v: 3, // Video Clips
-        b: 4, // bandhobiz
+        ...(isGateAdmin ? { b: 4 } : {}),
       };
 
       if (key === 'h') {
@@ -1012,6 +1042,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     isModalOpen,
     showTelemetry,
     showAdminControl,
+    isGateAdmin,
+    tabIndex,
     isClearConfirmOpen,
     isInstallDialogOpen,
     notFoundInfo.isOpen,
@@ -1393,7 +1425,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               </button>
             )}
 
-            {/* Settings Gear Icon beside Search Box (Homepage only, visible to all visitors) */}
+            {/* Star Icon beside Search Box (Homepage only, visible to all visitors) */}
             {tabIndex === 0 && (
               <button
                 type="button"
@@ -1401,23 +1433,24 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                   hapticLight();
                   setShowAdminControl(true);
                 }}
-                className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none text-[#64748b] hover:text-white transition-colors cursor-pointer select-none"
+                className={`shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none ${
+                  isGateAdmin ? 'text-amber-400 hover:text-amber-300' : 'text-[#64748b] hover:text-white'
+                }`}
                 style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-                title="Site Control & Upload"
-                aria-label="Open Site Control & Upload"
+                title="Vault Control"
+                aria-label="Open Vault Control"
               >
                 <svg
                   width="18"
                   height="18"
                   viewBox="0 0 24 24"
-                  fill="none"
+                  fill={isGateAdmin ? 'currentColor' : 'none'}
                   stroke="currentColor"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                 </svg>
               </button>
             )}
@@ -1476,19 +1509,21 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             >
               Shorts
             </a>
-            <a
-              href="/bandhobiz"
-              onClick={(e) => {
-                e.preventDefault();
-                switchTab(4);
-              }}
-              className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
-                tabIndex === 4 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
-              }`}
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-            >
-              bandhobiz
-            </a>
+            {isGateAdmin && (
+              <a
+                href="/bandhobiz"
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchTab(4);
+                }}
+                className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
+                  tabIndex === 4 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
+                }`}
+                style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+              >
+                bandhobiz
+              </a>
+            )}
           </nav>
         </div>
 
@@ -1705,7 +1740,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             ['P', 'Photographs'],
             ['V', 'Video Clips'],
             ['S', 'Shorts'],
-            ['B', 'bandhobiz'],
+            ...(isGateAdmin ? [['B', 'bandhobiz']] : []),
+            ['Tab', 'Switch Tab'],
             ['Shift', 'Switch Page (Current Tab)'],
             ['C', 'Clear Cache'],
             ['G', 'Usage Telemetry Graph'],

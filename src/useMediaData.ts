@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import useSWR from 'swr';
 import type { HfMediaCatalog, HfMediaItem } from './types';
 import { FALLBACK_HF_CATALOG } from './data/fallbackData';
+import { getGateAuthHeaders, getGateToken, subscribeGateAuth } from './utils/gateAuth';
 
 export const CATALOG_API_URL = '/api/catalog';
 export const MEDIA_JSON_URL = '/media/media.json';
@@ -201,7 +202,11 @@ export async function fetchDynamicCatalog(forceBypassCache = false): Promise<HfM
 
   // 2. Fetch catalog via our server-side /api/catalog proxy (falls back to /media/media.json)
   try {
-    const catalogRes = await fetchWithTimeout(CATALOG_API_URL, {}, 8000);
+    const catalogRes = await fetchWithTimeout(
+      CATALOG_API_URL,
+      { headers: getGateAuthHeaders(), cache: 'no-store' },
+      8000
+    );
     if (catalogRes.ok) {
       const payload = await catalogRes.json();
       const treeItems: HfTreeItem[] = Array.isArray(payload?.items)
@@ -321,13 +326,15 @@ const getNormalizedFallbackCatalog = (): HfMediaCatalog => {
       url: getMediaUrl(x.url || x.path || x.name),
     }))
   );
-  const bandhobi = sortItems(
-    (FALLBACK_HF_CATALOG.bandhobi || []).map((x) => ({
-      ...x,
-      date: x.date || extractTimestampFromPath(x.name || (x.path ? x.path.split('/').pop() : '') || ''),
-      url: getMediaUrl(x.url || x.path || x.name),
-    }))
-  );
+  const bandhobi = getGateToken()
+    ? sortItems(
+        (FALLBACK_HF_CATALOG.bandhobi || []).map((x) => ({
+          ...x,
+          date: x.date || extractTimestampFromPath(x.name || (x.path ? x.path.split('/').pop() : '') || ''),
+          url: getMediaUrl(x.url || x.path || x.name),
+        }))
+      )
+    : [];
   const allMedia = sortItems([...clips, ...shorts, ...images]);
 
   return {
@@ -383,6 +390,17 @@ export const useMediaData = () => {
       }
     }
   };
+
+  useEffect(() => {
+    return subscribeGateAuth(() => {
+      try {
+        window.sessionStorage.removeItem(CACHE_STORAGE_KEY);
+      } catch {
+        // Ignore
+      }
+      void syncMedia(true);
+    });
+  }, []);
 
   return {
     data: data || initialData,

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { HoloModal } from '../common/HoloModal';
+import { getGateAuthHeaders, getGateToken, setGateToken } from '../../utils/gateAuth';
 
 export interface AdminControlModalProps {
   isOpen: boolean;
@@ -48,28 +49,6 @@ function putWithProgress(
 }
 
 const REPO_ID = 'SARWARFX/stream-directory';
-
-const OPEN_DURATION_OPTIONS: { label: string; ms: number }[] = [
-  { label: 'Open for 1 Hour', ms: 60 * 60 * 1000 },
-  { label: 'Open for 7 Hours', ms: 7 * 60 * 60 * 1000 },
-  { label: 'Open for 10 Hours', ms: 10 * 60 * 60 * 1000 },
-  { label: 'Open for 1 Day', ms: 24 * 60 * 60 * 1000 },
-  { label: 'Open for 7 Days', ms: 7 * 24 * 60 * 60 * 1000 },
-  { label: 'Always Open', ms: 0 },
-];
-
-function formatRemaining(ms: number): string {
-  if (ms <= 0) return '0s';
-  const totalSec = Math.ceil(ms / 1000);
-  const d = Math.floor(totalSec / 86400);
-  const h = Math.floor((totalSec % 86400) / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
-}
 
 function formatBytesMB(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
@@ -150,10 +129,7 @@ function getMediaMismatchWarning(folder: string, files: File[]): string {
 export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, onClose }) => {
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [isHidden, setIsHidden] = useState(false);
-  const [expiresAt, setExpiresAt] = useState<number | null>(null);
-  const [selectedDurationMs, setSelectedDurationMs] = useState<number>(60 * 60 * 1000);
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [logoutNotice, setLogoutNotice] = useState('');
   const [gateKey, setGateKey] = useState('');
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
@@ -178,14 +154,26 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   >([]);
 
   const fetchStatus = useCallback(async () => {
+    const token = getGateToken();
+    if (!token) {
+      setAuthenticated(false);
+      setLoadingStatus(false);
+      return;
+    }
     setLoadingStatus(true);
     try {
-      const r = await fetch('/_gate/status', { cache: 'no-store' });
+      const r = await fetch('/_gate/status', {
+        cache: 'no-store',
+        headers: getGateAuthHeaders(),
+      });
       if (r.ok) {
         const d = await r.json();
-        setAuthenticated(Boolean(d.authenticated));
-        setIsHidden(Boolean(d.isHidden));
-        setExpiresAt(typeof d.expiresAt === 'number' && d.expiresAt > 0 ? d.expiresAt : null);
+        const ok = Boolean(d.authenticated);
+        if (!ok) setGateToken('');
+        setAuthenticated(ok);
+      } else {
+        setGateToken('');
+        setAuthenticated(false);
       }
     } catch {
       // Ignore network hiccup
@@ -196,7 +184,10 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
 
   const fetchFolders = useCallback(async () => {
     try {
-      const r = await fetch('/_gate/folders', { cache: 'no-store' });
+      const r = await fetch('/_gate/folders', {
+        cache: 'no-store',
+        headers: getGateAuthHeaders(),
+      });
       if (!r.ok) return;
       const d = await r.json();
       const items: { type?: string; path?: string }[] = Array.isArray(d.items) ? d.items : [];
@@ -241,6 +232,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   useEffect(() => {
     if (isOpen) {
       setUserPickedFolder(false);
+      setLogoutNotice('');
       fetchStatus();
     }
   }, [isOpen, fetchStatus]);
@@ -251,23 +243,10 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
     }
   }, [isOpen, authenticated, fetchFolders]);
 
-  useEffect(() => {
-    if (!isOpen || isHidden || expiresAt === null) return;
-    setNowMs(Date.now());
-    const id = window.setInterval(() => {
-      const current = Date.now();
-      setNowMs(current);
-      if (current >= expiresAt) {
-        setIsHidden(true);
-        setExpiresAt(null);
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [isOpen, isHidden, expiresAt]);
-
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPinError('');
+    setLogoutNotice('');
     try {
       const r = await fetch('/_gate/auth', {
         method: 'POST',
@@ -278,38 +257,34 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         setPinError('Access denied.');
         return;
       }
+      const d = await r.json();
+      if (d && d.token) {
+        setGateToken(String(d.token));
+      }
       setGateKey('');
       setPin('');
       setAuthenticated(true);
-      fetchStatus();
     } catch {
       setPinError('Verification failed.');
     }
   };
 
-  const handleVisibilityAction = async (action: 'open' | 'hidden' | 'logout' | 'lock_all') => {
+  const handleLogoutEverywhere = async () => {
     try {
-      const payload =
-        action === 'open' ? { action, durationMs: selectedDurationMs } : { action };
-      const r = await fetch('/_gate/visibility', {
+      const r = await fetch('/_gate/logout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        headers: getGateAuthHeaders(),
       });
-      const d = await r.json();
-      if (action === 'logout' || action === 'lock_all') {
-        setAuthenticated(false);
-        onClose();
-        window.location.reload();
-        return;
-      }
-      if (r.ok) {
-        setIsHidden(Boolean(d.isHidden));
-        setExpiresAt(typeof d.expiresAt === 'number' && d.expiresAt > 0 ? d.expiresAt : null);
-        setNowMs(Date.now());
-      }
+      const d = await r.json().catch(() => ({}));
+      setGateToken('');
+      setAuthenticated(false);
+      setLogoutNotice(
+        (d && d.message) || 'Logged out everywhere. All active sessions have been invalidated.'
+      );
     } catch {
-      // Ignore
+      setGateToken('');
+      setAuthenticated(false);
+      setLogoutNotice('Session cleared.');
     }
   };
 
@@ -325,6 +300,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
     try {
       const fr = await fetch(`/_gate/folders?folder=${encodeURIComponent(targetFolder)}`, {
         cache: 'no-store',
+        headers: getGateAuthHeaders(),
       });
       if (!fr.ok) {
         throw new Error(`Could not check existing files in ${targetFolder} (HTTP ${fr.status})`);
@@ -375,7 +351,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
 
         const presignRes = await fetch('/_gate/presign', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...getGateAuthHeaders() },
           body: JSON.stringify({ path, oid, size: file.size }),
         });
         if (!presignRes.ok) {
@@ -419,7 +395,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       setUploadStatus('Committing to Hugging Face...');
       const commitRes = await fetch('/_gate/commit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getGateAuthHeaders() },
         body: JSON.stringify({
           summary: `Upload ${committedFiles.length} file(s) to ${targetFolder}`,
           files: committedFiles,
@@ -468,6 +444,11 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         <div className="py-6 text-center text-xs font-mono text-neutral-400">Checking session...</div>
       ) : !authenticated ? (
         <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3">
+          {logoutNotice && (
+            <div className="px-3 py-2 bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono text-xs">
+              {logoutNotice}
+            </div>
+          )}
           <input
             type="password"
             value={gateKey}
@@ -495,80 +476,17 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
           </button>
         </form>
       ) : (
-        <div className="flex flex-col gap-5">
-          {/* Visibility Controls (Concept B: Compact Dropdown Bar) */}
-          <div className="flex flex-col gap-2.5 bg-black/35 p-3.5 border border-white/10">
-            <div
-              className={`flex items-center gap-2 font-mono text-xs font-bold ${
-                isHidden ? 'text-rose-400' : 'text-emerald-400'
-              }`}
+        <div className="flex flex-col gap-4">
+          {/* Session Logout Everywhere */}
+          <div className="flex items-center justify-between bg-black/35 px-3.5 py-2.5 border border-white/10 font-mono text-xs">
+            <span className="text-emerald-400 font-bold">SESSION // ACTIVE (THIS TAB ONLY)</span>
+            <button
+              type="button"
+              onClick={handleLogoutEverywhere}
+              className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 font-mono text-[11px] font-bold uppercase cursor-pointer"
             >
-              <span
-                className={`inline-block w-2 h-2 animate-pulse ${
-                  isHidden
-                    ? 'bg-rose-500 shadow-[0_0_8px_#ef4444]'
-                    : 'bg-emerald-400 shadow-[0_0_8px_#22c55e]'
-                }`}
-              />
-              <span>
-                {isHidden
-                  ? 'SITE LOCKED'
-                  : expiresAt !== null
-                    ? `OPEN • ${formatRemaining(expiresAt - nowMs)} LEFT`
-                    : 'OPEN • ALWAYS'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-[1fr_auto] gap-2">
-              {isHidden ? (
-                <>
-                  <select
-                    value={selectedDurationMs}
-                    onChange={(e) => setSelectedDurationMs(Number(e.target.value))}
-                    aria-label="Open duration"
-                    className="w-full px-2.5 py-2 bg-black/60 border border-white/15 text-white font-mono text-xs outline-none"
-                  >
-                    {OPEN_DURATION_OPTIONS.map((opt) => (
-                      <option key={opt.label} value={opt.ms}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => handleVisibilityAction('open')}
-                    className="px-4 py-2 bg-[#38bdf8] text-black font-mono text-xs font-bold uppercase border-0 cursor-pointer hover:opacity-90"
-                  >
-                    OPEN
-                  </button>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center font-mono text-[11px] text-neutral-400">
-                    Public access active
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleVisibilityAction('hidden')}
-                    className="px-4 py-2 bg-rose-500 text-white font-mono text-xs font-bold uppercase border-0 cursor-pointer hover:opacity-90"
-                  >
-                    LOCK VISITORS
-                  </button>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between pt-2 border-t border-white/10 font-mono text-[11px] text-neutral-400">
-              <span>Session &amp; Edge Control</span>
-              <button
-                type="button"
-                onClick={() => handleVisibilityAction('lock_all')}
-                className="bg-transparent border-0 p-0 text-rose-300 hover:text-rose-200 underline font-mono text-[11px] font-bold cursor-pointer"
-                title="Lock site for everyone and revoke sessions on all devices"
-              >
-                Lock Universally
-              </button>
-            </div>
+              Logout Everywhere
+            </button>
           </div>
 
           {/* Direct-to-Hugging-Face Uploader */}

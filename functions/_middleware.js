@@ -340,24 +340,6 @@ function buildOfflineHtml(videoIndex) {
       <video id="v" src="/_v/c/${videoIndex}${videoIndex === 12 ? "?v=2" : ""}" autoplay muted playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video>
     </section>
   </main>
-  <div class="login-overlay" id="login-overlay" aria-hidden="true">
-    <div class="gate-box" id="gate-box">
-      <div class="notif-head">
-        <div class="tag"><span class="ping-sq"></span><span>// RESTRICTED ARCHIVE</span></div>
-        <button type="button" class="close-x" id="close-login" title="Close">&#x2715;</button>
-      </div>
-      <p class="sub">Authentication required to access the archive. Enter your Gate Key and PIN.</p>
-      <form id="gate-login-form">
-        <input type="password" id="gate-key-in" class="field" placeholder="ENTER GATE KEY" autocomplete="off" required>
-        <input type="password" id="gate-pin-in" class="field" placeholder="ENTER GATE PIN" autocomplete="off" inputmode="numeric" required>
-        <div class="err" id="login-err"></div>
-        <div class="pin-footer">
-          <span class="status-tag">STATUS // LOCKED</span>
-          <button type="submit" class="btn" id="verify-btn">VERIFY</button>
-        </div>
-      </form>
-    </div>
-  </div>
   <script>
     (function(){
       var intro=document.getElementById("intro");
@@ -395,55 +377,14 @@ function buildOfflineHtml(videoIndex) {
         v.style.height=Math.round(h)+"px";
       }
       window.addEventListener("resize",updatePlayerSize);
-      var overlay=document.getElementById("login-overlay");
-      var gateBox=document.getElementById("gate-box");
-      var closeBtn=document.getElementById("close-login");
-      var loginForm=document.getElementById("gate-login-form");
-      var keyIn=document.getElementById("gate-key-in");
-      var pinIn=document.getElementById("gate-pin-in");
-      var errEl=document.getElementById("login-err");
-      var verifyBtn=document.getElementById("verify-btn");
-      function openLogin(){
-        if(document.body.classList.contains("login-open"))return;
-        document.body.classList.add("login-open");
-        if(overlay)overlay.setAttribute("aria-hidden","false");
-        if(errEl)errEl.textContent="";
-        setTimeout(function(){if(keyIn)keyIn.focus();},60);
-      }
-      function closeLogin(){
-        document.body.classList.remove("login-open");
-        if(overlay)overlay.setAttribute("aria-hidden","true");
-      }
-      document.addEventListener("click",function(e){
+      var entering=false;
+      document.addEventListener("click",function(){
+        if(entering)return;
         if(intro&&intro.parentNode&&!intro.classList.contains("done"))return;
-        if(document.body.classList.contains("login-open"))return;
-        if(gateBox&&gateBox.contains(e.target))return;
-        openLogin();
+        entering=true;
+        document.cookie="__sg_entered=1; path=/; SameSite=Lax";
+        window.location.reload();
       });
-      if(closeBtn)closeBtn.addEventListener("click",function(e){e.stopPropagation();closeLogin();});
-      if(overlay)overlay.addEventListener("click",function(e){if(e.target===overlay){e.stopPropagation();closeLogin();}});
-      if(gateBox)gateBox.addEventListener("click",function(e){e.stopPropagation();});
-      if(loginForm){
-        loginForm.addEventListener("submit",function(e){
-          e.preventDefault();
-          if(errEl)errEl.textContent="";
-          if(verifyBtn){verifyBtn.disabled=true;verifyBtn.textContent="VERIFYING...";}
-          fetch("/_gate/auth",{
-            method:"POST",
-            headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({gateKey:keyIn?keyIn.value.trim():"",pin:pinIn?pinIn.value.trim():""})
-          }).then(function(r){
-            if(r.ok){window.location.reload();return;}
-            return r.json().catch(function(){return{};}).then(function(d){
-              if(errEl)errEl.textContent=d.error||"Invalid Gate Key or PIN.";
-              if(verifyBtn){verifyBtn.disabled=false;verifyBtn.textContent="VERIFY";}
-            });
-          }).catch(function(){
-            if(errEl)errEl.textContent="Verification failed.";
-            if(verifyBtn){verifyBtn.disabled=false;verifyBtn.textContent="VERIFY";}
-          });
-        });
-      }
       if(!v)return;
       var total=${VIDEO_PATHS.length};
       var current=${videoIndex};
@@ -601,19 +542,20 @@ function jsonRes(data, status = 200, extraHeaders = {}) {
 async function isGateAuthenticated(request, env) {
   const secretPin = typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "";
   if (!secretPin) return false;
-  const token = getCookie(request, "__sg_auth");
+  const authHeader = request.headers.get("Authorization") || "";
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+  const token = match ? match[1].trim() : "";
+  if (!token) return false;
   const epoch = await getGateEpoch(env);
   return verifyGateToken(secretPin, token, epoch);
 }
 
 async function handleGateApi(request, env, pathname) {
   const secretPin = typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "";
-  const cookieName = "__sg_auth";
   const authenticated = await isGateAuthenticated(request, env);
 
   if (pathname === "/_gate/status" && request.method === "GET") {
-    const { isHidden, expiresAt } = await getSiteVisibilityState(env);
-    return jsonRes({ authenticated, isHidden, expiresAt });
+    return jsonRes({ authenticated });
   }
 
   if (pathname === "/_gate/auth" && request.method === "POST") {
@@ -625,61 +567,27 @@ async function handleGateApi(request, env, pathname) {
     const keyValid = !expectedKey || (Boolean(submittedKey) && timingSafeEqual(submittedKey, expectedKey));
     const pinValid = Boolean(pin) && timingSafeEqual(pin, secretPin);
     if (!keyValid || !pinValid) {
-      return jsonRes({ error: "Invalid Gate Key or PIN" }, 403);
+      return jsonRes({ error: "Access denied" }, 403);
     }
-    const expMs = Date.now() + 24 * 60 * 60 * 1000;
+    const expMs = Date.now() + 12 * 60 * 60 * 1000;
     const epoch = await getGateEpoch(env);
     const signed = await signGateToken(secretPin, expMs, epoch);
-    return jsonRes(
-      { ok: true, authenticated: true },
-      200,
-      { "Set-Cookie": `${cookieName}=${signed}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=86400` }
-    );
+    return jsonRes({ ok: true, authenticated: true, token: signed });
   }
 
   if (!authenticated) {
     return jsonRes({ error: "Unauthorized" }, 401);
   }
 
-  if (pathname === "/_gate/visibility" && request.method === "POST") {
-    const body = await request.json().catch(() => ({}));
-    const action = String(body.action || "");
-    if (action === "lock_all") {
-      if (!env.SITE_KV) return jsonRes({ error: "SITE_KV not bound" }, 500);
-      await Promise.all([
-        env.SITE_KV.put("HIDE_THE_SITE", "hidden"),
-        env.SITE_KV.put("GATE_EPOCH", String(Date.now())),
-      ]);
-      return jsonRes(
-        { ok: true, authenticated: false, isHidden: true },
-        200,
-        { "Set-Cookie": `${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` }
-      );
+  if (pathname === "/_gate/logout" && request.method === "POST") {
+    if (env.SITE_KV) {
+      await env.SITE_KV.put("GATE_EPOCH", String(Date.now()));
     }
-    if (action === "logout") {
-      return jsonRes(
-        { ok: true, authenticated: false },
-        200,
-        { "Set-Cookie": `${cookieName}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` }
-      );
-    }
-    if (action === "open") {
-      if (!env.SITE_KV) return jsonRes({ error: "SITE_KV not bound" }, 500);
-      const durationMs = Number(body.durationMs);
-      if (Number.isFinite(durationMs) && durationMs > 0) {
-        const expiresAt = Date.now() + durationMs;
-        await env.SITE_KV.put("HIDE_THE_SITE", JSON.stringify({ status: "open", expiresAt }));
-        return jsonRes({ ok: true, isHidden: false, expiresAt });
-      }
-      await env.SITE_KV.put("HIDE_THE_SITE", "open");
-      return jsonRes({ ok: true, isHidden: false, expiresAt: null });
-    }
-    if (action === "hidden") {
-      if (!env.SITE_KV) return jsonRes({ error: "SITE_KV not bound" }, 500);
-      await env.SITE_KV.put("HIDE_THE_SITE", "hidden");
-      return jsonRes({ ok: true, isHidden: true, expiresAt: null });
-    }
-    return jsonRes({ error: "Invalid action" }, 400);
+    return jsonRes({
+      ok: true,
+      authenticated: false,
+      message: "Logged out everywhere. All active sessions invalidated.",
+    });
   }
 
   if (!env.HF_TOKEN) {
@@ -774,33 +682,25 @@ export async function onRequest(context) {
     return handleGateApi(context.request, context.env, url.pathname);
   }
 
-  // Always serve the wallpaper, slideshow images, and gate portrait videos in both open & hidden states
-  if (
-    url.pathname === "/_v/w" ||
-    url.pathname.startsWith("/_v/p/") ||
-    url.pathname === "/_v/c/8" ||
-    url.pathname === "/_v/c/12"
-  ) {
+  // Always serve the wallpaper, slideshow images, and gate portrait videos
+  if (url.pathname.startsWith("/_v/")) {
     const imagePath = resolveHiddenAssetPath(url.pathname);
     if (imagePath) {
       return proxyHiddenAsset(context.request, context.env, imagePath);
     }
   }
 
-  if (await checkSiteHidden(context.env)) {
-    // Allow authenticated owner ("Unlocked Only For Me") to bypass the locked screen
-    if (await isGateAuthenticated(context.request, context.env)) {
-      return context.next();
-    }
+  // Show the entry lock screen first to visitors; clicking anywhere enters the main site
+  const isPageNav =
+    context.request.method === "GET" &&
+    !url.pathname.startsWith("/api/") &&
+    !url.pathname.startsWith("/media/") &&
+    !/\.[a-z0-9]{2,6}$/i.test(url.pathname);
 
-    const assetPath = resolveHiddenAssetPath(url.pathname);
-    if (assetPath) {
-      return proxyHiddenAsset(context.request, context.env, assetPath);
-    }
-
+  if (isPageNav && getCookie(context.request, "__sg_entered") !== "1") {
     const chosenIndex = Math.floor(Math.random() * VIDEO_PATHS.length);
     return new Response(buildOfflineHtml(chosenIndex), {
-      status: 503,
+      status: 200,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store",
