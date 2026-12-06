@@ -1313,9 +1313,19 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }`}
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
-        {/* Left: Search Bar (replaces Logo) + Offline Indicator */}
-        <div className="flex flex-col gap-2.5 sm:gap-4 shrink-0 max-w-full">
-          <div className="flex items-center gap-2 sm:gap-5 max-w-full">
+        {/* Left: Search Bar + Tabs (Home: stacked left; Other tabs: Tabs left, Search top-right) */}
+        <div
+          className={
+            tabIndex === 0
+              ? 'flex flex-col gap-2.5 sm:gap-4 shrink-0 max-w-full'
+              : 'w-full flex flex-wrap items-center justify-between gap-2.5 sm:gap-4'
+          }
+        >
+          <div
+            className={`flex items-center gap-2 sm:gap-5 max-w-full ${
+              tabIndex === 0 ? '' : 'order-2 ml-auto'
+            }`}
+          >
             {/* Network Status Icon (Left of Search Icon: shown only on Mobile Data or Offline) */}
             {networkType === 'cellular' && (
               <span
@@ -1469,7 +1479,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           </div>
 
           {/* Major Folders (Pure text, zero lines, zero outlines, zero borders) */}
-          <nav className="flex items-center gap-5 sm:gap-6">
+          <nav className={`flex items-center gap-5 sm:gap-6 ${tabIndex === 0 ? '' : 'order-1'}`}>
             <a
               href="/photographs"
               onClick={(e) => {
@@ -1527,8 +1537,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           </nav>
         </div>
 
-        {/* Center: Spacer */}
-        <div className="flex-1" />
+        {/* Center: Spacer (Homepage only) */}
+        {tabIndex === 0 && <div className="flex-1" />}
 
         {/* Right: Clean Tactical Telemetry Graph (Desktop/Tablet Homepage only) */}
         {!isPortrait && tabIndex === 0 && (
