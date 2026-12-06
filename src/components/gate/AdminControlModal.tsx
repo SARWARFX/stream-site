@@ -50,12 +50,12 @@ function putWithProgress(
 const REPO_ID = 'SARWARFX/stream-directory';
 
 const OPEN_DURATION_OPTIONS: { label: string; ms: number }[] = [
-  { label: '1h', ms: 60 * 60 * 1000 },
-  { label: '7h', ms: 7 * 60 * 60 * 1000 },
-  { label: '10h', ms: 10 * 60 * 60 * 1000 },
-  { label: '1d', ms: 24 * 60 * 60 * 1000 },
-  { label: '7d', ms: 7 * 24 * 60 * 60 * 1000 },
-  { label: 'Always', ms: 0 },
+  { label: 'Open for 1 Hour', ms: 60 * 60 * 1000 },
+  { label: 'Open for 7 Hours', ms: 7 * 60 * 60 * 1000 },
+  { label: 'Open for 10 Hours', ms: 10 * 60 * 60 * 1000 },
+  { label: 'Open for 1 Day', ms: 24 * 60 * 60 * 1000 },
+  { label: 'Open for 7 Days', ms: 7 * 24 * 60 * 60 * 1000 },
+  { label: 'Always Open', ms: 0 },
 ];
 
 function formatRemaining(ms: number): string {
@@ -489,55 +489,74 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         </form>
       ) : (
         <div className="flex flex-col gap-5">
-          {/* Visibility Controls */}
+          {/* Visibility Controls (Concept B: Compact Dropdown Bar) */}
           <div className="flex flex-col gap-2.5 bg-black/35 p-3.5 border border-white/10">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-neutral-400">PUBLIC STATUS (SITE_KV)</span>
-              <span className={isHidden ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}>
+            <div
+              className={`flex items-center gap-2 font-mono text-xs font-bold ${
+                isHidden ? 'text-rose-400' : 'text-emerald-400'
+              }`}
+            >
+              <span
+                className={`inline-block w-2 h-2 animate-pulse ${
+                  isHidden
+                    ? 'bg-rose-500 shadow-[0_0_8px_#ef4444]'
+                    : 'bg-emerald-400 shadow-[0_0_8px_#22c55e]'
+                }`}
+              />
+              <span>
                 {isHidden
-                  ? 'HIDDEN [503]'
+                  ? 'SITE LOCKED'
                   : expiresAt !== null
-                    ? `OPEN [200] • Locks in ${formatRemaining(expiresAt - nowMs)}`
-                    : 'OPEN [200] • Always'}
+                    ? `OPEN • ${formatRemaining(expiresAt - nowMs)} LEFT`
+                    : 'OPEN • ALWAYS'}
               </span>
             </div>
-            {isHidden && (
-              <div className="grid grid-cols-6 gap-1.5">
-                {OPEN_DURATION_OPTIONS.map((opt) => {
-                  const active = selectedDurationMs === opt.ms;
-                  return (
-                    <button
-                      key={opt.label}
-                      type="button"
-                      onClick={() => setSelectedDurationMs(opt.ms)}
-                      className={`py-1.5 font-mono text-[11px] font-bold border cursor-pointer transition-colors ${
-                        active
-                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                          : 'bg-black/40 border-white/10 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleVisibilityAction(isHidden ? 'open' : 'hidden')}
-                className={`flex-1 py-2 font-mono text-xs font-bold uppercase border-0 cursor-pointer ${
-                  isHidden ? 'bg-emerald-500 text-black' : 'bg-rose-500 text-white'
-                }`}
-              >
-                {isHidden
-                  ? `Open (${OPEN_DURATION_OPTIONS.find((o) => o.ms === selectedDurationMs)?.label || '1h'})`
-                  : 'Lock For Everyone'}
-              </button>
+
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              {isHidden ? (
+                <>
+                  <select
+                    value={selectedDurationMs}
+                    onChange={(e) => setSelectedDurationMs(Number(e.target.value))}
+                    aria-label="Open duration"
+                    className="w-full px-2.5 py-2 bg-black/60 border border-white/15 text-white font-mono text-xs outline-none"
+                  >
+                    {OPEN_DURATION_OPTIONS.map((opt) => (
+                      <option key={opt.label} value={opt.ms}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => handleVisibilityAction('open')}
+                    className="px-4 py-2 bg-[#38bdf8] text-black font-mono text-xs font-bold uppercase border-0 cursor-pointer hover:opacity-90"
+                  >
+                    OPEN
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center font-mono text-[11px] text-neutral-400">
+                    Public access active
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleVisibilityAction('hidden')}
+                    className="px-4 py-2 bg-rose-500 text-white font-mono text-xs font-bold uppercase border-0 cursor-pointer hover:opacity-90"
+                  >
+                    LOCK VISITORS
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-white/10 font-mono text-[11px] text-neutral-400">
+              <span>Session &amp; Edge Control</span>
               <button
                 type="button"
                 onClick={() => handleVisibilityAction('lock_all')}
-                className="px-3 py-2 bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 font-mono text-xs uppercase cursor-pointer"
+                className="bg-transparent border-0 p-0 text-rose-300 hover:text-rose-200 underline font-mono text-[11px] font-bold cursor-pointer"
                 title="Lock site for everyone and revoke sessions on all devices"
               >
                 Lock Universally
