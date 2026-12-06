@@ -164,6 +164,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [batchName, setBatchName] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadPhase, setUploadPhase] = useState<'ready' | 'hashing' | 'uploading' | 'committing' | 'done'>('ready');
   const [uploadStatus, setUploadStatus] = useState('');
   const [progressPct, setProgressPct] = useState(0);
   const [uploadMeta, setUploadMeta] = useState<{
@@ -315,6 +316,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   const handleUpload = async () => {
     if (selectedFiles.length === 0 || uploading) return;
     setUploading(true);
+    setUploadPhase('hashing');
     setProgressPct(0);
     setUploadMeta(null);
     setUploadedResults([]);
@@ -367,6 +369,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
 
       for (let i = 0; i < planned.length; i++) {
         const { file, path } = planned[i];
+        setUploadPhase('hashing');
         setUploadStatus(`Hashing (${i + 1}/${planned.length}): ${file.name}`);
         const oid = await sha256Hex(file);
 
@@ -382,6 +385,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         const { upload, verify } = await presignRes.json();
 
         if (upload && upload.href) {
+          setUploadPhase('uploading');
           setUploadStatus(`Uploading (${i + 1}/${planned.length}): ${path}`);
           await putWithProgress(upload.href, upload.header || {}, file, (loaded) => {
             const currentBytes = completedBytes + loaded;
@@ -411,6 +415,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         setProgressPct(pctAfter);
       }
 
+      setUploadPhase('committing');
       setUploadStatus('Committing to Hugging Face...');
       const commitRes = await fetch('/_gate/commit', {
         method: 'POST',
@@ -425,6 +430,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         throw new Error(err.error || `Commit HTTP ${commitRes.status}`);
       }
 
+      setUploadPhase('done');
       setUploadStatus(`Uploaded ${committedFiles.length} file(s) to ${targetFolder}!`);
       setUploadedResults(
         committedFiles.map((f) => ({
@@ -436,6 +442,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       setSelectedFiles([]);
       setBatchName('');
     } catch (err) {
+      setUploadPhase('ready');
       setUploadStatus(`Error: ${err instanceof Error ? err.message : 'Upload failed'}`);
     } finally {
       setUploading(false);
@@ -661,7 +668,10 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
                 multiple
                 accept="image/*,video/*"
                 className="hidden"
-                onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
+                onChange={(e) => {
+                  setSelectedFiles(Array.from(e.target.files || []));
+                  setUploadPhase('ready');
+                }}
               />
               {selectedFiles.length > 0
                 ? `${selectedFiles.length} file(s) selected (${(
@@ -680,34 +690,62 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
               ) : null;
             })()}
 
-            {uploading && (
-              <div className="flex flex-col gap-1.5">
-                <div className="w-full h-1.5 bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full bg-[#38bdf8] transition-all duration-150"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-                {uploadMeta && (
-                  <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400">
-                    <span>
-                      {formatBytesMB(uploadMeta.uploadedBytes)} / {formatBytesMB(uploadMeta.totalBytes)} ({progressPct}%)
-                    </span>
-                    <span>
-                      {uploadMeta.speedMbps} MB/s • ETA {uploadMeta.etaText}
-                    </span>
-                  </div>
-                )}
+            {uploadPhase === 'uploading' && uploadMeta && (
+              <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400">
+                <span>
+                  {formatBytesMB(uploadMeta.uploadedBytes)} / {formatBytesMB(uploadMeta.totalBytes)}
+                </span>
+                <span>
+                  {uploadMeta.speedMbps} MB/s • ETA {uploadMeta.etaText}
+                </span>
               </div>
             )}
 
             <button
               type="button"
-              disabled={uploading || selectedFiles.length === 0}
+              disabled={uploading || (uploadPhase === 'ready' && selectedFiles.length === 0) || uploadPhase === 'done'}
               onClick={handleUpload}
-              className="w-full py-2.5 bg-[#38bdf8] disabled:opacity-40 text-black font-mono text-xs font-bold uppercase border-0 cursor-pointer"
+              className={`relative w-full h-9.5 overflow-hidden font-mono text-xs font-bold uppercase border cursor-pointer flex items-center justify-center ${
+                uploadPhase === 'ready'
+                  ? 'bg-[#38bdf8] border-[#38bdf8] text-black disabled:opacity-40'
+                  : uploadPhase === 'done'
+                    ? 'bg-emerald-500 border-emerald-500 text-black'
+                    : 'bg-[#0b1220] border-white/15 text-white cursor-wait'
+              }`}
             >
-              {uploading ? `Uploading ${progressPct}%...` : 'Upload Directly to Hugging Face'}
+              {uploadPhase === 'hashing' && (
+                <span className="absolute inset-0 bg-amber-500/75 animate-pulse" />
+              )}
+              {uploadPhase === 'uploading' && (
+                <span
+                  className="absolute left-0 top-0 bottom-0 transition-[width] duration-150 ease-linear"
+                  style={{
+                    width: `${progressPct}%`,
+                    background: 'linear-gradient(90deg, #0284c7 0%, #38bdf8 100%)',
+                  }}
+                />
+              )}
+              {uploadPhase === 'committing' && (
+                <span className="absolute inset-0 bg-purple-500/85" />
+              )}
+              <span
+                className="relative z-10 px-2 truncate"
+                style={
+                  uploadPhase === 'ready' || uploadPhase === 'done'
+                    ? undefined
+                    : { textShadow: '0 1px 2px rgba(0,0,0,0.65)' }
+                }
+              >
+                {uploadPhase === 'hashing'
+                  ? 'HASHING...'
+                  : uploadPhase === 'uploading'
+                    ? 'UPLOADING...'
+                    : uploadPhase === 'committing'
+                      ? 'COMMITTING...'
+                      : uploadPhase === 'done'
+                        ? 'UPLOADED ✓'
+                        : 'UPLOAD DIRECTLY TO HUGGING FACE'}
+              </span>
             </button>
 
             {uploadStatus && (
