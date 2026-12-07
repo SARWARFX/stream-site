@@ -747,31 +747,45 @@ async function handleGateApi(request, env, pathname) {
   return jsonRes({ error: "Not found" }, 404);
 }
 
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  if (!headers.has("X-Content-Type-Options")) headers.set("X-Content-Type-Options", "nosniff");
+  if (!headers.has("X-Frame-Options")) headers.set("X-Frame-Options", "DENY");
+  if (!headers.has("Referrer-Policy")) headers.set("Referrer-Policy", "no-referrer");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
 
   if (url.pathname.startsWith("/_gate/")) {
-    return handleGateApi(context.request, context.env, url.pathname);
+    return withSecurityHeaders(await handleGateApi(context.request, context.env, url.pathname));
   }
 
   // Always serve the wallpaper, slideshow images, and gate portrait videos
   if (url.pathname.startsWith("/_v/")) {
     const imagePath = resolveHiddenAssetPath(url.pathname);
     if (imagePath) {
-      return proxyHiddenAsset(context.request, context.env, imagePath);
+      return withSecurityHeaders(await proxyHiddenAsset(context.request, context.env, imagePath));
     }
   }
 
   // Require authentication for everything except /_gate/* and /_v/*
   if (!(await isGateAuthenticated(context.request, context.env))) {
-    return new Response(buildOfflineHtml(), {
-      status: 503,
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
-    });
+    return withSecurityHeaders(
+      new Response(buildOfflineHtml(), {
+        status: 503,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      })
+    );
   }
 
-  return context.next();
+  return withSecurityHeaders(await context.next());
 }
