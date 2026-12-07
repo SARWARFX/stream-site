@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { HoloModal } from '../common/HoloModal';
 import { getGateAuthHeaders, setGateToken } from '../../utils/gateAuth';
 
@@ -16,10 +18,35 @@ const DEFAULT_FOLDERS = [
   'Shorts/2027',
 ];
 
-async function sha256Hex(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  const hash = await crypto.subtle.digest('SHA-256', buf);
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const HASH_CHUNK_BYTES = 4 * 1024 * 1024;
+
+async function sha256Hex(file: File, onProgress?: (pct: number) => void): Promise<string> {
+  const hasher = sha256.create();
+  const total = file.size;
+  if (total === 0) {
+    onProgress?.(100);
+    return bytesToHex(hasher.digest());
+  }
+
+  let offset = 0;
+  let lastPct = -1;
+  while (offset < total) {
+    const end = Math.min(offset + HASH_CHUNK_BYTES, total);
+    const buf = await file.slice(offset, end).arrayBuffer();
+    hasher.update(new Uint8Array(buf));
+    offset = end;
+
+    const pct = Math.min(100, Math.round((offset / total) * 100));
+    if (pct !== lastPct) {
+      lastPct = pct;
+      onProgress?.(pct);
+    }
+    // Yield to UI thread so large video hashing never freezes the modal
+    if (offset < total) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  return bytesToHex(hasher.digest());
 }
 
 function putWithProgress(
@@ -336,8 +363,10 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       for (let i = 0; i < planned.length; i++) {
         const { file, path } = planned[i];
         setUploadPhase('hashing');
-        setUploadStatus(`Hashing (${i + 1}/${planned.length}): ${file.name}`);
-        const oid = await sha256Hex(file);
+        setUploadStatus(`Hashing (${i + 1}/${planned.length}): ${file.name} (0%)`);
+        const oid = await sha256Hex(file, (pct) => {
+          setUploadStatus(`Hashing (${i + 1}/${planned.length}): ${file.name} (${pct}%)`);
+        });
 
         const presignRes = await fetch('/_gate/presign', {
           method: 'POST',
