@@ -10,17 +10,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "fetch-jsonp": "^1.4.0",
-    "framer-motion": "^14.1.0",
     "lucide-react": "^1.55.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "rss-parser": "^3.13.0",
     "swr": "^2.5.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
-    "@types/fetch-jsonp": "^1.0.0",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
