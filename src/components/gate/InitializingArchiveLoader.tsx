@@ -2,27 +2,55 @@ import React, { useState } from 'react';
 
 export interface InitializingArchiveLoaderProps {
   progress?: number;
-  scheme?: 'blue' | 'red'; // 'blue' for tab switching, 'red' for page switching
+  scheme?: 'blue' | 'red' | string; // Kept optional for backwards compatibility; colors are randomized
   className?: string;
 }
 
+interface LoaderPalette {
+  primary: string;
+  secondary: string;
+  light: string;
+  glow: string;
+  tint: string;
+  coreBg: string;
+}
+
+const LOADER_PALETTES: LoaderPalette[] = [
+  // Sky Cyan & Electric Blue
+  { primary: '#38bdf8', secondary: '#3b82f6', light: '#7dd3fc', glow: 'rgba(56, 189, 248, 0.55)', tint: 'rgba(56, 189, 248, 0.22)', coreBg: '#e0f2fe' },
+  // Crimson & Rose Red
+  { primary: '#ef4444', secondary: '#f43f5e', light: '#fda4af', glow: 'rgba(239, 68, 68, 0.55)', tint: 'rgba(239, 68, 68, 0.22)', coreBg: '#ffe4e6' },
+  // Emerald & Mint
+  { primary: '#10b981', secondary: '#34d399', light: '#6ee7b7', glow: 'rgba(16, 185, 129, 0.55)', tint: 'rgba(16, 185, 129, 0.22)', coreBg: '#d1fae5' },
+  // Amber & Solar Gold
+  { primary: '#f59e0b', secondary: '#fbbf24', light: '#fde68a', glow: 'rgba(245, 158, 11, 0.55)', tint: 'rgba(245, 158, 11, 0.22)', coreBg: '#fef3c7' },
+  // Violet & Electric Purple
+  { primary: '#8b5cf6', secondary: '#a855f7', light: '#c4b5fd', glow: 'rgba(139, 92, 246, 0.55)', tint: 'rgba(139, 92, 246, 0.22)', coreBg: '#ede9fe' },
+  // Magenta & Hot Pink
+  { primary: '#ec4899', secondary: '#f472b6', light: '#fbcfe8', glow: 'rgba(236, 72, 153, 0.55)', tint: 'rgba(236, 72, 153, 0.22)', coreBg: '#fce7f3' },
+  // Teal & Aqua
+  { primary: '#14b8a6', secondary: '#2dd4bf', light: '#99f6e4', glow: 'rgba(20, 184, 166, 0.55)', tint: 'rgba(20, 184, 166, 0.22)', coreBg: '#ccfbf1' },
+  // Indigo & Cobalt
+  { primary: '#6366f1', secondary: '#818cf8', light: '#c7d2fe', glow: 'rgba(99, 102, 241, 0.55)', tint: 'rgba(99, 102, 241, 0.22)', coreBg: '#e0e7ff' },
+  // Tangerine & Coral
+  { primary: '#f97316', secondary: '#fb923c', light: '#fed7aa', glow: 'rgba(249, 115, 22, 0.55)', tint: 'rgba(249, 115, 22, 0.22)', coreBg: '#ffedd5' },
+  // Lime & Chartreuse
+  { primary: '#84cc16', secondary: '#a3e635', light: '#d9f99d', glow: 'rgba(132, 204, 22, 0.55)', tint: 'rgba(132, 204, 22, 0.22)', coreBg: '#ecfccb' },
+];
+
 /**
- * Dead-center viewport loading indicator with 5 randomized static-position animations:
- * - Tab switching (`scheme="blue"`): Electric Blue & Sky Cyan
- * - Page switching (`scheme="red"`): Crimson & Rose Red
- * - Always locked at the exact middle point of the screen (`fixed inset-0 flex items-center justify-center`)
+ * Dead-center viewport loading indicator with 5 randomized static-position animations
+ * and 10 randomized color palettes for any tab, page, or search transition.
  */
 export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps> = ({
-  scheme = 'blue',
   className = '',
 }) => {
   const [variant] = useState<number>(() => Math.floor(Math.random() * 5));
-  const isRed = scheme === 'red';
+  const [palette] = useState<LoaderPalette>(
+    () => LOADER_PALETTES[Math.floor(Math.random() * LOADER_PALETTES.length)]
+  );
 
-  const primary = isRed ? '#ef4444' : '#38bdf8';
-  const secondary = isRed ? '#f43f5e' : '#3b82f6';
-  const glow = isRed ? 'rgba(239, 68, 68, 0.55)' : 'rgba(56, 189, 248, 0.55)';
-  const coreBg = isRed ? '#ffe4e6' : '#e0f2fe';
+  const { primary, secondary, light, glow, tint, coreBg } = palette;
 
   return (
     <div
@@ -35,7 +63,7 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
             className="absolute inset-0 rounded-full border-[2.5px] border-transparent"
             style={{
               borderTopColor: primary,
-              borderRightColor: isRed ? 'rgba(239,68,68,0.25)' : 'rgba(56,189,248,0.25)',
+              borderRightColor: tint,
               filter: `drop-shadow(0 0 10px ${glow})`,
               animation: 'svLoaderSpin 1.2s linear infinite',
             }}
@@ -44,7 +72,7 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
             className="absolute inset-[14px] sm:inset-[16px] rounded-full border-[2.5px] border-transparent"
             style={{
               borderBottomColor: secondary,
-              borderLeftColor: isRed ? 'rgba(244,63,94,0.3)' : 'rgba(59,130,246,0.3)',
+              borderLeftColor: tint,
               animation: 'svLoaderSpinRev 0.85s linear infinite',
             }}
           />
@@ -67,9 +95,7 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
               key={idx}
               className="w-[4px] sm:w-[5px] h-[14px] rounded-full"
               style={{
-                background: isRed
-                  ? 'linear-gradient(180deg, #fda4af, #dc2626)'
-                  : 'linear-gradient(180deg, #7dd3fc, #2563eb)',
+                background: `linear-gradient(180deg, ${light}, ${secondary})`,
                 boxShadow: `0 0 12px ${glow}`,
                 animation: `svLoaderEq 1s ease-in-out ${delay}s infinite`,
               }}
@@ -92,9 +118,7 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
             className="absolute inset-1.5 rounded-xl"
             style={{
               border: `2.5px solid ${primary}`,
-              boxShadow: `0 0 18px ${glow}, inset 0 0 12px ${
-                isRed ? 'rgba(239,68,68,0.2)' : 'rgba(56,189,248,0.2)'
-              }`,
+              boxShadow: `0 0 18px ${glow}, inset 0 0 12px ${tint}`,
               animation: 'svLoaderBreatheDiamond 1.5s ease-in-out infinite',
             }}
           />
@@ -108,15 +132,11 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
             className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[0.14em] lowercase whitespace-nowrap"
             style={{
               fontFamily: "'Science Gothic', 'Inter', sans-serif",
-              backgroundImage: isRed
-                ? 'linear-gradient(90deg, #64748b 0%, #ef4444 35%, #ffffff 50%, #f43f5e 65%, #64748b 100%)'
-                : 'linear-gradient(90deg, #64748b 0%, #38bdf8 35%, #ffffff 50%, #3b82f6 65%, #64748b 100%)',
+              backgroundImage: `linear-gradient(90deg, #64748b 0%, ${primary} 35%, #ffffff 50%, ${secondary} 65%, #64748b 100%)`,
               backgroundSize: '220% auto',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
-              filter: `drop-shadow(0 0 14px ${
-                isRed ? 'rgba(239,68,68,0.5)' : 'rgba(56,189,248,0.5)'
-              })`,
+              filter: `drop-shadow(0 0 14px ${glow})`,
               animation: 'svLoaderShimmer 2s linear infinite',
             }}
           >
@@ -126,9 +146,7 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
             <div
               className="absolute inset-y-0 left-0 w-[45%] rounded-full"
               style={{
-                background: isRed
-                  ? 'linear-gradient(90deg, transparent, #ef4444, #ffffff)'
-                  : 'linear-gradient(90deg, transparent, #38bdf8, #ffffff)',
+                background: `linear-gradient(90deg, transparent, ${primary}, #ffffff)`,
                 boxShadow: `0 0 12px ${primary}`,
                 animation: 'svLoaderSlideBar 1.1s ease-in-out infinite',
               }}
