@@ -30,11 +30,7 @@ import { CyberSearchBar } from '../navigation/CyberSearchBar';
 import { useNetworkType } from '../common/NetworkStatusDialog';
 import { HoloModal } from '../common/HoloModal';
 import { searchWebImages } from '../../services/imageSearchService';
-import {
-  isBrowsingOffline,
-  subscribeBrowsingOffline,
-  triggerOpenOfflineModal,
-} from '../../utils/offlineManager';
+import { triggerOpenOfflineModal } from '../../utils/offlineManager';
 import {
   getCachedMediaRecords,
   clearCachedMedia,
@@ -330,7 +326,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     tab?: 'SHORTS' | 'CLIPS' | 'PHOTOGRAPHY' | 'BANDHOBI' | 'STORIES' | 'TRAILER' | 'HOME' | 'TELEMETRY';
   }>({ isOpen: false, path: '' });
 
-  const [offlineBrowsing, setOfflineBrowsing] = useState<boolean>(() => isBrowsingOffline());
   const [showShortcutsNotification, setShowShortcutsNotification] = useState<boolean>(false);
   const [showAdminControl, setShowAdminControl] = useState<boolean>(false);
   const [isGateAdmin, setIsGateAdmin] = useState<boolean>(() => Boolean(getGateToken()));
@@ -358,13 +353,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     setAppStandalone(isStandalone());
     const unsub = subscribeInstallable(() => {
       setAppStandalone(isStandalone());
-    });
-    return unsub;
-  }, []);
-
-  useEffect(() => {
-    const unsub = subscribeBrowsingOffline((val) => {
-      setOfflineBrowsing(val);
     });
     return unsub;
   }, []);
@@ -1477,17 +1465,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               </button>
             )}
 
-            {/* Offline Text Indicator beside Search Box */}
-            {offlineBrowsing && (
-              <span
-                onClick={triggerOpenOfflineModal}
-                className="text-[13px] sm:text-[14px] font-mono font-bold tracking-[0.14em] uppercase text-[#ef4444] animate-pulse shrink-0 cursor-pointer select-none"
-                title="Browsing in Offline Mode (Click to open network dialog)"
-                style={{ borderRadius: 0 }}
-              >
-                OFFLINE
-              </span>
-            )}
           </div>
 
           {/* Major Folders (Pure text, zero lines, zero outlines, zero borders) */}
