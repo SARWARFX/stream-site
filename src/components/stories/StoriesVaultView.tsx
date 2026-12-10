@@ -21,18 +21,6 @@ const NOTE_COLORS: { id: string; bg: string; border: string; dot: string }[] = [
   { id: 'violet', bg: 'bg-violet-950/35', border: 'border-violet-400/25', dot: '#a78bfa' },
 ];
 
-const FEATURED_STORIES: StoryNote[] = [
-  {
-    id: 'featured-just-a-story',
-    title: 'That is just a story',
-    body: 'সারোয়ার তার সাতটা বান্ধবীকে 2015 থেকে 2019 সাল পর্যন্ত লাগাতার খেয়েছে- ইভা সানজিদা নুসরাত মালিহা অনামিকা রশনী এমনকি ফাল্গুনীও বাদ যায়নি। 2019 থেকে 2021 সাল সারোয়ার তার নীলা মামিকে দুই বছর লাগাতার খেয়েছে এরপর 2021 সাল থেকে 2025 সাল পর্যন্ত সে বাড়িতে ছিল এবং বাড়িতে থাকা অবস্থায় তার দুই ভাবি (স্বামীমের বউ আর কালামের বউ)কে লাগাতার খেয়েছে। আর এই ঘটনাগুলো পুরোটাই জানত নাজমুলের বউ। নাজমুলের বউয়ের বাড়িতেই বেশিরভাগ এই খাওয়ার আসর বসত। নাজমুলের বউ খুব আকৃষ্ট ছিল সারোয়ারের প্রতি। কিন্তু সারোয়ার তার প্রতি আকৃষ্ট না থাকায় নাজমুলের বউ যদিও তাদের মতো করে পায়নি, তারপরও মন ভরে তাকে উলঙ্গ অবস্থায় দেখেছে, এমনকি সারোয়ার তাকে প্রতিদিনই হোল চুষতে দিত। সারোয়ার দাঁড়িয়ে থাকত আর নাজমুলের বউ হাঁটু গেড়ে বসে মন ভরে সারোয়ারের হোল চুষত, তবে নাজমুলের বউয়ের আসল মন ভরেছে সারোয়ার যখন ওদেরকে বিছানায় মন ভরে খেত, স্বচক্ষে সেই দৃশ্য দেখে কারণ সারোয়ার সবসময় তার দুই ভাবিকে সম্পূর্ণরূপে উলঙ্গ করে ভোগ করত। এবং সারোয়ার নিজেও সম্পূর্ণ উলঙ্গ থাকত।',
-    color: 'crimson',
-    pinned: true,
-    updatedAt: 1764800000000,
-    isFeatured: true,
-  },
-];
-
 function getColorMeta(id: string) {
   return NOTE_COLORS.find((c) => c.id === id) || NOTE_COLORS[0];
 }
@@ -69,9 +57,8 @@ export const StoriesVaultView: React.FC = () => {
 
   const allNotes = useMemo(() => {
     const q = filterQuery.trim().toLowerCase();
-    const combined = [...FEATURED_STORIES, ...visitorNotes];
-    if (!q) return combined;
-    return combined.filter(
+    if (!q) return visitorNotes;
+    return visitorNotes.filter(
       (n) => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)
     );
   }, [visitorNotes, filterQuery]);
