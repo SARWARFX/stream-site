@@ -21,7 +21,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-          pip install huggingface_hub
+          pip install huggingface_hub pillow
 
       - name: Run Video Optimization Pipeline
         env:
@@ -33,7 +33,53 @@ jobs:
           import subprocess
           import shutil
           from pathlib import Path
+          from PIL import Image, ImageDraw, ImageFont
           from huggingface_hub import HfApi, hf_hub_download, list_repo_files
+
+          def render_brand3_watermark(video_w: int, video_h: int, out_png: str) -> tuple[int, int]:
+              """Render Brand 3 Viewfinder Bracket Mark (SARWAR // FX) matching watermarkImage.ts."""
+              font_size = max(15, min(round(video_w * 0.022), 44))
+              pad_x = round(font_size * 0.75)
+              pad_y = round(font_size * 0.48)
+              margin_x = round(video_w * 0.032)
+              margin_y = round(video_h * 0.032)
+
+              font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+              font = ImageFont.truetype(font_path, font_size)
+
+              def text_w(s: str) -> float:
+                  bbox = font.getbbox(s)
+                  return bbox[2] - bbox[0]
+
+              w1 = text_w("SARWAR")
+              w_slash = text_w("//")
+              w2 = text_w("FX")
+              sp = round(font_size * 0.28)
+              box_w = int(round(pad_x * 2 + w1 + w_slash + w2 + sp * 2))
+              box_h = int(round(font_size + pad_y * 2))
+
+              img = Image.new("RGBA", (box_w, box_h), (5, 8, 14, 168))
+              draw = ImageDraw.Draw(img)
+
+              cl = round(box_h * 0.28)
+              lw = max(2, round(font_size * 0.08))
+              cyan = (56, 189, 248, 255)
+              white = (248, 250, 252, 255)
+
+              # Corner brackets
+              draw.line([(0, cl), (0, 0), (cl, 0)], fill=cyan, width=lw)
+              draw.line([(box_w - 1 - cl, 0), (box_w - 1, 0), (box_w - 1, cl)], fill=cyan, width=lw)
+              draw.line([(0, box_h - 1 - cl), (0, box_h - 1), (cl, box_h - 1)], fill=cyan, width=lw)
+              draw.line([(box_w - 1 - cl, box_h - 1), (box_w - 1, box_h - 1), (box_w - 1, box_h - 1 - cl)], fill=cyan, width=lw)
+
+              # Vertically centered text
+              cy = box_h / 2
+              draw.text((pad_x, cy), "SARWAR", font=font, fill=white, anchor="lm")
+              draw.text((pad_x + w1 + sp, cy), "//", font=font, fill=cyan, anchor="lm")
+              draw.text((pad_x + w1 + w_slash + sp * 2, cy), "FX", font=font, fill=white, anchor="lm")
+
+              img.save(out_png, "PNG")
+              return margin_x, margin_y
 
           hf_token = os.environ.get("HF_TOKEN")
           if not hf_token:
@@ -83,18 +129,24 @@ jobs:
                   local_output = os.path.join(TEMP_OUTPUT_DIR, video_rel_path)
                   os.makedirs(os.path.dirname(local_output), exist_ok=True)
 
-                  # FFmpeg specs: CRF 18, preset fast, GOP 48 (2s keyframes), +faststart, AAC 128k, subtle bottom-right watermark
-                  drawtext_filter = (
-                      "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:"
-                      "text='streaming-site.pages.dev':"
-                      "fontcolor=white@0.88:"
-                      "fontsize=max(12\\,min(w*0.015\\,24)):"
-                      "box=1:boxcolor=black@0.42:boxborderw=5:"
-                      "x=w-tw-max(12\\,w*0.02):y=h-th-max(12\\,h*0.02)"
+                  # Probe video dimensions for matching Brand 3 SARWAR // FX watermark
+                  probe = subprocess.run(
+                      ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", local_input],
+                      capture_output=True, text=True
                   )
+                  vw, vh = 1080, 1920
+                  if probe.returncode == 0 and "x" in probe.stdout:
+                      parts = probe.stdout.strip().splitlines()[0].split("x")
+                      if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                          vw, vh = int(parts[0]), int(parts[1])
+
+                  wm_png = "/tmp/sarwarfx_wm.png"
+                  mx, my = render_brand3_watermark(vw, vh, wm_png)
+
+                  # FFmpeg specs: CRF 18, preset fast, GOP 48 (2s keyframes), +faststart, AAC 128k, Brand 3 bottom-right watermark
                   cmd = [
-                      "ffmpeg", "-y", "-i", local_input,
-                      "-vf", drawtext_filter,
+                      "ffmpeg", "-y", "-i", local_input, "-i", wm_png,
+                      "-filter_complex", f"[0:v][1:v]overlay=W-w-{mx}:H-h-{my}",
                       "-c:v", "libx264", "-crf", "18", "-preset", "fast",
                       "-g", "48", "-keyint_min", "48", "-sc_threshold", "0",
                       "-movflags", "+faststart",
