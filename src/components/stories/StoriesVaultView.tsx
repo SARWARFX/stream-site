@@ -238,7 +238,7 @@ export const StoriesVaultView: React.FC = () => {
               style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
             />
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {NOTE_COLORS.map((c) => (
                   <button
                     key={c.id}
@@ -262,6 +262,9 @@ export const StoriesVaultView: React.FC = () => {
                 >
                   ★ Pin
                 </button>
+                <span className="text-[11px] text-neutral-400/80 ml-1">
+                  Saved in this browser&apos;s cache
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <button
