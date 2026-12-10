@@ -565,6 +565,40 @@ html, body {
   animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Global Website Theme Scrollbar (Chrome/Edge/Safari + Firefox, preserves 100% native scroll behavior) */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.38) #05080e;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #05080e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.28);
+  border-radius: 0;
+  border: 1px solid rgba(56, 189, 248, 0.14);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.55);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: #38bdf8;
+}
+
+::-webkit-scrollbar-corner {
+  background: #05080e;
+}
+
 /* Smooth minimalist cyber scrollbar for deep space directory */
 .space-scrollbar::-webkit-scrollbar {
   width: 5px;
