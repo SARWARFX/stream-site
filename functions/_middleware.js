@@ -242,7 +242,8 @@ function buildOfflineHtml() {
       display:flex;align-items:center;justify-content:center;
       position:fixed;left:50%;top:50%;transform:translate3d(-50%,-50%,0);z-index:2;
       width:fit-content;height:fit-content;max-width:calc(100vw - 48px);max-height:68dvh;
-      border-radius:18px;overflow:hidden;background:#030407;pointer-events:none;
+      border-radius:18px;overflow:hidden;background:transparent;pointer-events:none;
+      opacity:0.75;
       border:1px solid rgba(255,255,255,0.18);
       box-shadow:0 24px 60px rgba(0,0,0,0.72);
       will-change:transform;animation:portraitSway 9s ease-in-out infinite alternate;
