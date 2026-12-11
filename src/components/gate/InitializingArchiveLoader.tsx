@@ -129,7 +129,7 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
       {variant === 3 && (
         <div className="flex flex-col items-center gap-3.5 px-4">
           <div
-            className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[0.14em] lowercase whitespace-nowrap"
+            className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[0.14em] uppercase whitespace-nowrap"
             style={{
               fontFamily: "'Science Gothic', 'Inter', sans-serif",
               backgroundImage: `linear-gradient(90deg, #64748b 0%, ${primary} 35%, #ffffff 50%, ${secondary} 65%, #64748b 100%)`,
@@ -140,7 +140,7 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
               animation: 'svLoaderShimmer 2s linear infinite',
             }}
           >
-            streaming-site.pages.dev
+            INITIALIZING ARCHIVE
           </div>
           <div className="w-[160px] sm:w-[220px] h-[2.5px] rounded-full overflow-hidden bg-white/10 relative">
             <div
@@ -166,15 +166,15 @@ export const InitializingArchiveLoader: React.FC<InitializingArchiveLoaderProps>
               animation: 'svLoaderPulseCore 1s ease-in-out infinite',
             }}
           />
-          <span>
-            <span className="text-white">streaming-site</span>
+          <span className="uppercase">
+            <span className="text-white">INITIALIZING </span>
             <span
               style={{
                 color: primary,
                 textShadow: `0 0 14px ${glow}`,
               }}
             >
-              .pages.dev
+              ARCHIVE
             </span>
           </span>
         </div>
