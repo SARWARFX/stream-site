@@ -296,7 +296,7 @@ function buildOfflineHtml() {
     width:100%;border-radius:0;border:1px solid rgba(255,255,255,0.16);
     background:rgba(3,5,8,0.55);color:#fff;padding:12px 14px;margin-bottom:8px;
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:14px;letter-spacing:0.12em;outline:none;
+    font-size:13px;line-height:1.5;letter-spacing:0.1em;outline:none;
   }
   #gate-key-in{-webkit-text-security:disc}
   .field::placeholder{color:rgba(148,163,184,0.65);letter-spacing:0.06em}
@@ -385,8 +385,8 @@ function buildOfflineHtml() {
         <button type="button" class="close-x" id="close-vault" title="Close">&#x2715;</button>
       </div>
       <form id="gate-login-form" autocomplete="on">
-        <input type="text" id="gate-key-in" name="username" class="field" placeholder="gate_key_1" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <input type="password" id="gate-pin-in" name="password" class="field" placeholder="gate_key_2" autocomplete="current-password" inputmode="numeric" required>
+        <input type="text" id="gate-key-in" name="username" class="field" placeholder="INTER_GATE_KEY_01" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <input type="password" id="gate-pin-in" name="password" class="field" placeholder="INTER_GATE_KEY_02" autocomplete="current-password" inputmode="numeric" required>
         <label class="stay-row">
           <input type="checkbox" id="stay-logged-in">
           <span>Stay logged in for 7 days</span>
