@@ -63,13 +63,6 @@ const VIDEO_PATHS = [
   "Video Clips/Older/webmedia-serial-359.mp4",
 ];
 
-function isSiteHidden(rawValue) {
-  if (!rawValue || typeof rawValue !== "string") return false;
-  const trimmed = rawValue.trim().toLowerCase();
-  if (trimmed === "hidden" || trimmed === "true") return true;
-  return /^\s*status\s*=\s*hidden\b/im.test(rawValue);
-}
-
 async function proxyHiddenAsset(request, env, assetPath) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405 });
@@ -553,46 +546,6 @@ function getCookie(request, name) {
     if (k === name) return rest.join("=");
   }
   return "";
-}
-
-async function getSiteVisibilityState(env) {
-  if (env.SITE_KV) {
-    try {
-      const kvValue = await env.SITE_KV.get("HIDE_THE_SITE");
-      if (kvValue !== null && kvValue !== "") {
-        const trimmed = kvValue.trim();
-        if (trimmed.startsWith("{")) {
-          try {
-            const parsed = JSON.parse(trimmed);
-            if (parsed && parsed.status === "hidden") {
-              return { isHidden: true, expiresAt: null };
-            }
-            if (parsed && parsed.status === "open") {
-              const exp = Number(parsed.expiresAt);
-              if (Number.isFinite(exp) && exp > 0) {
-                if (Date.now() >= exp) {
-                  return { isHidden: true, expiresAt: null };
-                }
-                return { isHidden: false, expiresAt: exp };
-              }
-              return { isHidden: false, expiresAt: null };
-            }
-          } catch (_) {
-            // Fall through to plain-string check
-          }
-        }
-        return { isHidden: isSiteHidden(kvValue), expiresAt: null };
-      }
-    } catch (_) {
-      // Fall back to environment variable if KV read fails
-    }
-  }
-  return { isHidden: isSiteHidden(env.HIDE_THE_SITE), expiresAt: null };
-}
-
-async function checkSiteHidden(env) {
-  const { isHidden } = await getSiteVisibilityState(env);
-  return isHidden;
 }
 
 function jsonRes(data, status = 200, extraHeaders = {}) {
