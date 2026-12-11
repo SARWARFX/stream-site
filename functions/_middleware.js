@@ -298,6 +298,7 @@ function buildOfflineHtml() {
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     font-size:14px;letter-spacing:0.12em;outline:none;
   }
+  #gate-key-in{-webkit-text-security:disc}
   .field::placeholder{color:rgba(148,163,184,0.65);letter-spacing:0.06em}
   .field:focus{border-color:rgba(255,255,255,0.45)}
   .err{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#f87171;min-height:16px;margin-bottom:8px}
@@ -384,8 +385,8 @@ function buildOfflineHtml() {
         <button type="button" class="close-x" id="close-vault" title="Close">&#x2715;</button>
       </div>
       <form id="gate-login-form" autocomplete="on">
-        <input type="text" id="gate-key-in" name="username" class="field" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <input type="password" id="gate-pin-in" name="password" class="field" placeholder="PIN" autocomplete="current-password" inputmode="numeric" required>
+        <input type="text" id="gate-key-in" name="username" class="field" placeholder="gate_key_1" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <input type="password" id="gate-pin-in" name="password" class="field" placeholder="gate_key_2" autocomplete="current-password" inputmode="numeric" required>
         <label class="stay-row">
           <input type="checkbox" id="stay-logged-in">
           <span>Stay logged in for 7 days</span>
@@ -903,7 +904,7 @@ function jsonRes(data, status = 200, extraHeaders = {}) {
 }
 
 async function isGateAuthenticated(request, env) {
-  const secretPin = typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "";
+  const secretPin = typeof env.gate_key_2 === "string" ? env.gate_key_2.trim() : (typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "");
   if (!secretPin) return false;
   const authHeader = request.headers.get("Authorization") || "";
   const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
@@ -914,7 +915,7 @@ async function isGateAuthenticated(request, env) {
 }
 
 async function handleGateApi(request, env, pathname) {
-  const secretPin = typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "";
+  const secretPin = typeof env.gate_key_2 === "string" ? env.gate_key_2.trim() : (typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "");
   const cookieName = "__sg_auth";
   const authenticated = await isGateAuthenticated(request, env);
 
@@ -923,11 +924,11 @@ async function handleGateApi(request, env, pathname) {
   }
 
   if (pathname === "/_gate/auth" && request.method === "POST") {
-    if (!secretPin) return jsonRes({ error: "Gate PIN not configured" }, 500);
+    if (!secretPin) return jsonRes({ error: "gate_key_2 not configured" }, 500);
     const body = await request.json().catch(() => ({}));
     const pin = String(body.pin || "").trim();
     const submittedKey = normalizeGatePath(String(body.gateKey || ""));
-    const expectedKey = normalizeGatePath(env.GATE_PATH);
+    const expectedKey = normalizeGatePath(env.gate_key_1 || env.GATE_PATH);
     const keyValid = !expectedKey || (Boolean(submittedKey) && timingSafeEqual(submittedKey, expectedKey));
     const pinValid = Boolean(pin) && timingSafeEqual(pin, secretPin);
     if (!keyValid || !pinValid) {
