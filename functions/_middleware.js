@@ -250,6 +250,11 @@ function buildOfflineHtml() {
     }
     .portrait-bg img{
       display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
+      will-change:transform;animation:portraitKenBurns 18s ease-in-out infinite alternate;
+    }
+    @keyframes portraitKenBurns{
+      0%{transform:scale(1.12) translate3d(-2.5%,-1%,0)}
+      100%{transform:scale(1.18) translate3d(2.5%,1.5%,0)}
     }
     .h-item{height:100%;aspect-ratio:16 / 9;overflow:hidden;background:#000;flex-shrink:0}
     .h-item video{width:100%;height:100%;object-fit:cover;transform:scale(1.25);display:block;pointer-events:none}
