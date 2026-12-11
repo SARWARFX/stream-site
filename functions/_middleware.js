@@ -240,20 +240,20 @@ function buildOfflineHtml() {
     .marquee{display:flex;opacity:0.38;z-index:1}
     .portrait-bg{
       display:flex;align-items:center;justify-content:center;
-      position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
-      width:fit-content;height:fit-content;max-width:calc(100vw - 36px);max-height:68dvh;
+      position:fixed;left:50%;top:50%;transform:translate3d(-50%,-50%,0);z-index:2;
+      width:fit-content;height:fit-content;max-width:calc(100vw - 48px);max-height:68dvh;
       border-radius:18px;overflow:hidden;background:#030407;pointer-events:none;
       border:1px solid rgba(255,255,255,0.18);
       box-shadow:0 24px 60px rgba(0,0,0,0.72);
+      will-change:transform;animation:portraitSway 9s ease-in-out infinite alternate;
     }
     .portrait-bg img{
-      display:block;width:auto;height:auto;max-width:calc(100vw - 36px);max-height:68dvh;
+      display:block;width:auto;height:auto;max-width:calc(100vw - 48px);max-height:68dvh;
       pointer-events:none;
-      will-change:transform;animation:portraitKenBurns 18s ease-in-out infinite alternate;
     }
-    @keyframes portraitKenBurns{
-      0%{transform:scale(1.02) translate3d(-1.5%,-0.8%,0)}
-      100%{transform:scale(1.07) translate3d(1.5%,0.8%,0)}
+    @keyframes portraitSway{
+      0%{transform:translate3d(calc(-50% - 14px),-50%,0) perspective(850px) rotateY(-4deg)}
+      100%{transform:translate3d(calc(-50% + 14px),-50%,0) perspective(850px) rotateY(4deg)}
     }
   }
   .login-overlay{
