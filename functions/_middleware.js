@@ -233,6 +233,46 @@ function buildOfflineHtml() {
     0%{transform:translate3d(0,0,0)}
     100%{transform:translate3d(-50%,0,0)}
   }
+  .lp-overlay{
+    position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+    background:rgba(2,4,8,0.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    padding:24px;
+  }
+  .lp-overlay.open{display:flex;}
+  .lp-box{
+    position:relative;width:min(860px,88vw);aspect-ratio:16 / 9;max-height:82vh;
+    background:#000;overflow:hidden;box-shadow:0 28px 90px rgba(0,0,0,0.95);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .lp-box:fullscreen,.lp-box:-webkit-full-screen{
+    width:100vw;height:100vh;max-height:none;
+  }
+  .lp-box video{
+    width:100%;height:100%;object-fit:contain;display:block;cursor:pointer;background:#000;
+  }
+  .lp-close{
+    position:absolute;top:12px;right:12px;z-index:5;width:32px;height:32px;
+    border:none;background:rgba(0,0,0,0.65);color:#fff;font-size:15px;cursor:pointer;
+    display:grid;place-items:center;
+  }
+  .lp-close:hover{background:rgba(255,255,255,0.2);}
+  .lp-bar{
+    position:absolute;left:0;right:0;bottom:0;z-index:5;
+    display:flex;align-items:center;gap:12px;padding:12px 16px;
+    background:linear-gradient(180deg,transparent,rgba(0,0,0,0.82));
+  }
+  .lp-mute{
+    border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.6);color:#fff;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;
+    padding:6px 11px;cursor:pointer;flex-shrink:0;
+  }
+  .lp-mute:hover{background:rgba(255,255,255,0.18);}
+  .lp-slider{
+    display:none;flex:1;accent-color:#38bdf8;cursor:pointer;height:4px;
+  }
+  .lp-box:fullscreen .lp-slider,.lp-box:-webkit-full-screen .lp-slider{
+    display:block;
+  }
   .theater{
     position:relative;z-index:3;width:100vw;height:100dvh;
     padding:0 2vw 0 1.5vw;display:grid;grid-template-columns:1fr 1fr;
@@ -270,6 +310,7 @@ function buildOfflineHtml() {
   .reel-item{
     position:relative;width:100%;aspect-ratio:16 / 9;background:#000;
     border-radius:0;overflow:hidden;border:none;box-shadow:none;flex-shrink:0;
+    pointer-events:auto;cursor:pointer;
   }
   .reel-item video,
   .reel-item img{
@@ -435,6 +476,16 @@ function buildOfflineHtml() {
       <div class="reel-track" id="reel-track"></div>
     </section>
   </main>
+  <div class="lp-overlay" id="lp-overlay" aria-hidden="true">
+    <div class="lp-box" id="lp-box">
+      <button type="button" class="lp-close" id="lp-close" title="Close">&#x2715;</button>
+      <video id="lp-video" muted loop playsinline disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback"></video>
+      <div class="lp-bar" id="lp-bar">
+        <button type="button" class="lp-mute" id="lp-mute">UNMUTE</button>
+        <input type="range" class="lp-slider" id="lp-slider" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+      </div>
+    </div>
+  </div>
   <div class="devpad-overlay" id="devpad-overlay" aria-hidden="true">
     <div class="devpad-box" id="devpad-box">
       <div class="devpad-head"><span>// INPUT</span><span id="close-devpad" style="cursor:pointer;">&#x2715;</span></div>
@@ -576,7 +627,8 @@ function buildOfflineHtml() {
           return;
         }
         container.innerHTML=pickFive().map(function(idx){
-          return '<div class="'+itemClass+'"><video src="/_v/c/'+idx+(idx===12?"?v=2":"")+'" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video></div>';
+          var src='/_v/c/'+idx+(idx===12?"?v=2":"");
+          return '<div class="'+itemClass+'" data-vsrc="'+src+'"><video src="'+src+'" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video></div>';
         }).join("");
         container.querySelectorAll("video").forEach(function(el){
           el.muted=true;el.defaultMuted=true;el.controls=false;
@@ -589,6 +641,101 @@ function buildOfflineHtml() {
       if(!isPortrait){
         mountVideos(document.getElementById("reel-track"),"reel-item");
       }
+
+      var lpOverlay=document.getElementById("lp-overlay"),lpBox=document.getElementById("lp-box"),lpVid=document.getElementById("lp-video"),lpClose=document.getElementById("lp-close"),lpMute=document.getElementById("lp-mute"),lpSlider=document.getElementById("lp-slider"),lpClickTimer=null;
+      function openLockPlayer(src){
+        if(!lpOverlay||!lpVid||isPortrait||!src)return;
+        lpVid.src=src;
+        lpVid.currentTime=0;
+        lpVid.muted=true;
+        if(lpMute)lpMute.textContent="UNMUTE";
+        if(lpSlider)lpSlider.value="0";
+        lpOverlay.classList.add("open");
+        lpOverlay.setAttribute("aria-hidden","false");
+        var p=lpVid.play();if(p&&p.catch)p.catch(function(){});
+      }
+      function closeLockPlayer(){
+        if(!lpOverlay||!lpVid)return;
+        if(document.fullscreenElement||document.webkitFullscreenElement){
+          if(document.exitFullscreen)document.exitFullscreen().catch(function(){});
+          else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+        }
+        lpOverlay.classList.remove("open");
+        lpOverlay.setAttribute("aria-hidden","true");
+        lpVid.pause();
+        lpVid.removeAttribute("src");
+        lpVid.load();
+      }
+      if(!isPortrait){
+        var reelTrackEl=document.getElementById("reel-track");
+        if(reelTrackEl){
+          reelTrackEl.addEventListener("click",function(e){
+            var item=e.target.closest(".reel-item");
+            if(item){
+              var vsrc=item.getAttribute("data-vsrc");
+              if(vsrc)openLockPlayer(vsrc);
+            }
+          });
+        }
+        var leftFrameEl=document.querySelector(".wall-left-frame");
+        if(leftFrameEl){
+          leftFrameEl.addEventListener("click",function(){
+            openLockPlayer("/_v/short");
+          });
+        }
+      }
+      if(lpVid){
+        lpVid.addEventListener("click",function(){
+          if(lpClickTimer){clearTimeout(lpClickTimer);lpClickTimer=null;return;}
+          lpClickTimer=setTimeout(function(){
+            lpClickTimer=null;
+            if(lpVid.paused){var p=lpVid.play();if(p&&p.catch)p.catch(function(){});}
+            else lpVid.pause();
+          },220);
+        });
+        lpVid.addEventListener("dblclick",function(){
+          if(lpClickTimer){clearTimeout(lpClickTimer);lpClickTimer=null;}
+          var fsEl=document.fullscreenElement||document.webkitFullscreenElement;
+          if(!fsEl&&lpBox){
+            if(lpBox.requestFullscreen)lpBox.requestFullscreen().catch(function(){});
+            else if(lpBox.webkitRequestFullscreen)lpBox.webkitRequestFullscreen();
+          }else{
+            if(document.exitFullscreen)document.exitFullscreen().catch(function(){});
+            else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+          }
+        });
+        lpVid.addEventListener("timeupdate",function(){
+          if(lpSlider&&isFinite(lpVid.duration)&&lpVid.duration>0){
+            lpSlider.value=String((lpVid.currentTime/lpVid.duration)*100);
+          }
+        });
+      }
+      if(lpSlider){
+        lpSlider.addEventListener("input",function(){
+          if(lpVid&&isFinite(lpVid.duration)&&lpVid.duration>0){
+            lpVid.currentTime=(parseFloat(lpSlider.value)/100)*lpVid.duration;
+          }
+        });
+      }
+      if(lpMute){
+        lpMute.addEventListener("click",function(e){
+          e.stopPropagation();
+          if(!lpVid)return;
+          lpVid.muted=!lpVid.muted;
+          lpMute.textContent=lpVid.muted?"UNMUTE":"MUTE";
+        });
+      }
+      if(lpClose){lpClose.addEventListener("click",closeLockPlayer);}
+      if(lpOverlay){
+        lpOverlay.addEventListener("click",function(e){
+          if(e.target===lpOverlay)closeLockPlayer();
+        });
+      }
+      document.addEventListener("keydown",function(e){
+        if(e.key==="Escape"&&lpOverlay&&lpOverlay.classList.contains("open")&&!(document.fullscreenElement||document.webkitFullscreenElement)){
+          closeLockPlayer();
+        }
+      });
 
       var overlay=document.getElementById("vault-overlay");
       var gateBox=document.getElementById("gate-box");
