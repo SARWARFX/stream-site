@@ -26,24 +26,55 @@ export const StartScreenOverlay: React.FC = () => {
         fadingOut ? 'opacity-0' : 'opacity-100'
       }`}
     >
-      <div className="flex flex-col items-center gap-4 px-4">
-        <div
-          className="text-xl sm:text-3xl md:text-4xl font-bold text-white uppercase whitespace-nowrap"
+      <div className="relative inline-flex items-center px-[22px] py-[14px] bg-[#05080e]/80 font-mono font-extrabold text-[22px] sm:text-[26px] tracking-[0.14em] leading-none uppercase overflow-hidden">
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-[34%] z-[1] pointer-events-none"
           style={{
-            fontFamily: "'Science Gothic', 'Inter', sans-serif",
-            textShadow: '0 0 22px rgba(56, 189, 248, 0.7)',
-            animation: 'svStartFocusSnap 1.5s ease-in-out forwards',
-          }}
-        >
-          INITIALIZING ARCHIVE
-        </div>
-        <div
-          className="w-[220px] sm:w-[320px] md:w-[380px] h-[2px]"
-          style={{
-            background: 'linear-gradient(90deg, #38bdf8, #ef4444)',
-            animation: 'svStartLineExpand 1.5s ease-in-out forwards',
+            background: 'linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.45), transparent)',
+            animation: 'svStartBeamSweep 1.45s ease-out both',
           }}
         />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 w-3 h-3 border-t-[2.2px] border-l-[2.2px] border-[#38bdf8] z-[3]"
+          style={{ animation: 'svStartBoxFade 1.3s ease-out both' }}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t-[2.2px] border-r-[2.2px] border-[#38bdf8] z-[3]"
+          style={{ animation: 'svStartBoxFade 1.3s ease-out both' }}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 w-3 h-3 border-b-[2.2px] border-l-[2.2px] border-[#38bdf8] z-[3]"
+          style={{ animation: 'svStartBoxFade 1.3s ease-out both' }}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 right-0 w-3 h-3 border-b-[2.2px] border-r-[2.2px] border-[#38bdf8] z-[3]"
+          style={{ animation: 'svStartBoxFade 1.3s ease-out both' }}
+        />
+        <span className="relative z-[2] inline-flex items-center gap-[7px]">
+          <span
+            className="text-[#f8fafc]"
+            style={{ animation: 'svStartWordLeft 1.3s cubic-bezier(0.16, 1, 0.3, 1) both' }}
+          >
+            SARWAR
+          </span>
+          <span
+            className="text-[#38bdf8]"
+            style={{ animation: 'svStartSlashIgnite 1.3s cubic-bezier(0.16, 1, 0.3, 1) both' }}
+          >
+            //
+          </span>
+          <span
+            className="text-[#f8fafc]"
+            style={{ animation: 'svStartWordRight 1.3s cubic-bezier(0.16, 1, 0.3, 1) both' }}
+          >
+            FX
+          </span>
+        </span>
       </div>
     </div>
   );
