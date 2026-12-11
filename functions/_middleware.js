@@ -385,8 +385,8 @@ function buildOfflineHtml() {
         <button type="button" class="close-x" id="close-vault" title="Close">&#x2715;</button>
       </div>
       <form id="gate-login-form" autocomplete="on">
-        <input type="text" id="gate-key-in" name="username" class="field" placeholder="INTER_GATE_KEY_01" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <input type="password" id="gate-pin-in" name="password" class="field" placeholder="INTER_GATE_KEY_02" autocomplete="current-password" inputmode="numeric" required>
+        <input type="text" id="gate-key-in" name="username" class="field" placeholder="Enter gate_key_1" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <input type="password" id="gate-pin-in" name="password" class="field" placeholder="Enter gate_key_2" autocomplete="current-password" inputmode="numeric" required>
         <label class="stay-row">
           <input type="checkbox" id="stay-logged-in">
           <span>Stay logged in for 7 days</span>

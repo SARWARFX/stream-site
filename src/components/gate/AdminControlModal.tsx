@@ -458,7 +458,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
             spellCheck={false}
             value={gateKey}
             onChange={(e) => setGateKey(e.target.value)}
-            placeholder="INTER_GATE_KEY_01"
+            placeholder="Enter gate_key_1"
             autoFocus
             required
             style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties}
@@ -470,7 +470,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
             autoComplete="current-password"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
-            placeholder="INTER_GATE_KEY_02"
+            placeholder="Enter gate_key_2"
             inputMode="numeric"
             required
             className="w-full px-3 py-2.5 bg-black/50 border border-white/15 text-white font-mono text-sm outline-none focus:border-[#38bdf8]"
