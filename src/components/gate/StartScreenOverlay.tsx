@@ -28,14 +28,14 @@ export const StartScreenOverlay: React.FC = () => {
     >
       <div className="flex flex-col items-center gap-4 px-4">
         <div
-          className="text-xl sm:text-3xl md:text-4xl font-bold text-white lowercase whitespace-nowrap"
+          className="text-xl sm:text-3xl md:text-4xl font-bold text-white uppercase whitespace-nowrap"
           style={{
             fontFamily: "'Science Gothic', 'Inter', sans-serif",
             textShadow: '0 0 22px rgba(56, 189, 248, 0.7)',
             animation: 'svStartFocusSnap 1.5s ease-in-out forwards',
           }}
         >
-          streaming-site.pages.dev
+          INITIALIZING ARCHIVE
         </div>
         <div
           className="w-[220px] sm:w-[320px] md:w-[380px] h-[2px]"
