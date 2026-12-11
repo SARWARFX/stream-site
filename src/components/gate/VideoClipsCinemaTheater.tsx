@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react'
 import type { StageMediaItem } from '../../types';
 import { getVideoStreamUrl, getMediaUrl } from '../../utils/imageUrlResolver';
 import { resolveStaticVideoThumbnail } from '../../utils/thumbnailResolver';
+import { getCachedMediaRecords } from '../../utils/cachedMediaManager';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
 
 export interface VideoClipsCinemaTheaterProps {
@@ -341,15 +342,45 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
   // Determine vertical mode (portrait screen: when height > width or prop isPortrait)
   const isVertical = isPortrait || dimensions.height > dimensions.width * 1.05;
 
-  // Pool of clips from vault (shuffled once per seed/clips change)
+  // Pool of clips from vault: cached clips placed first for instant startup, uncached mixed in after
   const clipPool = useMemo(() => {
     if (!clips || clips.length === 0) return [];
-    const pool = [...clips];
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+
+    const cachedKeys = new Set<string>();
+    try {
+      const records = getCachedMediaRecords();
+      for (const rec of records) {
+        if (rec.id) cachedKeys.add(rec.id);
+        if (rec.item?.id) cachedKeys.add(rec.item.id);
+        if (rec.item?.path) cachedKeys.add(rec.item.path);
+        if (rec.item?.url) cachedKeys.add(rec.item.url);
+      }
+    } catch {}
+
+    const shuffle = (arr: StageMediaItem[]) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+
+    const cachedClips: StageMediaItem[] = [];
+    const uncachedClips: StageMediaItem[] = [];
+
+    for (const clip of clips) {
+      const isCached =
+        (clip.id && cachedKeys.has(clip.id)) ||
+        (clip.path && cachedKeys.has(clip.path)) ||
+        (clip.url && cachedKeys.has(clip.url));
+      if (isCached) {
+        cachedClips.push(clip);
+      } else {
+        uncachedClips.push(clip);
+      }
     }
-    return pool;
+
+    return [...shuffle(cachedClips), ...shuffle(uncachedClips)];
   }, [clips, randomSeed]);
 
   // Center index in clipPool
