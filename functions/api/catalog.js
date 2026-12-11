@@ -29,7 +29,7 @@ async function signGateToken(secret, expMs, epoch = "0") {
 }
 
 async function isAuthorizedAdmin(request, env) {
-  const secretPin = typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "";
+  const secretPin = typeof env.gate_key_2 === "string" ? env.gate_key_2.trim() : (typeof env.GATE_PIN === "string" ? env.GATE_PIN.trim() : "");
   if (!secretPin) return false;
   const authHeader = request.headers.get("Authorization") || "";
   const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
