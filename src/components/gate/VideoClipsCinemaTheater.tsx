@@ -374,10 +374,11 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     return pool;
   }, [clips, randomSeed]);
 
-  // Center index in clipPool
+  // Center index in clipPool + hover pause state for auto Right -> Left stepping
   const [centerIndex, setCenterIndex] = useState<number>(() => {
     return clipPool.length > 2 ? 2 : 0;
   });
+  const [isHoveringStage, setIsHoveringStage] = useState<boolean>(false);
 
   // Buffering states for active video screens
   const [readySlots, setReadySlots] = useState<Set<number>>(new Set());
@@ -481,19 +482,19 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     }
 
     if (isVertical) {
-      /* PORTRAIT SCREEN: EXACTLY 5 CARDS VERTICAL 3D AUDITORIUM */
+      /* PORTRAIT SCREEN: EXACTLY 5 CARDS VERTICAL 3D AUDITORIUM (All 5 full opacity & focus) */
       const W_main = Math.min(
-        520,
-        Math.max(260, Math.min(W_box * 0.90, (H_box * 0.36) * (16 / 9)))
+        540,
+        Math.max(270, Math.min(W_box * 0.90, H_box * 0.40 * (16 / 9)))
       );
       const H_main = W_main * (9 / 16);
 
-      // Tier 1 card (adjacent Top & Bottom): 88% scale, EXACTLY 50% exposed along vertical Y-axis
+      // Tier 1 card (adjacent Top & Bottom): 88% scale, full opacity
       const H1 = H_main * 0.88;
       const W1 = W_main * 0.88;
       const E1 = H_main / 2 + 0.50 * H1;
 
-      // Tier 2 card (outer Top & Bottom wings): 76% scale, EXACTLY 50% exposed along vertical Y-axis
+      // Tier 2 card (outer Top & Bottom wings): 76% scale, full opacity
       const H2 = H_main * 0.76;
       const W2 = W_main * 0.76;
       const E2 = E1 + 0.50 * H2;
@@ -504,11 +505,11 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           cardW: W1,
           cardH: H1,
           centerPos: E1 - H1 / 2,
-          rotDeg: 28,
-          zPos: -40,
-          opacity: 0.92,
+          rotDeg: 24,
+          zPos: -110,
+          opacity: 1,
           zIndex: 40,
-          shadowClass: 'shadow-[0_10px_40px_rgba(0,0,0,0.85)] hover:brightness-110',
+          shadowClass: 'shadow-[0_14px_48px_rgba(0,0,0,0.88)]',
           exposurePct: 0.50,
         },
         {
@@ -516,57 +517,57 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           cardW: W2,
           cardH: H2,
           centerPos: E2 - H2 / 2,
-          rotDeg: 44,
-          zPos: -100,
-          opacity: 0.82,
+          rotDeg: 38,
+          zPos: -230,
+          opacity: 1,
           zIndex: 30,
-          shadowClass: 'shadow-[0_8px_30px_rgba(0,0,0,0.85)] hover:brightness-125',
+          shadowClass: 'shadow-[0_10px_36px_rgba(0,0,0,0.88)]',
           exposurePct: 0.50,
         },
       ];
 
       return { isVertical: true, W_main, H_main, tiers };
     } else {
-      /* WIDE SCREEN: EXACTLY 5 CARDS HORIZONTAL 3D AUDITORIUM */
+      /* WIDE SCREEN: VARIATION D AMBIENT BACKLIGHT 3D COVERFLOW (Larger bounded cards, all 5 full opacity) */
       const W_main = Math.min(
-        560,
-        Math.max(280, Math.min(W_box * 0.36, H_box * 0.54 * (16 / 9)))
+        670,
+        Math.max(320, Math.min(W_box * 0.46, H_box * 0.66 * (16 / 9)))
       );
       const H_main = W_main * (9 / 16);
 
-      // Tier 1 card (adjacent Left & Right): 88% scale, EXACTLY 50% exposed along horizontal X-axis
-      const W1 = W_main * 0.88;
-      const H1 = W1 * (9 / 16);
-      const E1 = W_main / 2 + 0.50 * W1;
+      const spread = Math.min(W_box * 0.28, W_main * 0.60);
 
-      // Tier 2 card (outer Left & Right wings): 76% scale, EXACTLY 50% exposed along horizontal X-axis
-      const W2 = W_main * 0.76;
+      // Tier 1 card (adjacent Left & Right): 86% scale, full opacity & sharp focus
+      const W1 = W_main * 0.86;
+      const H1 = W1 * (9 / 16);
+
+      // Tier 2 card (outer Left & Right wings): 74% scale, full opacity & sharp focus
+      const W2 = W_main * 0.74;
       const H2 = W2 * (9 / 16);
-      const E2 = E1 + 0.50 * W2;
 
       const tiers: TierConfig[] = [
         {
           k: 1,
           cardW: W1,
           cardH: H1,
-          centerPos: E1 - W1 / 2,
-          rotDeg: 30,
-          zPos: -40,
-          opacity: 0.92,
+          centerPos: spread,
+          rotDeg: 24,
+          zPos: -150,
+          opacity: 1,
           zIndex: 40,
-          shadowClass: 'shadow-[0_10px_40px_rgba(0,0,0,0.85)] hover:brightness-110',
+          shadowClass: 'shadow-[0_22px_64px_rgba(0,0,0,0.9)]',
           exposurePct: 0.50,
         },
         {
           k: 2,
           cardW: W2,
           cardH: H2,
-          centerPos: E2 - W2 / 2,
-          rotDeg: 46,
-          zPos: -100,
-          opacity: 0.82,
+          centerPos: spread * 1.92,
+          rotDeg: 40,
+          zPos: -310,
+          opacity: 1,
           zIndex: 30,
-          shadowClass: 'shadow-[0_8px_30px_rgba(0,0,0,0.85)] hover:brightness-125',
+          shadowClass: 'shadow-[0_18px_52px_rgba(0,0,0,0.9)]',
           exposurePct: 0.50,
         },
       ];
@@ -607,6 +608,15 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     return () => clearTimeout(timer);
   }, [readySlots, isPlaybackReady, targetThreshold]);
 
+  // Auto-step card-by-card Right -> Left (pauses on hover/touch)
+  useEffect(() => {
+    if (!isPlaybackReady || isHoveringStage || clipPool.length <= 1) return;
+    const stepTimer = setInterval(() => {
+      setCenterIndex((prev) => (prev + 1) % clipPool.length);
+    }, 3600);
+    return () => clearInterval(stepTimer);
+  }, [isPlaybackReady, isHoveringStage, clipPool.length]);
+
   const handleCardClick = (clickedItemIdx: number) => {
     if (clickedItemIdx === centerIndex) {
       // Center stage clicked: launch full cinema video player!
@@ -621,9 +631,13 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
 
   const { W_main, H_main, tiers } = layout;
 
+  const hasDistinctFive = clipPool.length >= 5;
+
   return (
     <div
       ref={containerRef}
+      onMouseEnter={() => setIsHoveringStage(true)}
+      onMouseLeave={() => setIsHoveringStage(false)}
       className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden select-none min-h-[360px] sm:min-h-[460px] md:min-h-[540px]"
       style={{ borderRadius: 0, outline: 'none', border: 'none' }}
     >
@@ -632,6 +646,21 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-transparent pointer-events-none select-none px-4">
           <InitializingArchiveLoader progress={displayProgress} scheme="blue" />
         </div>
+      )}
+
+      {/* Variation D: Soft Cinema Ambient Backlight behind Active Hero Clip */}
+      {isPlaybackReady && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute z-0"
+          style={{
+            width: `${Math.round(W_main * 1.15)}px`,
+            height: `${Math.round(H_main * 1.15)}px`,
+            background:
+              'radial-gradient(circle, rgba(92, 134, 255, 0.24) 0%, rgba(155, 92, 246, 0.10) 46%, transparent 72%)',
+            filter: 'blur(46px)',
+          }}
+        />
       )}
 
       {/* DYNAMIC 3D AUDITORIUM STAGE (Horizontal on wide, Vertical on portrait) */}
@@ -647,44 +676,21 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           border: 'none',
         }}
       >
-        {/* HERO CENTER STAGE: 100% visible, plays 30% to 70% */}
-        {(() => {
-          const item = clipPool[centerIndex % clipPool.length];
+        {[0, -1, 1, -2, 2].map((slotOffset) => {
+          const itemIdx = (centerIndex + slotOffset + clipPool.length * 100) % clipPool.length;
+          const item = clipPool[itemIdx];
           if (!item) return null;
-          const centerTransform = isVertical
-            ? 'translateY(0px) rotateX(0deg) translateZ(80px) scale(1)'
-            : 'translateX(0px) rotateY(0deg) translateZ(80px) scale(1)';
 
-          return (
-            <CinemaScreenCard
-              key={`${isVertical ? 'v' : 'h'}-center-${item.id || item.url || item.name}-${centerIndex}`}
-              item={item}
-              slotIdx={0}
-              isCenter={true}
-              enableVideo={!isMobileData}
-              isPlaybackReady={isPlaybackReady}
-              onReady={handleVideoReady}
-              onClick={() => handleCardClick(centerIndex)}
-              transformStyle={centerTransform}
-              width={W_main}
-              height={H_main}
-              opacity={1}
-              zIndex={50}
-              shadowClass="shadow-[0_16px_70px_rgba(0,0,0,0.95),0_0_40px_rgba(56,189,248,0.25)]"
-              registerVideoRef={registerVideoRef}
-            />
-          );
-        })()}
+          const isCenter = slotOffset === 0;
+          const dir = slotOffset < 0 ? -1 : 1;
+          const tier = isCenter ? null : tiers.find((t) => t.k === Math.abs(slotOffset));
 
-        {/* SCREEN-DECIDED DYNAMIC TIERS (Symmetrical Pairs - ZERO predefined card count!) */}
-        {tiers.map((tier) => {
-          return [-1, 1].map((dir) => {
-            const slotOffset = dir * tier.k;
-            const itemIdx = (centerIndex + slotOffset + clipPool.length * 100) % clipPool.length;
-            const item = clipPool[itemIdx];
-            if (!item) return null;
-
-            let transformStyle = '';
+          let transformStyle = '';
+          if (isCenter) {
+            transformStyle = isVertical
+              ? 'translateY(0px) rotateX(0deg) translateZ(80px) scale(1)'
+              : 'translateX(0px) rotateY(0deg) translateZ(80px) scale(1)';
+          } else if (tier) {
             if (isVertical) {
               const posY = dir * tier.centerPos;
               const rotX = dir * tier.rotDeg;
@@ -694,27 +700,35 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
               const rotY = dir * -tier.rotDeg;
               transformStyle = `translateX(${posX}px) rotateY(${rotY}deg) translateZ(${tier.zPos}px) scale(1)`;
             }
+          }
 
-            return (
-              <CinemaScreenCard
-                key={`${isVertical ? 'v' : 'h'}-${slotOffset}-${item.id || item.url || item.name}-${itemIdx}`}
-                item={item}
-                slotIdx={slotOffset}
-                isCenter={false}
-                enableVideo={!isMobileData}
-                isPlaybackReady={isPlaybackReady}
-                onReady={handleVideoReady}
-                onClick={() => handleCardClick(itemIdx)}
-                transformStyle={transformStyle}
-                width={tier.cardW}
-                height={tier.cardH}
-                opacity={tier.opacity}
-                zIndex={tier.zIndex}
-                shadowClass={tier.shadowClass}
-                registerVideoRef={registerVideoRef}
-              />
-            );
-          });
+          const cardKey = hasDistinctFive
+            ? `${isVertical ? 'v' : 'h'}-${item.id || item.url || item.name}-${itemIdx}`
+            : `${isVertical ? 'v' : 'h'}-slot-${slotOffset}-${itemIdx}`;
+
+          return (
+            <CinemaScreenCard
+              key={cardKey}
+              item={item}
+              slotIdx={slotOffset}
+              isCenter={isCenter}
+              enableVideo={!isMobileData}
+              isPlaybackReady={isPlaybackReady}
+              onReady={handleVideoReady}
+              onClick={() => handleCardClick(itemIdx)}
+              transformStyle={transformStyle}
+              width={isCenter ? W_main : tier!.cardW}
+              height={isCenter ? H_main : tier!.cardH}
+              opacity={isCenter ? 1 : tier!.opacity}
+              zIndex={isCenter ? 50 : tier!.zIndex}
+              shadowClass={
+                isCenter
+                  ? 'shadow-[0_28px_84px_rgba(0,0,0,0.95)]'
+                  : tier!.shadowClass
+              }
+              registerVideoRef={registerVideoRef}
+            />
+          );
         })}
       </div>
     </div>
