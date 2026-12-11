@@ -1,6 +1,7 @@
 ﻿const REPO_ID = "SARWARFX/stream-directory";
 
 const WALLPAPER_PATH = "Shorts/Older/INDEX_84.mp4";
+const PORTRAIT_BG_PATH = "Photographs/Favorite/webmedia-serial-33.jpg";
 
 const SLIDESHOW_PATHS = [
   "Photographs/Favorite/webmedia-serial-36.jpg",
@@ -122,6 +123,7 @@ async function proxyHiddenAsset(request, env, assetPath) {
 
 function resolveHiddenAssetPath(pathname) {
   if (pathname === "/_v/w" || pathname === "/_v/short") return WALLPAPER_PATH;
+  if (pathname === "/_v/m") return PORTRAIT_BG_PATH;
 
   const photoMatch = /^\/_v\/p\/(\d+)$/.exec(pathname);
   if (photoMatch) {
@@ -239,25 +241,16 @@ function buildOfflineHtml() {
     display:none!important;opacity:0!important;-webkit-appearance:none!important;
   }
   .p-strip{display:none}
+  .portrait-bg{display:none}
   @media (orientation:portrait),(max-width:768px){
-    .marquee{display:none}
-    .theater{grid-template-columns:1fr;perspective:none;padding:0}
-    .wall-left{position:fixed;inset:0;width:100%;height:100dvh;transform:none;justify-content:center;padding-left:0;z-index:1}
-    .wall-left-frame{width:100%;height:100%}
-    .wall-left-frame video{width:100%;height:100%;object-fit:cover}
-    .wall-right{display:none}
-    .p-strip{
-      display:block;position:fixed;left:0;right:0;height:15dvh;z-index:65;
-      overflow:hidden;pointer-events:none;opacity:0;transition:opacity 0.25s ease;
+    .marquee,.theater,.wall-left,.wall-right,.p-strip{display:none!important}
+    .portrait-bg{
+      display:block;position:fixed;inset:0;z-index:1;width:100%;height:100dvh;
+      overflow:hidden;background:#030407;pointer-events:none;
     }
-    body.login-open .p-strip{opacity:1}
-    .p-strip-top{top:4.5dvh}
-    .p-strip-bottom{bottom:4dvh}
-    .h-reel{display:flex;flex-direction:row;gap:10px;height:100%;width:max-content;will-change:transform}
-    .h-reel-ltr{animation:reelLTR 28s linear infinite}
-    .h-reel-rtl{animation:reelRTL 28s linear infinite}
-    @keyframes reelLTR{0%{transform:translate3d(-33.333333%,0,0)}100%{transform:translate3d(0,0,0)}}
-    @keyframes reelRTL{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-33.333333%,0,0)}}
+    .portrait-bg img{
+      display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
+    }
     .h-item{height:100%;aspect-ratio:16 / 9;overflow:hidden;background:#000;flex-shrink:0}
     .h-item video{width:100%;height:100%;object-fit:cover;transform:scale(1.25);display:block;pointer-events:none}
   }
@@ -342,18 +335,17 @@ function buildOfflineHtml() {
   <div class="marquee" aria-hidden="true">
     <div class="track">${slidesHtml}</div>
   </div>
+  <div class="portrait-bg" aria-hidden="true"><img id="portrait-bg-img" alt="" decoding="async" draggable="false"></div>
   <main class="theater">
     <section class="wall-left">
       <div class="wall-left-frame">
-        <video id="wp-vid" src="/_v/short" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video>
+        <video id="wp-vid" data-src="/_v/short" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video>
       </div>
     </section>
     <section class="wall-right" aria-hidden="true">
       <div class="reel-track" id="reel-track"></div>
     </section>
   </main>
-  <div class="p-strip p-strip-top" aria-hidden="true"><div class="h-reel h-reel-ltr" id="reel-top"></div></div>
-  <div class="p-strip p-strip-bottom" aria-hidden="true"><div class="h-reel h-reel-rtl" id="reel-bottom"></div></div>
   <div class="login-overlay" id="vault-overlay" aria-hidden="false">
     <div class="gate-box" id="gate-box">
       <div class="notif-head">
@@ -373,7 +365,8 @@ function buildOfflineHtml() {
   </div>
   <script>
     (function(){
-      var intro=document.getElementById("intro"),wpVid=document.getElementById("wp-vid");
+      var intro=document.getElementById("intro"),wpVid=document.getElementById("wp-vid"),pImg=document.getElementById("portrait-bg-img");
+      var isPortrait=window.matchMedia("(orientation:portrait),(max-width:768px)").matches;
       var animDone=false,mediaDone=false;
       function tryReveal(){
         if(intro&&animDone&&mediaDone){
@@ -382,11 +375,22 @@ function buildOfflineHtml() {
         }
       }
       function checkMediaReady(){
-        if(!wpVid||wpVid.readyState>=2){mediaDone=true;tryReveal();}
+        if(isPortrait){
+          if(!pImg||pImg.complete){mediaDone=true;tryReveal();}
+        }else{
+          if(!wpVid||wpVid.readyState>=2){mediaDone=true;tryReveal();}
+        }
       }
       setTimeout(function(){animDone=true;tryReveal();},2400);
       setTimeout(function(){animDone=true;mediaDone=true;tryReveal();},4500);
-      if(wpVid){
+      if(isPortrait){
+        if(pImg){
+          pImg.addEventListener("load",checkMediaReady);
+          pImg.addEventListener("error",checkMediaReady);
+          pImg.src="/_v/m";
+        }
+      }else if(wpVid){
+        wpVid.src=wpVid.getAttribute("data-src")||"/_v/short";
         wpVid.muted=true;wpVid.defaultMuted=true;wpVid.controls=false;
         wpVid.addEventListener("canplay",checkMediaReady);
         wpVid.addEventListener("playing",checkMediaReady);
@@ -395,7 +399,6 @@ function buildOfflineHtml() {
       checkMediaReady();
 
       var totalClips=${VIDEO_PATHS.length};
-      var isPortrait=window.matchMedia("(orientation:portrait),(max-width:768px)").matches;
       function pickFive(){
         var picks=[],targetCount=Math.min(5,totalClips);
         while(picks.length<targetCount){
@@ -417,10 +420,7 @@ function buildOfflineHtml() {
           });
         });
       }
-      if(isPortrait){
-        mountVideos(document.getElementById("reel-top"),"h-item");
-        mountVideos(document.getElementById("reel-bottom"),"h-item");
-      }else{
+      if(!isPortrait){
         mountVideos(document.getElementById("reel-track"),"reel-item");
       }
 
