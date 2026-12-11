@@ -114,6 +114,53 @@ async function proxyHiddenAsset(request, env, assetPath) {
   });
 }
 
+let cachedThumbManifest = null;
+let cachedThumbManifestAt = 0;
+
+async function getThumbManifest(env) {
+  const now = Date.now();
+  if (cachedThumbManifest && now - cachedThumbManifestAt < 300000) {
+    return cachedThumbManifest;
+  }
+  try {
+    const headers = new Headers();
+    if (env.HF_TOKEN) headers.set("Authorization", `Bearer ${env.HF_TOKEN}`);
+    const res = await fetch(`https://huggingface.co/datasets/${REPO_ID}/resolve/main/thumbnails.json`, {
+      headers,
+      redirect: "follow",
+      cf: { cacheEverything: true, cacheTtl: 3600 },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        cachedThumbManifest = data;
+        cachedThumbManifestAt = now;
+        return data;
+      }
+    }
+  } catch {}
+  return cachedThumbManifest || {};
+}
+
+async function resolveVideoThumbnailPath(env, videoPath, fallbackPhotoIdx = 0) {
+  const manifest = await getThumbManifest(env);
+  if (manifest && typeof manifest === "object") {
+    if (typeof manifest[videoPath] === "string" && manifest[videoPath]) {
+      return manifest[videoPath].replace(/^\/+/, "");
+    }
+    const targetLower = videoPath.replace(/\\/g, "/").toLowerCase();
+    const targetStem = (targetLower.split("/").pop() || "").replace(/\.[^/.]+$/, "");
+    for (const [k, v] of Object.entries(manifest)) {
+      if (typeof v !== "string" || !v) continue;
+      const kLower = k.replace(/\\/g, "/").toLowerCase();
+      if (kLower === targetLower) return v.replace(/^\/+/, "");
+      const kStem = (kLower.split("/").pop() || "").replace(/\.[^/.]+$/, "");
+      if (targetStem && kStem === targetStem) return v.replace(/^\/+/, "");
+    }
+  }
+  return SLIDESHOW_PATHS[Math.abs(fallbackPhotoIdx) % SLIDESHOW_PATHS.length];
+}
+
 function resolveHiddenAssetPath(pathname) {
   if (pathname === "/_v/w" || pathname === "/_v/short") return WALLPAPER_PATH;
   if (pathname === "/_v/m") return PORTRAIT_BG_PATH;
@@ -202,7 +249,8 @@ function buildOfflineHtml() {
     position:relative;width:58.5%;height:92dvh;border-radius:0;overflow:hidden;
     box-shadow:none;border:none;pointer-events:auto;cursor:pointer;
   }
-  .wall-left-frame video{
+  .wall-left-frame video,
+  .wall-left-frame img{
     display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;
   }
   .wall-right{
@@ -223,7 +271,8 @@ function buildOfflineHtml() {
     position:relative;width:100%;aspect-ratio:16 / 9;background:#000;
     border-radius:0;overflow:hidden;border:none;box-shadow:none;flex-shrink:0;
   }
-  .reel-item video{
+  .reel-item video,
+  .reel-item img{
     width:100%;height:100%;object-fit:cover;transform:scale(1.25);display:block;pointer-events:none;
   }
   video::-webkit-media-controls,
@@ -459,7 +508,15 @@ function buildOfflineHtml() {
     (function(){
       var intro=document.getElementById("intro"),wpVid=document.getElementById("wp-vid"),pImg=document.getElementById("portrait-bg-img");
       var isPortrait=window.matchMedia("(orientation:portrait),(max-width:768px)").matches;
-      var animDone=false,mediaDone=false;
+      var isMobileData=(function(){
+        var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+        if(c){
+          if(c.type==="cellular"||c.saveData===true||c.effectiveType==="2g"||c.effectiveType==="slow-2g")return true;
+        }
+        try{if(window.matchMedia&&window.matchMedia("(prefers-reduced-data: reduce)").matches)return true;}catch(e){}
+        return false;
+      })();
+      var animDone=false,mediaDone=false,wpImg=null;
       function tryReveal(){
         if(intro&&animDone&&mediaDone){
           intro.classList.add("done");
@@ -469,6 +526,8 @@ function buildOfflineHtml() {
       function checkMediaReady(){
         if(isPortrait){
           if(!pImg||pImg.complete){mediaDone=true;tryReveal();}
+        }else if(isMobileData){
+          if(!wpImg||wpImg.complete){mediaDone=true;tryReveal();}
         }else{
           if(!wpVid||wpVid.readyState>=2){mediaDone=true;tryReveal();}
         }
@@ -482,11 +541,20 @@ function buildOfflineHtml() {
           pImg.src="/_v/m";
         }
       }else if(wpVid){
-        wpVid.src=wpVid.getAttribute("data-src")||"/_v/short";
-        wpVid.muted=true;wpVid.defaultMuted=true;wpVid.controls=false;
-        wpVid.addEventListener("canplay",checkMediaReady);
-        wpVid.addEventListener("playing",checkMediaReady);
-        var vp=wpVid.play();if(vp&&vp.catch)vp.catch(function(){});
+        if(isMobileData){
+          wpImg=document.createElement("img");
+          wpImg.alt="";wpImg.decoding="async";wpImg.draggable=false;
+          wpImg.addEventListener("load",checkMediaReady);
+          wpImg.addEventListener("error",checkMediaReady);
+          wpImg.src="/_v/short-thumb";
+          if(wpVid.parentNode){wpVid.parentNode.replaceChild(wpImg,wpVid);}
+        }else{
+          wpVid.src=wpVid.getAttribute("data-src")||"/_v/short";
+          wpVid.muted=true;wpVid.defaultMuted=true;wpVid.controls=false;
+          wpVid.addEventListener("canplay",checkMediaReady);
+          wpVid.addEventListener("playing",checkMediaReady);
+          var vp=wpVid.play();if(vp&&vp.catch)vp.catch(function(){});
+        }
       }
       checkMediaReady();
 
@@ -501,6 +569,12 @@ function buildOfflineHtml() {
       }
       function mountVideos(container,itemClass){
         if(!container||totalClips<=0)return;
+        if(isMobileData){
+          container.innerHTML=pickFive().map(function(idx){
+            return '<div class="'+itemClass+'"><img src="/_v/ct/'+idx+'" alt="" loading="eager" decoding="async" draggable="false"></div>';
+          }).join("");
+          return;
+        }
         container.innerHTML=pickFive().map(function(idx){
           return '<div class="'+itemClass+'"><video src="/_v/c/'+idx+(idx===12?"?v=2":"")+'" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video></div>';
         }).join("");
@@ -1133,8 +1207,20 @@ export async function onRequest(context) {
     return withSecurityHeaders(await handleGateApi(context.request, context.env, url.pathname));
   }
 
-  // Always serve the wallpaper, slideshow images, and gate portrait videos
+  // Always serve the wallpaper, slideshow images, and gate portrait videos (or thumbnails on mobile data)
   if (url.pathname.startsWith("/_v/")) {
+    if (url.pathname === "/_v/short-thumb") {
+      const thumbPath = await resolveVideoThumbnailPath(context.env, WALLPAPER_PATH, 0);
+      return withSecurityHeaders(await proxyHiddenAsset(context.request, context.env, thumbPath));
+    }
+    const ctMatch = /^\/_v\/ct\/(\d+)$/.exec(url.pathname);
+    if (ctMatch) {
+      const idx = Number(ctMatch[1]);
+      if (Number.isInteger(idx) && idx >= 0 && idx < VIDEO_PATHS.length) {
+        const thumbPath = await resolveVideoThumbnailPath(context.env, VIDEO_PATHS[idx], idx);
+        return withSecurityHeaders(await proxyHiddenAsset(context.request, context.env, thumbPath));
+      }
+    }
     const imagePath = resolveHiddenAssetPath(url.pathname);
     if (imagePath) {
       return withSecurityHeaders(await proxyHiddenAsset(context.request, context.env, imagePath));
