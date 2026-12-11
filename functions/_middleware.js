@@ -246,15 +246,15 @@ function buildOfflineHtml() {
       opacity:0.75;
       border:1px solid rgba(255,255,255,0.18);
       box-shadow:0 24px 60px rgba(0,0,0,0.72);
-      will-change:transform;animation:portraitSway 9s ease-in-out infinite alternate;
+      will-change:transform;animation:portraitBackForth 8s ease-in-out infinite alternate;
     }
     .portrait-bg img{
       display:block;width:auto;height:auto;max-width:calc(100vw - 48px);max-height:68dvh;
       pointer-events:none;
     }
-    @keyframes portraitSway{
-      0%{transform:translate3d(calc(-50% - 14px),-50%,0) perspective(850px) rotateY(-4deg)}
-      100%{transform:translate3d(calc(-50% + 14px),-50%,0) perspective(850px) rotateY(4deg)}
+    @keyframes portraitBackForth{
+      0%{transform:translate3d(-50%,-50%,0) scale(0.95)}
+      100%{transform:translate3d(-50%,-50%,0) scale(1.06)}
     }
   }
   .login-overlay{
