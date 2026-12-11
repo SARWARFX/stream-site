@@ -144,6 +144,46 @@ export const MediaModal: React.FC<MediaModalProps> = ({
   const [imgDimensions, setImgDimensions] = useState<{ width: number; height: number } | null>(null);
 
   const mediaBoxRef = useRef<HTMLDivElement>(null);
+  const enteredFullscreenRef = useRef<boolean>(false);
+
+  // Enter browser fullscreen when ImageViewer opens, exit when closed
+  useEffect(() => {
+    if (!isOpen || type !== 'image') return;
+
+    const target = (mediaBoxRef.current || document.documentElement) as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+
+    const enter = async () => {
+      try {
+        if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
+          if (target.requestFullscreen) {
+            await target.requestFullscreen();
+            enteredFullscreenRef.current = true;
+          } else if (target.webkitRequestFullscreen) {
+            await target.webkitRequestFullscreen();
+            enteredFullscreenRef.current = true;
+          }
+        }
+      } catch {
+        // Ignore if browser blocks fullscreen without direct user gesture
+      }
+    };
+
+    enter();
+
+    return () => {
+      if (!enteredFullscreenRef.current) return;
+      enteredFullscreenRef.current = false;
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if ((document as any).webkitFullscreenElement && (document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen();
+        }
+      } catch {}
+    };
+  }, [isOpen, type]);
   const imageContainerRef = useRef<HTMLDivElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const baseDimensionsRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
