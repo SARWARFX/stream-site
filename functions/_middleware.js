@@ -344,6 +344,14 @@ function buildOfflineHtml() {
   .up-res-item{background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);padding:7px 9px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;display:flex;flex-direction:column;gap:3px}
   .up-res-item a{color:#38bdf8;text-decoration:none}
   .up-res-item a:hover{text-decoration:underline}
+  .devpad-overlay{position:fixed;inset:0;z-index:55;display:none;align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,0.28)}
+  body.devpad-open .devpad-overlay{display:flex}
+  .devpad-box{width:100%;max-width:340px;background:rgba(10,14,23,0.84);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.14);padding:12px;display:flex;flex-direction:column;gap:7px;box-shadow:0 24px 60px rgba(0,0,0,0.8)}
+  .devpad-head{display:flex;justify-content:space-between;align-items:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;color:#64748b;letter-spacing:0.12em;padding:0 2px 2px}
+  .devpad-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .devpad-k{height:42px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:background 0.12s,border-color 0.12s,transform 0.08s}
+  .devpad-k:active{background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.65);transform:scale(0.95)}
+  .devpad-k.muted{color:#94a3b8;font-size:11px}
   #intro{
     position:fixed;inset:0;z-index:90;background:#000;
     display:flex;align-items:center;justify-content:center;
@@ -378,6 +386,28 @@ function buildOfflineHtml() {
       <div class="reel-track" id="reel-track"></div>
     </section>
   </main>
+  <div class="devpad-overlay" id="devpad-overlay" aria-hidden="true">
+    <div class="devpad-box" id="devpad-box">
+      <div class="devpad-head"><span>// INPUT</span><span id="close-devpad" style="cursor:pointer;">&#x2715;</span></div>
+      <div class="devpad-grid" id="devpad-grid">
+        <button type="button" class="devpad-k" data-k="1">1</button>
+        <button type="button" class="devpad-k" data-k="2">2</button>
+        <button type="button" class="devpad-k" data-k="3">3</button>
+        <button type="button" class="devpad-k" data-k="4">4</button>
+        <button type="button" class="devpad-k" data-k="5">5</button>
+        <button type="button" class="devpad-k" data-k="6">6</button>
+        <button type="button" class="devpad-k" data-k="7">7</button>
+        <button type="button" class="devpad-k" data-k="8">8</button>
+        <button type="button" class="devpad-k" data-k="9">9</button>
+        <button type="button" class="devpad-k" data-k="0">0</button>
+        <button type="button" class="devpad-k" data-k="-">-</button>
+        <button type="button" class="devpad-k" data-k="_">_</button>
+        <button type="button" class="devpad-k" data-k="/">/</button>
+        <button type="button" class="devpad-k" data-k=".">.</button>
+        <button type="button" class="devpad-k muted" data-k="CLR">CLR</button>
+      </div>
+    </div>
+  </div>
   <div class="login-overlay" id="vault-overlay" aria-hidden="true">
     <div class="gate-box" id="gate-box">
       <div class="notif-head">
@@ -507,6 +537,31 @@ function buildOfflineHtml() {
         document.body.classList.remove("login-open");
         if(overlay)overlay.setAttribute("aria-hidden","true");
       }
+      var devPadOverlay=document.getElementById("devpad-overlay");
+      var devPadBox=document.getElementById("devpad-box");
+      var closeDevPadBtn=document.getElementById("close-devpad");
+      var devPadGrid=document.getElementById("devpad-grid");
+      function openDevPad(){
+        if(document.body.classList.contains("devpad-open"))return;
+        document.body.classList.add("devpad-open");
+        if(devPadOverlay)devPadOverlay.setAttribute("aria-hidden","false");
+      }
+      function closeDevPad(){
+        document.body.classList.remove("devpad-open");
+        if(devPadOverlay)devPadOverlay.setAttribute("aria-hidden","true");
+      }
+      if(closeDevPadBtn)closeDevPadBtn.addEventListener("click",function(e){e.stopPropagation();closeDevPad();});
+      if(devPadOverlay)devPadOverlay.addEventListener("click",function(e){if(e.target===devPadOverlay){e.stopPropagation();closeDevPad();}});
+      if(devPadBox)devPadBox.addEventListener("click",function(e){e.stopPropagation();});
+      if(devPadGrid){
+        devPadGrid.addEventListener("click",function(e){
+          var btn=e.target&&e.target.closest?e.target.closest("[data-k]"):null;
+          if(!btn)return;
+          var k=btn.getAttribute("data-k");
+          if(k==="CLR"){closeDevPad();return;}
+          if(k==="/"){closeDevPad();openLogin();}
+        });
+      }
       var portraitCard=document.getElementById("portrait-card");
       if(portraitCard){
         portraitCard.addEventListener("click",function(e){
@@ -514,7 +569,8 @@ function buildOfflineHtml() {
           if(intro&&intro.parentNode&&!intro.classList.contains("done"))return;
           if(document.body.classList.contains("login-open"))return;
           e.stopPropagation();
-          openLogin();
+          if(document.body.classList.contains("devpad-open"))closeDevPad();
+          else openDevPad();
         });
       }
       document.addEventListener("keydown",function(e){
