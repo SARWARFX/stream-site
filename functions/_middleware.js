@@ -314,6 +314,13 @@ function buildOfflineHtml() {
   }
   .btn:hover{opacity:0.9}
   .btn:disabled{opacity:0.55;cursor:wait}
+  .stay-row{
+    display:flex;align-items:center;gap:8px;cursor:pointer;
+    font-size:12px;color:rgba(255,255,255,0.78);user-select:none;
+  }
+  .stay-row input{
+    width:14px;height:14px;accent-color:#38bdf8;cursor:pointer;margin:0;
+  }
   #intro{
     position:fixed;inset:0;z-index:90;background:#000;
     display:flex;align-items:center;justify-content:center;
@@ -357,6 +364,10 @@ function buildOfflineHtml() {
       <form id="gate-login-form">
         <input type="password" id="gate-key-in" class="field" placeholder="Key" autocomplete="off" required>
         <input type="password" id="gate-pin-in" class="field" placeholder="PIN" autocomplete="off" inputmode="numeric" required>
+        <label class="stay-row">
+          <input type="checkbox" id="stay-logged-in">
+          <span>Stay logged in for 7 days</span>
+        </label>
         <div class="err" id="login-err"></div>
         <div class="pin-footer">
           <span class="status-tag">STATUS // LOCKED</span>
@@ -432,6 +443,7 @@ function buildOfflineHtml() {
       var loginForm=document.getElementById("gate-login-form");
       var keyIn=document.getElementById("gate-key-in");
       var pinIn=document.getElementById("gate-pin-in");
+      var stayIn=document.getElementById("stay-logged-in");
       var errEl=document.getElementById("login-err");
       var verifyBtn=document.getElementById("verify-btn");
 
@@ -464,7 +476,7 @@ function buildOfflineHtml() {
           fetch("/_gate/auth",{
             method:"POST",
             headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({gateKey:keyIn.value.trim(),pin:pinIn.value.trim()})
+            body:JSON.stringify({gateKey:keyIn.value.trim(),pin:pinIn.value.trim(),stayLoggedIn:Boolean(stayIn&&stayIn.checked)})
           }).then(function(r){
             if(!r.ok)throw new Error("Access denied.");
             return r.json();
@@ -590,13 +602,18 @@ async function handleGateApi(request, env, pathname) {
     if (!keyValid || !pinValid) {
       return jsonRes({ error: "Access denied" }, 403);
     }
-    const expMs = Date.now() + 12 * 60 * 60 * 1000;
+    const stayLoggedIn = Boolean(body.stayLoggedIn);
+    const ttlMs = stayLoggedIn ? 7 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
+    const expMs = Date.now() + ttlMs;
     const epoch = await getGateEpoch(env);
     const signed = await signGateToken(secretPin, expMs, epoch);
+    const cookieAttrs = stayLoggedIn
+      ? `${cookieName}=${signed}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${7 * 24 * 60 * 60}`
+      : `${cookieName}=${signed}; Path=/; HttpOnly; Secure; SameSite=Strict`;
     return jsonRes(
       { ok: true, authenticated: true, token: signed },
       200,
-      { "Set-Cookie": `${cookieName}=${signed}; Path=/; HttpOnly; Secure; SameSite=Strict` }
+      { "Set-Cookie": cookieAttrs }
     );
   }
 
