@@ -89,23 +89,6 @@ function formatEta(seconds: number): string {
   return `${m}m ${s}s`;
 }
 
-function buildWebsiteUrl(repoPath: string): string {
-  const parts = repoPath.split('/').filter(Boolean);
-  if (parts.length < 2) return window.location.origin;
-  const rootMap: Record<string, string> = {
-    photographs: 'photographs',
-    shorts: 'shorts',
-    'video clips': 'clips',
-    bandhobi: 'bandhobiz',
-    bandhobiz: 'bandhobiz',
-  };
-  const mappedRoot = rootMap[parts[0].toLowerCase()] || encodeURIComponent(parts[0].toLowerCase());
-  const sub = parts.length >= 3 ? encodeURIComponent(parts[1].toLowerCase()) : '';
-  const file = encodeURIComponent(parts[parts.length - 1]);
-  const rel = sub ? `/${mappedRoot}/${sub}/${file}` : `/${mappedRoot}/${file}`;
-  return `${window.location.origin}${rel}`;
-}
-
 function buildHfUrl(repoPath: string): string {
   const encoded = repoPath.split('/').filter(Boolean).map(encodeURIComponent).join('/');
   return `https://huggingface.co/datasets/${REPO_ID}/blob/main/${encoded}`;
@@ -177,7 +160,7 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
     etaText: string;
   } | null>(null);
   const [uploadedResults, setUploadedResults] = useState<
-    { path: string; hfUrl: string; siteUrl: string }[]
+    { path: string; hfUrl: string }[]
   >([]);
 
   const fetchStatus = useCallback(async () => {
@@ -431,7 +414,6 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         committedFiles.map((f) => ({
           path: f.path,
           hfUrl: buildHfUrl(f.path),
-          siteUrl: buildWebsiteUrl(f.path),
         }))
       );
       setSelectedFiles([]);
@@ -710,14 +692,6 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
                         className="text-[#38bdf8] hover:underline no-underline"
                       >
                         Hugging Face ↗
-                      </a>
-                      <a
-                        href={item.siteUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-emerald-400 hover:underline no-underline"
-                      >
-                        Website ↗
                       </a>
                     </div>
                   </div>

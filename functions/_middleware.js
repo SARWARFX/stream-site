@@ -322,6 +322,27 @@ function buildOfflineHtml() {
   .stay-row input{
     width:14px;height:14px;accent-color:#38bdf8;cursor:pointer;margin:0;
   }
+  .gate-box.wide{max-width:480px}
+  .top-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1)}
+  .top-actions .ok-lbl{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:700;color:#34d399;letter-spacing:0.06em}
+  .top-btns{display:flex;gap:6px}
+  .btn-visit{padding:6px 11px;background:#38bdf8;color:#05080e;border:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:700;cursor:pointer;text-transform:uppercase}
+  .btn-out{padding:6px 10px;background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.4);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:700;cursor:pointer;text-transform:uppercase}
+  .up-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .up-sel{width:100%;padding:8px 10px;background:rgba(0,0,0,0.65);border:1px solid rgba(255,255,255,0.15);color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;outline:none}
+  .up-drop{display:block;padding:12px;border:1px dashed rgba(56,189,248,0.45);text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#cbd5e1;cursor:pointer}
+  .up-btn{position:relative;width:100%;height:38px;overflow:hidden;border:1px solid #38bdf8;background:#38bdf8;color:#05080e;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:700;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .up-btn:disabled{opacity:0.45;cursor:not-allowed}
+  .up-btn.busy{background:#0b1220;border-color:rgba(255,255,255,0.18);color:#fff;cursor:wait}
+  .up-btn.done{background:#10b981;border-color:#10b981;color:#05080e}
+  .up-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);transition:width 0.15s linear}
+  .up-txt{position:relative;z-index:2;padding:0 8px}
+  .up-meta{display:flex;justify-content:space-between;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:#94a3b8}
+  .up-status{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#cbd5e1;word-break:break-word}
+  .up-results{display:flex;flex-direction:column;gap:6px;max-height:130px;overflow-y:auto;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px}
+  .up-res-item{background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);padding:7px 9px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;display:flex;flex-direction:column;gap:3px}
+  .up-res-item a{color:#38bdf8;text-decoration:none}
+  .up-res-item a:hover{text-decoration:underline}
   #intro{
     position:fixed;inset:0;z-index:90;background:#000;
     display:flex;align-items:center;justify-content:center;
@@ -375,6 +396,32 @@ function buildOfflineHtml() {
           <button type="submit" class="btn" id="verify-btn">AUTHENTICATE</button>
         </div>
       </form>
+      <div id="gate-upload-panel" style="display:none;flex-direction:column;gap:10px;">
+        <div class="top-actions">
+          <span class="ok-lbl">VAULT // AUTHENTICATED</span>
+          <div class="top-btns">
+            <button type="button" class="btn-visit" id="visit-site-btn">Visit Site</button>
+            <button type="button" class="btn-out" id="gate-signout-btn">Sign Out</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#38bdf8;">
+          <span>DIRECT UPLOAD</span>
+          <button type="button" id="gate-refresh-folders" style="background:none;border:none;color:#38bdf8;font-size:11px;cursor:pointer;">Refresh</button>
+        </div>
+        <div class="up-row">
+          <select id="up-tab-sel" class="up-sel" aria-label="Category"></select>
+          <select id="up-page-sel" class="up-sel" aria-label="Folder"></select>
+        </div>
+        <input type="text" id="up-batch-name" class="field" placeholder="Optional batch rename (e.g. Jacqueline)" style="padding:8px 10px;font-size:11.5px;">
+        <label class="up-drop">
+          <input type="file" id="up-files-in" multiple accept="image/*,video/*" style="display:none;">
+          <span id="up-files-lbl">Tap to select Photos or Videos</span>
+        </label>
+        <div class="up-meta" id="up-meta" style="display:none;"><span id="up-bytes"></span><span id="up-speed"></span></div>
+        <button type="button" class="up-btn" id="up-start-btn" disabled><span class="up-fill" id="up-fill"></span><span class="up-txt" id="up-btn-txt">UPLOAD DIRECTLY TO HUGGING FACE</span></button>
+        <div class="up-status" id="up-status"></div>
+        <div class="up-results" id="up-results" style="display:none;"></div>
+      </div>
     </div>
   </div>
   <script>
@@ -486,6 +533,272 @@ function buildOfflineHtml() {
       if(overlay)overlay.addEventListener("click",function(e){if(e.target===overlay){e.stopPropagation();closeLogin();}});
       if(gateBox)gateBox.addEventListener("click",function(e){e.stopPropagation();});
 
+      var gateToken="";
+      try{gateToken=sessionStorage.getItem("__sg_tab_token")||"";}catch(ex){}
+      var uploadPanel=document.getElementById("gate-upload-panel");
+      var visitBtn=document.getElementById("visit-site-btn");
+      var signOutBtn=document.getElementById("gate-signout-btn");
+      var tabSel=document.getElementById("up-tab-sel");
+      var pageSel=document.getElementById("up-page-sel");
+      var refreshFoldersBtn=document.getElementById("gate-refresh-folders");
+      var batchIn=document.getElementById("up-batch-name");
+      var filesIn=document.getElementById("up-files-in");
+      var filesLbl=document.getElementById("up-files-lbl");
+      var upMeta=document.getElementById("up-meta");
+      var upBytes=document.getElementById("up-bytes");
+      var upSpeed=document.getElementById("up-speed");
+      var upStartBtn=document.getElementById("up-start-btn");
+      var upFill=document.getElementById("up-fill");
+      var upBtnTxt=document.getElementById("up-btn-txt");
+      var upStatus=document.getElementById("up-status");
+      var upResults=document.getElementById("up-results");
+
+      var DEFAULT_FOLDERS=["Photographs/2027","Photographs/Favorite","Photographs/2026","Video Clips/2027","Video Clips/Favorite","Shorts/2027"];
+      var folderList=DEFAULT_FOLDERS.slice();
+      var selectedFiles=[];
+      var isUploading=false;
+
+      function authHeaders(){return gateToken?{"Authorization":"Bearer "+gateToken}:{};}
+      function sortPages(arr){
+        return arr.slice().sort(function(a,b){
+          var ay=/^\\d{4}$/.test(a)?Number(a):null,by=/^\\d{4}$/.test(b)?Number(b):null;
+          if(ay!==null&&by!==null)return by-ay;
+          if(ay!==null)return -1;
+          if(by!==null)return 1;
+          return a.localeCompare(b);
+        });
+      }
+      function renderFolderDropdowns(preferred){
+        var map={};
+        folderList.forEach(function(f){
+          var parts=f.split("/").filter(Boolean);
+          if(parts.length<2)return;
+          var t=parts[0],p=parts.slice(1).join("/");
+          if(!map[t])map[t]=[];
+          if(map[t].indexOf(p)===-1)map[t].push(p);
+        });
+        var tabs=Object.keys(map).sort();
+        var curTab=preferred?preferred.split("/")[0]:(tabSel.value||tabs[0]||"");
+        if(tabs.indexOf(curTab)===-1)curTab=tabs[0]||"";
+        tabSel.innerHTML=tabs.map(function(t){return '<option value="'+t+'">'+t+'</option>';}).join("");
+        tabSel.value=curTab;
+        var pages=sortPages(map[curTab]||[]);
+        var curPage=preferred?preferred.split("/").slice(1).join("/"):(pageSel.value||pages[0]||"");
+        if(pages.indexOf(curPage)===-1)curPage=pages[0]||"";
+        pageSel.innerHTML=pages.map(function(p){return '<option value="'+p+'">'+p+'</option>';}).join("");
+        pageSel.value=curPage;
+      }
+      function loadFolders(){
+        fetch("/_gate/folders",{cache:"no-store",headers:authHeaders()})
+          .then(function(r){return r.ok?r.json():null;})
+          .then(function(d){
+            if(!d||!Array.isArray(d.items))return;
+            var dirs=[];
+            d.items.forEach(function(it){
+              if(it.type==="directory"&&it.path&&!/^Thumbnails(?:\\/|$)/i.test(it.path)){
+                var parts=it.path.split("/").filter(Boolean);
+                if(parts.length>=2)dirs.push(parts.slice(0,2).join("/"));
+              }
+            });
+            if(dirs.length){
+              folderList=Array.from(new Set(dirs)).sort();
+              renderFolderDropdowns();
+            }
+          }).catch(function(){});
+      }
+      function showUploadPanel(){
+        if(loginForm)loginForm.style.display="none";
+        if(uploadPanel)uploadPanel.style.display="flex";
+        if(gateBox)gateBox.classList.add("wide");
+        renderFolderDropdowns(DEFAULT_FOLDERS[0]);
+        loadFolders();
+      }
+      function showLoginPanel(){
+        if(uploadPanel)uploadPanel.style.display="none";
+        if(loginForm)loginForm.style.display="flex";
+        if(gateBox)gateBox.classList.remove("wide");
+        if(verifyBtn){verifyBtn.disabled=false;verifyBtn.textContent="AUTHENTICATE";}
+        if(pinIn)pinIn.value="";
+      }
+      if(tabSel)tabSel.addEventListener("change",function(){renderFolderDropdowns(tabSel.value+"/");});
+      if(refreshFoldersBtn)refreshFoldersBtn.addEventListener("click",loadFolders);
+      if(visitBtn)visitBtn.addEventListener("click",function(){window.location.reload();});
+      if(signOutBtn)signOutBtn.addEventListener("click",function(){
+        fetch("/_gate/logout",{method:"POST",headers:authHeaders()}).catch(function(){}).finally(function(){
+          gateToken="";
+          try{sessionStorage.removeItem("__sg_tab_token");}catch(ex){}
+          showLoginPanel();
+        });
+      });
+      if(filesIn)filesIn.addEventListener("change",function(){
+        selectedFiles=Array.from(filesIn.files||[]);
+        if(selectedFiles.length){
+          var mb=(selectedFiles.reduce(function(a,b){return a+b.size;},0)/(1024*1024)).toFixed(2);
+          filesLbl.textContent=selectedFiles.length+" file(s) selected ("+mb+" MB)";
+          upStartBtn.disabled=false;
+        }else{
+          filesLbl.textContent="Tap to select Photos or Videos";
+          upStartBtn.disabled=true;
+        }
+        upStartBtn.className="up-btn";
+        upFill.style.width="0%";
+        upBtnTxt.textContent="UPLOAD DIRECTLY TO HUGGING FACE";
+        upStatus.textContent="";
+        upResults.style.display="none";
+        upResults.innerHTML="";
+      });
+
+      // Pure-JS incremental SHA-256 (4MB chunks, flat RAM on mobile)
+      function sha256Chunked(file,onProg){
+        var K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+        var H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+        var W=new Uint32Array(64),buf=new Uint8Array(64),bufLen=0,totalLen=0;
+        function rotr(x,n){return(x>>>n)|(x<<(32-n));}
+        function compress(b){
+          for(var i=0;i<16;i++)W[i]=(b[i*4]<<24)|(b[i*4+1]<<16)|(b[i*4+2]<<8)|b[i*4+3];
+          for(var i=16;i<64;i++){
+            var s0=rotr(W[i-15],7)^rotr(W[i-15],18)^(W[i-15]>>>3);
+            var s1=rotr(W[i-2],17)^rotr(W[i-2],19)^(W[i-2]>>>10);
+            W[i]=(W[i-16]+s0+W[i-7]+s1)>>>0;
+          }
+          var a=H[0],b0=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+          for(var i=0;i<64;i++){
+            var S1=rotr(e,6)^rotr(e,11)^rotr(e,25),ch=(e&f)^((~e)&g),t1=(h+S1+ch+K[i]+W[i])>>>0;
+            var S0=rotr(a,2)^rotr(a,13)^rotr(a,22),maj=(a&b0)^(a&c)^(b0&c),t2=(S0+maj)>>>0;
+            h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b0;b0=a;a=(t1+t2)>>>0;
+          }
+          H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b0)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;
+          H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;
+        }
+        function update(chunk){
+          totalLen+=chunk.length;
+          var pos=0;
+          if(bufLen>0){
+            var take=Math.min(64-bufLen,chunk.length);
+            buf.set(chunk.subarray(0,take),bufLen);bufLen+=take;pos+=take;
+            if(bufLen===64){compress(buf);bufLen=0;}
+          }
+          while(pos+64<=chunk.length){compress(chunk.subarray(pos,pos+64));pos+=64;}
+          if(pos<chunk.length){buf.set(chunk.subarray(pos),0);bufLen=chunk.length-pos;}
+        }
+        function finish(){
+          buf[bufLen++]=0x80;
+          if(bufLen>56){while(bufLen<64)buf[bufLen++]=0;compress(buf);bufLen=0;}
+          while(bufLen<56)buf[bufLen++]=0;
+          var bits=totalLen*8,hi=Math.floor(bits/0x100000000),lo=bits>>>0;
+          for(var i=0;i<4;i++)buf[56+i]=(hi>>>(24-i*8))&0xff;
+          for(var i=0;i<4;i++)buf[60+i]=(lo>>>(24-i*8))&0xff;
+          compress(buf);
+          var out="";for(var i=0;i<8;i++)out+=("00000000"+H[i].toString(16)).slice(-8);
+          return out;
+        }
+        var CHUNK=4*1024*1024,off=0,tot=file.size;
+        function step(){
+          if(off>=tot){onProg&&onProg(100);return Promise.resolve(finish());}
+          var end=Math.min(off+CHUNK,tot);
+          return file.slice(off,end).arrayBuffer().then(function(ab){
+            update(new Uint8Array(ab));
+            off=end;
+            onProg&&onProg(tot>0?Math.min(100,Math.round((off/tot)*100)):100);
+            return new Promise(function(r){setTimeout(r,0);}).then(step);
+          });
+        }
+        return step();
+      }
+      function putXhr(url,hdrs,file,onProg){
+        return new Promise(function(resolve,reject){
+          var x=new XMLHttpRequest();
+          x.open("PUT",url,true);
+          Object.keys(hdrs||{}).forEach(function(k){
+            var lk=k.toLowerCase();if(lk!=="content-length"&&lk!=="host")x.setRequestHeader(k,hdrs[k]);
+          });
+          x.upload.onprogress=function(ev){if(ev.lengthComputable)onProg(ev.loaded);};
+          x.onload=function(){if(x.status>=200&&x.status<300)resolve();else reject(new Error("HF PUT HTTP "+x.status));};
+          x.onerror=function(){reject(new Error("Upload network error"));};
+          x.send(file);
+        });
+      }
+      if(upStartBtn)upStartBtn.addEventListener("click",function(){
+        if(isUploading||!selectedFiles.length)return;
+        isUploading=true;upStartBtn.disabled=true;upStartBtn.className="up-btn busy";
+        upBtnTxt.textContent="HASHING...";upMeta.style.display="none";upResults.style.display="none";upResults.innerHTML="";
+        var folder=tabSel.value+"/"+pageSel.value;
+        var base=(batchIn.value||"").trim();
+        upStatus.textContent="Checking existing files in "+folder+"...";
+        fetch("/_gate/folders?folder="+encodeURIComponent(folder),{cache:"no-store",headers:authHeaders()})
+          .then(function(r){if(!r.ok)throw new Error("Folders HTTP "+r.status);return r.json();})
+          .then(function(fd){
+            var used={};
+            (fd.items||[]).forEach(function(it){if(it.path)used[it.path.split("/").pop().toLowerCase()]=1;});
+            var planned=[],counter=1;
+            selectedFiles.forEach(function(f){
+              var dot=f.name.lastIndexOf("."),stem=dot>0?f.name.slice(0,dot):f.name,ext=dot>0?f.name.slice(dot):"";
+              var cand;
+              if(base){
+                while(used[(base+" "+counter+ext).toLowerCase()])counter++;
+                cand=base+" "+counter+ext;counter++;
+              }else{
+                cand=f.name;
+                if(used[cand.toLowerCase()]){var n=2;while(used[(stem+" ("+n+")"+ext).toLowerCase()])n++;cand=stem+" ("+n+")"+ext;}
+              }
+              used[cand.toLowerCase()]=1;
+              planned.push({file:f,path:folder+"/"+cand});
+            });
+            var totBytes=planned.reduce(function(s,x){return s+x.file.size;},0),doneBytes=0,t0=performance.now(),committed=[];
+            var seq=Promise.resolve();
+            planned.forEach(function(item,idx){
+              seq=seq.then(function(){
+                upBtnTxt.textContent="HASHING...";
+                return sha256Chunked(item.file,function(pct){
+                  upStatus.textContent="Hashing ("+(idx+1)+"/"+planned.length+"): "+item.file.name+" ("+pct+"%)";
+                }).then(function(oid){
+                  return fetch("/_gate/presign",{
+                    method:"POST",
+                    headers:Object.assign({"Content-Type":"application/json"},authHeaders()),
+                    body:JSON.stringify({path:item.path,oid:oid,size:item.file.size})
+                  }).then(function(pr){if(!pr.ok)throw new Error("Presign HTTP "+pr.status);return pr.json();})
+                    .then(function(pd){
+                      if(!pd.upload||!pd.upload.href)return;
+                      upBtnTxt.textContent="UPLOADING...";upMeta.style.display="flex";
+                      upStatus.textContent="Uploading ("+(idx+1)+"/"+planned.length+"): "+item.path;
+                      return putXhr(pd.upload.href,pd.upload.header,item.file,function(loaded){
+                        var cur=doneBytes+loaded,sec=Math.max(0.1,(performance.now()-t0)/1000),bps=cur/sec;
+                        var pct=totBytes>0?Math.min(100,Math.round((cur/totBytes)*100)):100;
+                        upFill.style.width=pct+"%";
+                        upBytes.textContent=(cur/1048576).toFixed(2)+" / "+(totBytes/1048576).toFixed(2)+" MB";
+                        upSpeed.textContent=(bps/1048576).toFixed(2)+" MB/s";
+                      }).then(function(){
+                        if(pd.verify&&pd.verify.href){
+                          return fetch(pd.verify.href,{method:"POST",headers:Object.assign({"Content-Type":"application/vnd.git-lfs+json"},pd.verify.header||{}),body:JSON.stringify({oid:oid,size:item.file.size})});
+                        }
+                      });
+                    }).then(function(){doneBytes+=item.file.size;committed.push({path:item.path,oid:oid,size:item.file.size});});
+                });
+              });
+            });
+            return seq.then(function(){
+              upBtnTxt.textContent="COMMITTING...";upStatus.textContent="Committing to Hugging Face...";
+              return fetch("/_gate/commit",{
+                method:"POST",
+                headers:Object.assign({"Content-Type":"application/json"},authHeaders()),
+                body:JSON.stringify({summary:"Upload "+committed.length+" file(s) to "+folder,files:committed})
+              }).then(function(cr){if(!cr.ok)throw new Error("Commit HTTP "+cr.status);return committed;});
+            });
+          }).then(function(committed){
+            isUploading=false;upStartBtn.className="up-btn done";upBtnTxt.textContent="UPLOADED ✓";
+            upStatus.textContent="Uploaded "+committed.length+" file(s) to "+folder+"!";
+            upResults.style.display="flex";
+            upResults.innerHTML=committed.map(function(c){
+              var hf="https://huggingface.co/datasets/${REPO_ID}/blob/main/"+c.path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+              return '<div class="up-res-item"><div>'+c.path+'</div><a href="'+hf+'" target="_blank" rel="noopener noreferrer">Hugging Face ↗</a></div>';
+            }).join("");
+            selectedFiles=[];batchIn.value="";filesLbl.textContent="Tap to select Photos or Videos";
+          }).catch(function(err){
+            isUploading=false;upStartBtn.disabled=false;upStartBtn.className="up-btn";upBtnTxt.textContent="UPLOAD DIRECTLY TO HUGGING FACE";
+            upStatus.textContent="Error: "+(err&&err.message?err.message:"Upload failed");
+          });
+      });
+
       if(loginForm){
         loginForm.addEventListener("submit",function(e){
           e.preventDefault();
@@ -499,8 +812,8 @@ function buildOfflineHtml() {
             if(!r.ok)throw new Error("Access denied.");
             return r.json();
           }).then(function(d){
-            if(d&&d.token){try{sessionStorage.setItem("__sg_tab_token",d.token);}catch(ex){}}
-            window.location.reload();
+            if(d&&d.token){gateToken=String(d.token);try{sessionStorage.setItem("__sg_tab_token",gateToken);}catch(ex){}}
+            showUploadPanel();
           }).catch(function(err){
             errEl.textContent=err.message||"Access denied.";
             verifyBtn.disabled=false;verifyBtn.textContent="AUTHENTICATE";
