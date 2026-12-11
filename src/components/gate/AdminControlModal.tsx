@@ -444,23 +444,29 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
       {loadingStatus ? (
         <div className="py-6 text-center text-xs font-mono text-neutral-400">Checking session...</div>
       ) : !authenticated ? (
-        <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3">
+        <form onSubmit={handleAuthSubmit} autoComplete="on" className="flex flex-col gap-3">
           {logoutNotice && (
             <div className="px-3 py-2 bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono text-xs">
               {logoutNotice}
             </div>
           )}
           <input
-            type="password"
+            type="text"
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             value={gateKey}
             onChange={(e) => setGateKey(e.target.value)}
-            placeholder="Key"
+            placeholder="Username"
             autoFocus
             required
             className="w-full px-3 py-2.5 bg-black/50 border border-white/15 text-white font-mono text-sm outline-none focus:border-[#38bdf8]"
           />
           <input
             type="password"
+            name="password"
+            autoComplete="current-password"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             placeholder="PIN"
