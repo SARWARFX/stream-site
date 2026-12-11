@@ -246,18 +246,21 @@ function buildOfflineHtml() {
     .theater,.wall-left,.wall-right,.p-strip{display:none!important}
     .marquee{display:flex;opacity:0.38;z-index:1}
     .portrait-bg{
-      display:block;position:fixed;inset:20px 16px;z-index:2;width:auto;height:auto;
+      display:flex;align-items:center;justify-content:center;
+      position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
+      width:fit-content;height:fit-content;max-width:calc(100vw - 36px);max-height:68dvh;
       border-radius:18px;overflow:hidden;background:#030407;pointer-events:none;
       border:1px solid rgba(255,255,255,0.18);
       box-shadow:0 24px 60px rgba(0,0,0,0.72);
     }
     .portrait-bg img{
-      display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
+      display:block;width:auto;height:auto;max-width:calc(100vw - 36px);max-height:68dvh;
+      pointer-events:none;
       will-change:transform;animation:portraitKenBurns 18s ease-in-out infinite alternate;
     }
     @keyframes portraitKenBurns{
-      0%{transform:scale(1.12) translate3d(-2.5%,-1%,0)}
-      100%{transform:scale(1.18) translate3d(2.5%,1.5%,0)}
+      0%{transform:scale(1.02) translate3d(-1.5%,-0.8%,0)}
+      100%{transform:scale(1.07) translate3d(1.5%,0.8%,0)}
     }
   }
   .login-overlay{
