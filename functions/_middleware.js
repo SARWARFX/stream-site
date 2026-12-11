@@ -243,10 +243,13 @@ function buildOfflineHtml() {
   .p-strip{display:none}
   .portrait-bg{display:none}
   @media (orientation:portrait),(max-width:768px){
-    .marquee,.theater,.wall-left,.wall-right,.p-strip{display:none!important}
+    .theater,.wall-left,.wall-right,.p-strip{display:none!important}
+    .marquee{display:flex;opacity:0.38;z-index:1}
     .portrait-bg{
-      display:block;position:fixed;inset:0;z-index:1;width:100%;height:100dvh;
-      overflow:hidden;background:#030407;pointer-events:none;
+      display:block;position:fixed;inset:20px 16px;z-index:2;width:auto;height:auto;
+      border-radius:18px;overflow:hidden;background:#030407;pointer-events:none;
+      border:1px solid rgba(255,255,255,0.18);
+      box-shadow:0 24px 60px rgba(0,0,0,0.72);
     }
     .portrait-bg img{
       display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
@@ -256,8 +259,6 @@ function buildOfflineHtml() {
       0%{transform:scale(1.12) translate3d(-2.5%,-1%,0)}
       100%{transform:scale(1.18) translate3d(2.5%,1.5%,0)}
     }
-    .h-item{height:100%;aspect-ratio:16 / 9;overflow:hidden;background:#000;flex-shrink:0}
-    .h-item video{width:100%;height:100%;object-fit:cover;transform:scale(1.25);display:block;pointer-events:none}
   }
   .login-overlay{
     position:fixed;inset:0;z-index:60;padding:16px;
