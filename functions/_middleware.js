@@ -242,7 +242,7 @@ function buildOfflineHtml() {
       display:flex;align-items:center;justify-content:center;
       position:fixed;left:50%;top:50%;transform:translate3d(-50%,-50%,0);z-index:2;
       width:fit-content;height:fit-content;max-width:calc(100vw - 48px);max-height:68dvh;
-      border-radius:18px;overflow:hidden;background:transparent;pointer-events:none;
+      border-radius:18px;overflow:hidden;background:transparent;pointer-events:auto;cursor:pointer;
       opacity:0.75;
       border:1px solid rgba(255,255,255,0.18);
       box-shadow:0 24px 60px rgba(0,0,0,0.72);
@@ -340,12 +340,12 @@ function buildOfflineHtml() {
   @keyframes introFade{0%{opacity:0}100%{opacity:1}}
 </style>
 </head>
-<body class="login-open">
+<body>
   <div id="intro" aria-hidden="true"><div class="w">SARWARFX</div></div>
   <div class="marquee" aria-hidden="true">
     <div class="track">${slidesHtml}</div>
   </div>
-  <div class="portrait-bg" aria-hidden="true"><img id="portrait-bg-img" alt="" decoding="async" draggable="false"></div>
+  <div class="portrait-bg" id="portrait-card" aria-hidden="true"><img id="portrait-bg-img" alt="" decoding="async" draggable="false"></div>
   <main class="theater">
     <section class="wall-left">
       <div class="wall-left-frame">
@@ -356,7 +356,7 @@ function buildOfflineHtml() {
       <div class="reel-track" id="reel-track"></div>
     </section>
   </main>
-  <div class="login-overlay" id="vault-overlay" aria-hidden="false">
+  <div class="login-overlay" id="vault-overlay" aria-hidden="true">
     <div class="gate-box" id="gate-box">
       <div class="notif-head">
         <div class="tag"><span class="ping-sq"></span><span>// RESTRICTED ARCHIVE</span></div>
@@ -459,11 +459,28 @@ function buildOfflineHtml() {
         document.body.classList.remove("login-open");
         if(overlay)overlay.setAttribute("aria-hidden","true");
       }
-      document.addEventListener("click",function(e){
+      var portraitCard=document.getElementById("portrait-card");
+      if(portraitCard){
+        portraitCard.addEventListener("click",function(e){
+          if(!isPortrait)return;
+          if(intro&&intro.parentNode&&!intro.classList.contains("done"))return;
+          if(document.body.classList.contains("login-open"))return;
+          e.stopPropagation();
+          openLogin();
+        });
+      }
+      document.addEventListener("keydown",function(e){
         if(intro&&intro.parentNode&&!intro.classList.contains("done"))return;
-        if(document.body.classList.contains("login-open"))return;
-        if(gateBox&&gateBox.contains(e.target))return;
-        openLogin();
+        if(e.key==="Escape"&&document.body.classList.contains("login-open")){
+          closeLogin();
+          return;
+        }
+        if(!isPortrait&&e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+          var t=e.target;
+          if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
+          e.preventDefault();
+          openLogin();
+        }
       });
       if(closeBtn)closeBtn.addEventListener("click",function(e){e.stopPropagation();closeLogin();});
       if(overlay)overlay.addEventListener("click",function(e){if(e.target===overlay){e.stopPropagation();closeLogin();}});
