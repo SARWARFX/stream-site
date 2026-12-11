@@ -616,7 +616,7 @@ function buildOfflineHtml() {
       }
       function showLoginPanel(){
         if(uploadPanel)uploadPanel.style.display="none";
-        if(loginForm)loginForm.style.display="flex";
+        if(loginForm)loginForm.style.display="block";
         if(gateBox)gateBox.classList.remove("wide");
         if(verifyBtn){verifyBtn.disabled=false;verifyBtn.textContent="AUTHENTICATE";}
         if(pinIn)pinIn.value="";
