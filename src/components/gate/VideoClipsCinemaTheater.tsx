@@ -53,7 +53,6 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
   registerVideoRef,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [progress, setProgress] = useState<number>(0);
   const [hasError, setHasError] = useState<boolean>(false);
 
   const isVideoScreen = enableVideo;
@@ -167,12 +166,6 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
       if (v.currentTime >= end || v.currentTime < start) {
         v.currentTime = start;
       }
-
-      const sliceLength = end - start;
-      if (sliceLength > 0) {
-        const pct = Math.min(100, Math.max(0, ((v.currentTime - start) / sliceLength) * 100));
-        setProgress(pct);
-      }
     },
     [isCenter]
   );
@@ -221,7 +214,7 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
             onReady(slotIdx);
           }}
           className="w-full h-full object-cover block"
-          style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+          style={{ borderRadius: 0, outline: 'none', border: 'none', transform: 'scale(1.12)' }}
         />
       ) : (
         <img
@@ -230,23 +223,8 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
           onLoad={() => onReady(slotIdx)}
           onError={() => onReady(slotIdx)}
           className="w-full h-full object-cover block pointer-events-none"
-          style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+          style={{ borderRadius: 0, outline: 'none', border: 'none', transform: 'scale(1.12)' }}
         />
-      )}
-
-      {/* Tactical Thin Micro Progress Track on Active Video Screens */}
-      {isVideoScreen && isPlaybackReady && (
-        <div
-          className="absolute bottom-0 inset-x-0 h-[2px] bg-white/15 z-20 pointer-events-none overflow-hidden"
-          style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-        >
-          <div
-            className={`h-full ${
-              isCenter ? 'bg-[#38bdf8] shadow-[0_0_8px_#38bdf8]' : 'bg-[#38bdf8]/80'
-            } transition-all duration-75 ease-linear`}
-            style={{ width: `${progress}%`, borderRadius: 0 }}
-          />
-        </div>
       )}
     </div>
   );
@@ -374,11 +352,10 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     return pool;
   }, [clips, randomSeed]);
 
-  // Center index in clipPool + hover pause state for auto Right -> Left stepping
+  // Center index in clipPool
   const [centerIndex, setCenterIndex] = useState<number>(() => {
     return clipPool.length > 2 ? 2 : 0;
   });
-  const [isHoveringStage, setIsHoveringStage] = useState<boolean>(false);
 
   // Buffering states for active video screens
   const [readySlots, setReadySlots] = useState<Set<number>>(new Set());
@@ -608,14 +585,14 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     return () => clearTimeout(timer);
   }, [readySlots, isPlaybackReady, targetThreshold]);
 
-  // Auto-step card-by-card Right -> Left (pauses on hover/touch)
+  // Auto-step card-by-card Right -> Left (runs freely regardless of cursor movement)
   useEffect(() => {
-    if (!isPlaybackReady || isHoveringStage || clipPool.length <= 1) return;
+    if (!isPlaybackReady || clipPool.length <= 1) return;
     const stepTimer = setInterval(() => {
       setCenterIndex((prev) => (prev + 1) % clipPool.length);
     }, 3600);
     return () => clearInterval(stepTimer);
-  }, [isPlaybackReady, isHoveringStage, clipPool.length]);
+  }, [isPlaybackReady, clipPool.length]);
 
   const handleCardClick = (clickedItemIdx: number) => {
     if (clickedItemIdx === centerIndex) {
@@ -636,8 +613,6 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
   return (
     <div
       ref={containerRef}
-      onMouseEnter={() => setIsHoveringStage(true)}
-      onMouseLeave={() => setIsHoveringStage(false)}
       className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden select-none min-h-[360px] sm:min-h-[460px] md:min-h-[540px]"
       style={{ borderRadius: 0, outline: 'none', border: 'none' }}
     >
