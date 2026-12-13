@@ -1052,9 +1052,11 @@ function buildOfflineHtml() {
                       return putXhr(pd.upload.href,pd.upload.header,item.file,function(loaded){
                         var cur=doneBytes+loaded,sec=Math.max(0.1,(performance.now()-t0)/1000),bps=cur/sec;
                         var pct=totBytes>0?Math.min(100,Math.round((cur/totBytes)*100)):100;
+                        var rem=Math.max(0,totBytes-cur);
+                        var etaTxt=pct>=100?"0s":(bps>0?((function(s){if(!isFinite(s)||s<=0)return"0s";var rs=Math.ceil(s);if(rs<60)return rs+"s";var m=Math.floor(rs/60),sec2=rs%60;return m<60?(m+"m "+sec2+"s"):(Math.floor(m/60)+"h "+(m%60)+"m");})(rem/bps)):"--");
                         upFill.style.width=pct+"%";
                         upBytes.textContent=(cur/1048576).toFixed(2)+" / "+(totBytes/1048576).toFixed(2)+" MB";
-                        upSpeed.textContent=(bps/1048576).toFixed(2)+" MB/s";
+                        upSpeed.textContent=(bps/1048576).toFixed(2)+" MB/s • ETA "+etaTxt;
                       }).then(function(){
                         if(pd.verify&&pd.verify.href){
                           return fetch(pd.verify.href,{method:"POST",headers:Object.assign({"Content-Type":"application/vnd.git-lfs+json"},pd.verify.header||{}),body:JSON.stringify({oid:oid,size:item.file.size})});
