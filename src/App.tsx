@@ -3,7 +3,6 @@ import { useBackButton } from './utils/backButtonManager';
 import { useMediaData } from './useMediaData';
 import { organizeVaultFeed } from './utils/vaultFeedOrganizer';
 const CyberVideoPlayer = lazy(() => import('./components/CyberVideoPlayer'));
-const ShortsFeedModal = lazy(() => import('./components/ShortsFeedModal'));
 const MediaModal = lazy(() => import('./components/MediaModal'));
 const FullAlbumViewModal = lazy(() => import('./components/FullAlbumViewModal'));
 const DeepSpaceTreeExplorer = lazy(() => import('./components/DeepSpaceTreeExplorer').then(m => ({ default: m.DeepSpaceTreeExplorer })));
@@ -861,11 +860,13 @@ function App() {
               isOpen={theaterState.isOpen}
               onClose={() => handleCloseModal('theater')}
               item={theaterState.item}
+              mediaType="clips"
               playlist={theaterState.playlist}
               allFolders={rawFeed.videoVaultFolders}
               photoPool={rawFeed.allMediaPool.filter(
                 (i) => i.type === 'image' || isPhotoExtension(i.path || i.url || i.name || '')
               )}
+              shortsPool={rawFeed.shorts}
               onSelectItem={(item) => {
                 setTheaterState((prev) => ({ ...prev, item }));
                 addRecentMediaItem(item);
@@ -882,23 +883,39 @@ function App() {
         </PlayerErrorBoundary>
       )}
 
-      {/* 4. Single Global Shorts Feed Player (Reels) - Completely unmounted when closed */}
-      {shortsState.isOpen && (
+      {/* 4. Shorts routed through the single unified CyberVideoPlayer */}
+      {shortsState.isOpen && shortsState.shorts[shortsState.initialIndex] && (
         <PlayerErrorBoundary onClose={() => handleCloseModal('shorts')} fallbackTitle="Shorts Player Error">
           <Suspense fallback={null}>
-            <ShortsFeedModal
+            <CyberVideoPlayer
               isOpen={shortsState.isOpen}
               onClose={() => handleCloseModal('shorts')}
-              shorts={shortsState.shorts}
-              initialIndex={shortsState.initialIndex}
-              onIndexChange={(idx) => {
-                setShortsState((prev) => ({
-                  ...prev,
-                  initialIndex: idx,
-                }));
-                if (shortsState.shorts[idx]) {
-                  addRecentMediaItem(shortsState.shorts[idx]);
-                  addCachedMediaItem(shortsState.shorts[idx]);
+              item={shortsState.shorts[shortsState.initialIndex]}
+              mediaType="shorts"
+              playlist={shortsState.shorts}
+              allFolders={rawFeed.videoVaultFolders}
+              photoPool={rawFeed.allMediaPool.filter(
+                (i) => i.type === 'image' || isPhotoExtension(i.path || i.url || i.name || '')
+              )}
+              shortsPool={rawFeed.shorts}
+              onSelectItem={(selected) => {
+                const idx = shortsState.shorts.findIndex((s) => s.id === selected.id || s.url === selected.url);
+                if (idx >= 0) {
+                  setShortsState((prev) => ({ ...prev, initialIndex: idx }));
+                } else {
+                  setShortsState((prev) => ({
+                    ...prev,
+                    shorts: [selected, ...prev.shorts],
+                    initialIndex: 0,
+                  }));
+                }
+                addRecentMediaItem(selected);
+                addCachedMediaItem(selected);
+              }}
+              onSelectFolder={(folder) => {
+                if (folder.items.length > 0) {
+                  const firstItem = folder.items[0];
+                  openMediaItem(firstItem, folder.items, folder.name, true);
                 }
               }}
             />

@@ -13,6 +13,7 @@ import {
 import type { StageMediaItem, MediaFolderEntry } from '../types';
 import { downloadBrandedVideo } from '../utils/downloadMedia';
 import { getMediaUrl, getDirectHfVideoUrl } from '../utils/imageUrlResolver';
+import { getThumbnailUrl } from '../utils/thumbnailResolver';
 import { addCachedMediaItem, getCachedAssetBlobUrl } from '../utils/cachedMediaManager';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { CyberMediaSidebar } from './CyberMediaSidebar';
@@ -36,6 +37,8 @@ import {
   LaserPauseIcon,
   LaserVolumeIcon,
   LaserFullscreenIcon,
+  LaserPrevIcon,
+  LaserNextIcon,
 } from './brand/LaserIcons';
 
 export type VideoRepeatMode = 'off' | 'all' | 'one';
@@ -44,9 +47,11 @@ export interface CyberVideoPlayerProps {
   isOpen: boolean;
   onClose: () => void;
   item: StageMediaItem | null;
+  mediaType?: 'clips' | 'shorts';
   playlist?: StageMediaItem[];
   allFolders?: MediaFolderEntry[];
   photoPool?: StageMediaItem[];
+  shortsPool?: StageMediaItem[];
   onSelectItem?: (item: StageMediaItem) => void;
   onSelectFolder?: (folder: MediaFolderEntry) => void;
 }
@@ -72,9 +77,11 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   isOpen,
   onClose,
   item,
+  mediaType = 'clips',
   playlist = [],
   allFolders = [],
   photoPool = [],
+  shortsPool = [],
   onSelectItem,
   onSelectFolder,
 }) => {
@@ -158,19 +165,51 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const [isPortrait, setIsPortrait] = useState(() => typeof window !== 'undefined' && window.innerHeight > window.innerWidth);
   const [isFullscreen, setIsFullscreen] = useState(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement));
 
-  // Shuffle photo pool: pick 20 random images from directory for background slideshow
-  const shuffledBackgroundPhotos = useMemo(() => {
-    const _videoKey = `${item?.id || ''}_${item?.url || ''}_${isOpen}`;
-    if (!photoPool || photoPool.length === 0 || !_videoKey) return [];
-    const pool = [...photoPool];
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+  // Seamless clickable background stream of latest uploaded shorts (falls back to photoPool if none)
+  const backgroundShortsStream = useMemo(() => {
+    const source = shortsPool && shortsPool.length > 0 ? shortsPool : photoPool;
+    if (!source || source.length === 0) return [];
+    let list = [...source];
+    while (list.length < 24) {
+      list = [...list, ...source];
     }
-    const selected20 = pool.slice(0, 20);
-    // Duplicate once so continuous CSS animation loop (0% to -50%) remains perfectly seamless
-    return [...selected20, ...selected20];
-  }, [photoPool, item?.id, item?.url, isOpen]);
+    return [...list, ...list];
+  }, [shortsPool, photoPool]);
+
+  const currentPlaylistIndex = useMemo(() => {
+    if (!item || playlist.length === 0) return -1;
+    return playlist.findIndex((v) => v.id === item.id || v.url === item.url);
+  }, [item, playlist]);
+
+  const goToNextItem = useCallback(() => {
+    if (playlist.length === 0 || !onSelectItem) return;
+    if (currentPlaylistIndex >= 0 && currentPlaylistIndex < playlist.length - 1) {
+      hapticLight();
+      onSelectItem(playlist[currentPlaylistIndex + 1]);
+    }
+  }, [playlist, currentPlaylistIndex, onSelectItem]);
+
+  const goToPrevItem = useCallback(() => {
+    if (playlist.length === 0 || !onSelectItem) return;
+    if (currentPlaylistIndex > 0) {
+      hapticLight();
+      onSelectItem(playlist[currentPlaylistIndex - 1]);
+    }
+  }, [playlist, currentPlaylistIndex, onSelectItem]);
+
+  const isVerticalVideo = useMemo(() => {
+    if (videoResolution && videoResolution.width > 0 && videoResolution.height > 0) {
+      return videoResolution.height > videoResolution.width * 1.05;
+    }
+    return mediaType === 'shorts';
+  }, [videoResolution, mediaType]);
+
+  const videoAspectRatio = useMemo(() => {
+    if (videoResolution && videoResolution.width > 0 && videoResolution.height > 0) {
+      return videoResolution.width / videoResolution.height;
+    }
+    return mediaType === 'shorts' ? 9 / 16 : 16 / 9;
+  }, [videoResolution, mediaType]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -189,11 +228,11 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     };
   }, []);
 
-  // Synchronize browser URL to active video
+  // Synchronize browser URL to active video or short
   useEffect(() => {
     if (!isOpen || !item) return;
-    updateBrowserUrl(getMediaPageUrl(item, 'clips'), true);
-  }, [isOpen, item]);
+    updateBrowserUrl(getMediaPageUrl(item, mediaType), true);
+  }, [isOpen, item, mediaType]);
 
   // Picture-in-Picture State
   const [isPiPSupported] = useState(() => typeof document !== 'undefined' && Boolean((document as any).pictureInPictureEnabled));
@@ -636,6 +675,13 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           } catch (_) {}
         }
       }, 400);
+    } else if (drag.isLockedVertical) {
+      const dy = e.clientY - drag.startY;
+      if (dy < -50) {
+        goToNextItem();
+      } else if (dy > 50) {
+        goToPrevItem();
+      }
     } else if (!drag.hasMovedPastThreshold && !drag.isLockedVertical) {
       if (singleClickTimerRef.current !== null) {
         window.clearTimeout(singleClickTimerRef.current);
@@ -717,6 +763,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     if (!drag.isLockedHorizontal && !drag.isLockedVertical) {
       if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
         drag.isLockedVertical = true;
+        (drag as any).lastY = t.clientY;
         return;
       }
       if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
@@ -728,7 +775,11 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       }
     }
 
-    if (drag.isLockedVertical || !drag.isLockedHorizontal) return;
+    if (drag.isLockedVertical) {
+      (drag as any).lastY = t.clientY;
+      return;
+    }
+    if (!drag.isLockedHorizontal) return;
 
     const vidDuration = videoRef.current?.duration || duration || 60;
     const secPerPx = Math.max(0.1, Math.min(0.5, vidDuration / 500));
@@ -796,17 +847,17 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           } catch (_) {}
         }
       }, 400);
+    } else if (drag.isLockedVertical) {
+      const dy = (drag as any).lastY !== undefined ? (drag as any).lastY - drag.startY : 0;
+      if (dy < -50) {
+        goToNextItem();
+      } else if (dy > 50) {
+        goToPrevItem();
+      }
     }
 
     gestureDragRef.current = null;
   };
-
-  // Relative Seek
-  const seekBy = useCallback((delta: number) => {
-    if (!videoRef.current) return;
-    videoRef.current.currentTime = Math.max(0, Math.min(videoRef.current.duration || 0, videoRef.current.currentTime + delta));
-    resetHudTimer();
-  }, [resetHudTimer]);
 
   // Toggle Fullscreen with Landscape Auto-Rotate via Web Screen Orientation API
   const handleFullscreenToggle = useCallback(async () => {
@@ -1010,10 +1061,12 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       } else if (e.key === ' ') {
         if (e.cancelable) e.preventDefault();
         togglePlay();
-      } else if (e.key === 'ArrowRight') {
-        seekBy(10);
-      } else if (e.key === 'ArrowLeft') {
-        seekBy(-10);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+        if (e.cancelable) e.preventDefault();
+        goToNextItem();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+        if (e.cancelable) e.preventDefault();
+        goToPrevItem();
       } else if (e.key === 'f' || e.key === 'F') {
         handleFullscreenToggle();
       } else if (e.key === 'm' || e.key === 'M') {
@@ -1025,7 +1078,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, togglePlay, seekBy, handleFullscreenToggle, handleToggleMute, handleClose]);
+  }, [isOpen, togglePlay, goToNextItem, goToPrevItem, handleFullscreenToggle, handleToggleMute, handleClose]);
 
   // Handle Download
   const handleDownload = async () => {
@@ -1278,26 +1331,37 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {/* 1. Ambient CSS Glow (Zero extra video decoders) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.06)_0%,_transparent_70%)]" />
 
-      {/* Photographic Background Tapestry on Desktop & Portrait Screens (Hidden when in Fullscreen) */}
-      {!isFullscreen && shuffledBackgroundPhotos.length > 0 && (
+      {/* Clickable Latest Uploaded Shorts Background Stream (Hidden when in Fullscreen) */}
+      {!isFullscreen && backgroundShortsStream.length > 0 && (
         <div
-          className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none opacity-30"
-          aria-hidden="true"
+          className="fixed inset-0 z-10 overflow-hidden select-none opacity-45 pointer-events-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleClose();
+          }}
         >
           <div className="shorts-stream-track">
-            {shuffledBackgroundPhotos.map((photo, pIdx) => (
-              <div
-                key={`bg-photo-${photo.id || photo.url}-${pIdx}`}
-                className="shorts-stream-card aspect-[3/4] h-full overflow-hidden flex-shrink-0"
-              >
-                <img
-                  src={photo.thumbnail || getMediaUrl(photo.url)}
-                  alt=""
-                  loading="lazy"
-                  className="w-full h-full object-cover filter brightness-75 contrast-110"
-                />
-              </div>
-            ))}
+            {backgroundShortsStream.map((bgItem, bgIdx) => {
+              const thumbUrl = getThumbnailUrl(bgItem) || bgItem.thumbnail || getMediaUrl(bgItem.url);
+              return (
+                <div
+                  key={`bg-short-${bgItem.id || bgItem.url}-${bgIdx}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    hapticLight();
+                    onSelectItem?.(bgItem);
+                  }}
+                  title={bgItem.title || 'Play Short'}
+                  className="shorts-stream-card aspect-[3/4] h-full overflow-hidden flex-shrink-0 cursor-pointer hover:brightness-110 transition-all"
+                >
+                  <img
+                    src={thumbUrl}
+                    alt={bgItem.title || ''}
+                    loading="lazy"
+                    className="w-full h-full object-cover filter brightness-75 contrast-110 pointer-events-none select-none"
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1431,48 +1495,64 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       <div
         className={
           isDesktop
-            ? "fixed inset-0 z-20 flex items-center justify-center p-6 sm:p-10 pb-24 pointer-events-auto select-none cursor-pointer"
+            ? "fixed inset-0 z-20 flex items-center justify-center p-6 sm:p-10 pb-24 pointer-events-none select-none"
             : isPortrait && !isFullscreen
-            ? "fixed inset-0 z-20 flex flex-col items-center justify-between pointer-events-auto select-none cursor-pointer"
-            : "absolute inset-0 w-full h-full flex items-center justify-center touch-none cursor-pointer overflow-hidden z-10"
+            ? "fixed inset-0 z-20 flex flex-col items-center justify-between pointer-events-none select-none"
+            : "absolute inset-0 w-full h-full flex items-center justify-center touch-none overflow-hidden z-20 pointer-events-none"
         }
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            handleClose();
-          }
-        }}
       >
         {/* Upper Empty Space on Portrait Screens: Tap to Close */}
         {isPortrait && !isFullscreen && (
           <div
-            className="w-full flex-1 cursor-pointer min-h-[40px] z-10"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleClose();
-            }}
-            title="Tap empty space to close"
+            className="w-full flex-1 min-h-[40px] z-10 pointer-events-none"
           />
         )}
 
         <div
           className={
             isDesktop
-              ? "pointer-events-auto relative w-full max-w-[min(84vw,calc(72vh*(16/9)))] flex flex-col items-center justify-center cursor-default select-none shrink-0 z-20"
+              ? isVerticalVideo
+                ? "pointer-events-auto relative flex flex-col items-center justify-center cursor-default select-none shrink-0 z-20"
+                : "pointer-events-auto relative w-full max-w-[min(84vw,calc(72vh*(16/9)))] flex flex-col items-center justify-center cursor-default select-none shrink-0 z-20"
               : isPortrait && !isFullscreen
-              ? "pointer-events-auto relative w-full flex flex-col items-center justify-center cursor-default select-none shrink-0 z-20"
-              : "relative w-full h-full flex items-center justify-center overflow-hidden"
+              ? "pointer-events-auto relative flex flex-col items-center justify-center cursor-default select-none shrink-0 z-20"
+              : "pointer-events-auto relative w-full h-full flex items-center justify-center overflow-hidden"
           }
           onClick={(e) => {
             e.stopPropagation();
           }}
         >
-          {/* Video Player Box with overflow-hidden */}
+          {/* Video Player Box — adapts smoothly to vertical Shorts vs landscape Clips */}
           <div
+            style={
+              !isFullscreen
+                ? isDesktop
+                  ? isVerticalVideo
+                    ? {
+                        height: '82vh',
+                        maxHeight: '82vh',
+                        width: `calc(82vh * ${videoAspectRatio})`,
+                        maxWidth: '84vw',
+                        aspectRatio: `${videoAspectRatio}`,
+                      }
+                    : undefined
+                  : isPortrait
+                  ? {
+                      width: `min(calc(100vw - 48px), calc(68dvh * ${videoAspectRatio}))`,
+                      maxWidth: 'calc(100vw - 48px)',
+                      maxHeight: '68dvh',
+                      aspectRatio: `${videoAspectRatio}`,
+                    }
+                  : undefined
+                : undefined
+            }
             className={
               isDesktop
-                ? "relative w-full max-h-[72vh] aspect-[16/9] rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-black overflow-hidden flex items-center justify-center"
+                ? isVerticalVideo
+                  ? "relative rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-black overflow-hidden flex items-center justify-center"
+                  : "relative w-full max-h-[72vh] aspect-[16/9] rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-black overflow-hidden flex items-center justify-center"
                 : isPortrait && !isFullscreen
-                ? "relative w-full aspect-[16/9] max-h-[75vh] rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-black overflow-hidden flex items-center justify-center"
+                ? "relative rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-black overflow-hidden flex items-center justify-center"
                 : "relative w-full h-full flex items-center justify-center overflow-hidden"
             }
             onPointerDown={handleStagePointerDown}
@@ -1877,6 +1957,46 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             >
               {formatTime(currentTime)} <span className="text-white/40">/</span> {formatTime(duration)}
             </span>
+          )}
+
+          {/* Prev / Next Buttons & Index Counter (Desktop & Tablet ONLY — hidden on phones to save space) */}
+          {(isDesktop || isTablet) && playlist.length > 0 && currentPlaylistIndex >= 0 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goToPrevItem();
+                  resetHudTimer();
+                }}
+                disabled={currentPlaylistIndex <= 0}
+                className="reticle-btn w-9 h-9 flex items-center justify-center shrink-0 cursor-pointer border-0 disabled:opacity-25 disabled:pointer-events-none"
+                title="Previous (← / ↓)"
+                aria-label="Previous"
+              >
+                <LaserPrevIcon size={20} />
+              </button>
+              <span
+                className="px-1.5 text-xs font-mono font-medium text-white/90 tracking-wider whitespace-nowrap shrink-0 select-none"
+                style={{ textShadow: '0 1px 4px #000, 0 0 8px #000' }}
+              >
+                {currentPlaylistIndex + 1} <span className="text-white/40">/</span> {playlist.length}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goToNextItem();
+                  resetHudTimer();
+                }}
+                disabled={currentPlaylistIndex >= playlist.length - 1}
+                className="reticle-btn w-9 h-9 flex items-center justify-center shrink-0 cursor-pointer border-0 disabled:opacity-25 disabled:pointer-events-none"
+                title="Next (↑ / →)"
+                aria-label="Next"
+              >
+                <LaserNextIcon size={20} />
+              </button>
+            </>
           )}
 
           {/* Repeat Mode (Loop) */}
