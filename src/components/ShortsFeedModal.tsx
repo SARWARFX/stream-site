@@ -1340,8 +1340,8 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
               {duration > 0 && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className={`absolute left-[calc(100%+14px)] sm:left-[calc(100%+20px)] top-1/2 -translate-y-1/2 h-[68vh] max-h-[640px] z-30 flex items-center select-none transition-all duration-300 ${
-                    isTrayVisible ? 'opacity-100 translate-x-0 pointer-events-auto' : 'opacity-0 translate-x-3 pointer-events-none'
+                  className={`absolute left-[calc(100%+14px)] sm:left-[calc(100%+20px)] top-1/2 -translate-y-1/2 h-[68vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+                    isTrayVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
                   }`}
                 >
                   {renderVerticalScrubberBar(activeIndex)}
@@ -1415,7 +1415,20 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                 }}
                 className="w-full h-screen shrink-0 snap-start snap-always relative flex items-center justify-center p-0 md:p-4 bg-transparent pointer-events-none"
               >
-                {renderVideoCard(item, idx, idx === activeIndex)}
+                <div className="relative flex items-center justify-center pointer-events-none">
+                  {renderVideoCard(item, idx, idx === activeIndex)}
+                  {/* Tablet / Landscape Phone Outside Vertical Time Slider (matches Desktop right-edge positioning) */}
+                  {!isPhonePortrait && !landscapeMap[idx] && idx === activeIndex && duration > 0 && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className={`absolute left-[calc(100%+14px)] sm:left-[calc(100%+20px)] top-1/2 -translate-y-1/2 h-[68vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+                        isTrayVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
+                      }`}
+                    >
+                      {renderVerticalScrubberBar(idx)}
+                    </div>
+                  )}
+                </div>
               </div>
             );
           })}
