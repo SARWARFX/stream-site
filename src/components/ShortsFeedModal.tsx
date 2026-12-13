@@ -59,6 +59,21 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
   const [aspectRatioMap, setAspectRatioMap] = useState<Record<number, number>>({});
 
   const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | 'up' | 'down' | null>(null);
+  const [isWindowFullscreen, setIsWindowFullscreen] = useState(false);
+
+  useEffect(() => {
+    const syncFs = () => {
+      setIsWindowFullscreen(
+        Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement)
+      );
+    };
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      document.removeEventListener('webkitfullscreenchange', syncFs);
+    };
+  }, []);
 
   // Enhanced Shorts Experience States
   const [currentTime, setCurrentTime] = useState(0);
@@ -793,24 +808,39 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                   maxWidth: 'calc(100vh * (9 / 16))',
                   height: '100vh',
                 }
-            : isLandscape
+            : isWindowFullscreen
               ? {
-                  width: '100%',
-                  maxWidth: 'min(100vw, calc(82vh * 1.777))',
-                  aspectRatio: `${currentRatio}`,
-                  maxHeight: '82vh',
+                  width: '100vw',
+                  height: '100dvh',
+                  maxWidth: '100vw',
+                  maxHeight: '100dvh',
+                  borderRadius: 0,
+                  opacity: 1,
                 }
-              : {
-                  height: '100%',
-                  maxHeight: '100vh',
-                  aspectRatio: '9 / 16',
-                  maxWidth: 'calc(100vh * (9 / 16))',
-                }),
+              : isLandscape
+                ? {
+                    width: 'calc(100vw - 48px)',
+                    maxWidth: 'calc(100vw - 48px)',
+                    aspectRatio: `${currentRatio}`,
+                    maxHeight: '68dvh',
+                    borderRadius: 0,
+                    opacity: 1,
+                  }
+                : {
+                    maxWidth: 'calc(100vw - 48px)',
+                    maxHeight: '68dvh',
+                    height: '68dvh',
+                    aspectRatio: `${currentRatio}`,
+                    borderRadius: 0,
+                    opacity: 1,
+                  }),
         }}
         className={`relative z-20 flex items-center justify-center transition-all duration-300 cursor-pointer select-none overflow-hidden ${
           isLandscape
             ? 'rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-transparent'
-            : 'h-full max-h-screen rounded-none border-0 shadow-[-20px_0_35px_rgba(0,0,0,0.7),20px_0_35px_rgba(0,0,0,0.7)] bg-transparent'
+            : isDesktop || isWindowFullscreen
+            ? 'h-full max-h-screen rounded-none border-0 shadow-[-20px_0_35px_rgba(0,0,0,0.7),20px_0_35px_rgba(0,0,0,0.7)] bg-transparent'
+            : 'rounded-none border-0 shadow-[0_24px_60px_rgba(0,0,0,0.72)] bg-transparent'
         } ${
           isActive
             ? isDesktop
