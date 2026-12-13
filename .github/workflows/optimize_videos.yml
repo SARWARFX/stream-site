@@ -179,4 +179,15 @@ jobs:
                   commit_message=f"Optimize {len(processed_in_this_batch)} videos (Single-commit batch pass)"
               )
               print("Successfully pushed to Hugging Face with ONLY 1 commit!")
+
+              # 6. Squash history so replaced raw video LFS blobs are dropped and reclaimed
+              try:
+                  api.super_squash_history(
+                      repo_id=REPO_ID,
+                      repo_type="dataset",
+                      commit_message=f"Optimize {len(processed_in_this_batch)} videos (history squashed)"
+                  )
+                  print("History squashed — old replaced video blobs scheduled for cleanup!")
+              except Exception as sq_err:
+                  print(f"Warning: could not squash history automatically: {sq_err}")
           EOF
