@@ -1317,7 +1317,23 @@ export async function onRequest(context) {
     }
   }
 
-  // Require authentication for everything except /_gate/* and /_v/*
+  // Always allow public PWA metadata and app icons so browsers can install the app
+  const PUBLIC_PWA_PATHS = new Set([
+    "/manifest.json",
+    "/sw.js",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/icon-maskable-192.png",
+    "/icon-maskable-512.png",
+    "/apple-touch-icon.png",
+    "/favicon.svg",
+    "/favicon-emblem.png",
+  ]);
+  if (PUBLIC_PWA_PATHS.has(url.pathname)) {
+    return withSecurityHeaders(await context.next());
+  }
+
+  // Require authentication for everything except /_gate/*, /_v/*, and public PWA metadata
   if (!(await isGateAuthenticated(context.request, context.env))) {
     return withSecurityHeaders(
       new Response(buildOfflineHtml(), {
