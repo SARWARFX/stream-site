@@ -798,8 +798,8 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
         }}
         className={`relative z-20 flex items-center justify-center transition-all duration-300 cursor-pointer select-none overflow-hidden ${
           isLandscape
-            ? 'rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-black'
-            : 'h-full max-h-screen rounded-none border-0 shadow-[-20px_0_35px_rgba(0,0,0,0.7),20px_0_35px_rgba(0,0,0,0.7)] bg-black'
+            ? 'rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-transparent'
+            : 'h-full max-h-screen rounded-none border-0 shadow-[-20px_0_35px_rgba(0,0,0,0.7),20px_0_35px_rgba(0,0,0,0.7)] bg-transparent'
         } ${
           isActive
             ? slideDirection === 'next'
@@ -825,7 +825,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
               loop
               muted={isMuted}
               preload={Math.abs(idx - activeIndex) <= 1 ? 'auto' : 'none'}
-              className="w-full h-full pointer-events-none object-contain rounded-none bg-black"
+              className="w-full h-full pointer-events-none object-contain rounded-none bg-transparent"
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget;
                 if (v.videoWidth && v.videoHeight) {
@@ -988,7 +988,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
           onClose();
         }
       }}
-      className="fixed inset-0 z-[9999] bg-black md:bg-neutral-950/70 flex flex-col items-center select-none overflow-hidden font-serif animate-backdrop-fade cursor-pointer"
+      className="fixed inset-0 z-[9999] bg-neutral-950/70 flex flex-col items-center select-none overflow-hidden font-serif animate-backdrop-fade cursor-pointer"
     >
       {/* ===== MOBILE PORTRAIT VERTICAL CYBER CONTROL RACK (OPTION A: RIGHT-SIDE THUMB RACK) ===== */}
       {isPhonePortrait ? (
