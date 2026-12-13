@@ -1854,8 +1854,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
         </div>
 
-          {/* Desktop & Tablet Vertical Time Slider — 80% of video height, spaced to the right of the video edge */}
-          {(isDesktop || isTablet) && duration > 0 && !isFullscreen && (
+          {/* Desktop Vertical Time Slider — 80% of video height, spaced to the right of the video edge */}
+          {isDesktop && duration > 0 && !isFullscreen && (
             <div
               onClick={(e) => e.stopPropagation()}
               style={{ transform: showHud ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
@@ -1883,7 +1883,18 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
       {/* 4. Top Floating Control Tray removed on portrait — merged into single bottom-right control box */}
 
-      {/* Desktop & Tablet slider now renders beside the video box at 80% of the video's height */}
+      {/* Tablet Vertical Time Slider (Right Middle — visible on both portrait & landscape tablets) */}
+      {isTablet && duration > 0 && !isFullscreen && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{ transform: showHud ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
+          className={`fixed right-14 sm:right-16 top-1/2 h-[64vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+            showHud ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
+        >
+          {renderVerticalScrubberBar()}
+        </div>
+      )}
 
       {/* Mobile Phone Portrait Vertical Time Slider (Bottom Left Side, Taller) */}
       {isPhonePortrait && duration > 0 && !isFullscreen && (
