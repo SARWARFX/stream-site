@@ -595,6 +595,134 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
     );
   }, [duration, currentTime, handleVerticalScrubPointerDown, handleVerticalScrubPointerMove, handleVerticalScrubPointerUp]);
 
+  // 4-corner perimeter timeline scrub handling for portrait phone non-fullscreen (TL -> TR -> BR -> BL -> TL, no arrow)
+  const handlePerimeterScrubSeek = useCallback((
+    e: React.PointerEvent<HTMLDivElement>,
+    edge: 'top' | 'right' | 'bottom' | 'left',
+    idx: number
+  ) => {
+    const video = videoRefs.current[idx];
+    const card = e.currentTarget.parentElement;
+    if (!video || !duration || !card) return;
+    const rect = card.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const perim = 2 * (rect.width + rect.height);
+    const topEnd = rect.width / perim;
+    const rightEnd = (rect.width + rect.height) / perim;
+    const bottomEnd = (2 * rect.width + rect.height) / perim;
+
+    const px = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+    const py = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+
+    let t = 0;
+    if (edge === 'top') {
+      t = (px / rect.width) * topEnd;
+    } else if (edge === 'right') {
+      t = topEnd + (py / rect.height) * (rightEnd - topEnd);
+    } else if (edge === 'bottom') {
+      t = rightEnd + ((rect.width - px) / rect.width) * (bottomEnd - rightEnd);
+    } else {
+      t = bottomEnd + ((rect.height - py) / rect.height) * (1 - bottomEnd);
+    }
+
+    const seekTime = Math.max(0, Math.min(duration, t * duration));
+    video.currentTime = seekTime;
+    setCurrentTime(seekTime);
+  }, [duration]);
+
+  const renderPerimeterScrubberBar = useCallback((idx: number) => {
+    const progressPct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+    const gradId = `shorts-perim-neon-${idx}`;
+
+    const makeEdgeHandlers = (edge: 'top' | 'right' | 'bottom' | 'left') => ({
+      onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+        e.stopPropagation();
+        isScrubbingRef.current = true;
+        try {
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        } catch {}
+        handlePerimeterScrubSeek(e, edge, idx);
+      },
+      onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!isScrubbingRef.current) return;
+        e.stopPropagation();
+        handlePerimeterScrubSeek(e, edge, idx);
+      },
+      onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!isScrubbingRef.current) return;
+        e.stopPropagation();
+        isScrubbingRef.current = false;
+        try {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        } catch {}
+        hapticLight();
+      },
+      onPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!isScrubbingRef.current) return;
+        e.stopPropagation();
+        isScrubbingRef.current = false;
+        try {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        } catch {}
+      },
+      onClick: (e: React.MouseEvent) => e.stopPropagation(),
+    });
+
+    return (
+      <>
+        <svg
+          className={`pointer-events-none absolute -inset-[2px] w-[calc(100%+4px)] h-[calc(100%+4px)] overflow-visible z-30 ${
+            progressPct >= 99 ? 'animate-slider-end-glow' : ''
+          }`}
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="50%" stopColor="#a855f7" />
+              <stop offset="100%" stopColor="#ec4899" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M 0 0 H 100 V 100 H 0 Z"
+            pathLength={100}
+            fill="none"
+            stroke="rgba(255,255,255,0.16)"
+            strokeWidth={3}
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d="M 0 0 H 100 V 100 H 0 Z"
+            pathLength={100}
+            fill="none"
+            stroke={`url(#${gradId})`}
+            strokeWidth={4}
+            strokeLinecap="butt"
+            strokeDasharray="100"
+            strokeDashoffset={100 - progressPct}
+            vectorEffect="non-scaling-stroke"
+            style={{ filter: 'drop-shadow(0 0 6px rgba(168, 85, 247, 0.72))' }}
+          />
+        </svg>
+
+        {/* Subtle start/end marker at Top-Left corner (no arrow) */}
+        <div
+          className="pointer-events-none absolute -top-[3px] -left-[3px] w-[6px] h-[6px] z-30"
+          style={{ background: '#38bdf8', boxShadow: '0 0 8px rgba(56, 189, 248, 0.9)' }}
+        />
+
+        {/* Interactive scrub hitboxes along all 4 edges */}
+        <div className="pointer-events-auto absolute -top-3 left-0 right-0 h-6 z-30 cursor-pointer touch-none" {...makeEdgeHandlers('top')} />
+        <div className="pointer-events-auto absolute top-0 -right-3 bottom-0 w-6 z-30 cursor-pointer touch-none" {...makeEdgeHandlers('right')} />
+        <div className="pointer-events-auto absolute -bottom-3 left-0 right-0 h-6 z-30 cursor-pointer touch-none" {...makeEdgeHandlers('bottom')} />
+        <div className="pointer-events-auto absolute top-0 -left-3 bottom-0 w-6 z-30 cursor-pointer touch-none" {...makeEdgeHandlers('left')} />
+      </>
+    );
+  }, [duration, currentTime, handlePerimeterScrubSeek]);
+
   // Break the infinite fallback loop (Single-shot fallback per itemKey)
   const handleVideoError = useCallback((idx: number, item: StageMediaItem, currentSrc: string) => {
     const itemKey = item.id || item.url || item.name || String(idx);
@@ -1432,6 +1560,8 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
               >
                 <div className="relative flex items-center justify-center pointer-events-none">
                   {renderVideoCard(item, idx, idx === activeIndex)}
+                  {/* Portrait Phone (Not Fullscreen): 4-Corner Perimeter Cyber Neon Slider (TL -> TR -> BR -> BL -> TL, no arrow) */}
+                  {!isWindowFullscreen && isPhonePortrait && idx === activeIndex && duration > 0 && renderPerimeterScrubberBar(idx)}
                   {/* Tablet / Landscape Phone Outside Vertical Time Slider (matches Desktop right-edge positioning) */}
                   {!isWindowFullscreen && !isPhonePortrait && !landscapeMap[idx] && idx === activeIndex && duration > 0 && (
                     <div
