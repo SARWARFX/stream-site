@@ -102,6 +102,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   });
   const [isUrgentPlaybackOverride, setIsUrgentPlaybackOverride] = useState(false);
 
+  const singleClickTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     const unsubState = subscribeBatteryState((state) => {
       setBatteryState(state);
@@ -628,7 +630,16 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         }
       }, 400);
     } else if (!drag.hasMovedPastThreshold && !drag.isLockedVertical) {
-      togglePlay();
+      if (singleClickTimerRef.current !== null) {
+        window.clearTimeout(singleClickTimerRef.current);
+        singleClickTimerRef.current = null;
+        handleFullscreenToggle();
+      } else {
+        singleClickTimerRef.current = window.setTimeout(() => {
+          singleClickTimerRef.current = null;
+          togglePlay();
+        }, 230);
+      }
     }
 
     gestureDragRef.current = null;
@@ -797,12 +808,14 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     const video = videoRef.current;
     if (!container || !video) return;
 
-    if (!document.fullscreenElement) {
+    if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
       try {
-        if (container.requestFullscreen) {
-          await container.requestFullscreen();
-        } else if ((container as any).webkitRequestFullscreen) {
-          await (container as any).webkitRequestFullscreen();
+        if (video.requestFullscreen) {
+          await video.requestFullscreen();
+        } else if ((video as any).webkitRequestFullscreen) {
+          await (video as any).webkitRequestFullscreen();
+        } else if ((video as any).webkitEnterFullscreen) {
+          (video as any).webkitEnterFullscreen();
         }
       } catch (err) {
         if (import.meta.env.DEV) console.warn('Fullscreen request notice:', err);
