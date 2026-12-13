@@ -342,19 +342,29 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const isDraggingProgress = useRef(false);
   const isVerticalScrubbingRef = useRef(false);
 
-  // Auto-hide HUD on inactivity (3 seconds) when in fullscreen OR on rotated screen
+  // Auto-hide HUD on inactivity (3 seconds) everywhere EXCEPT desktop non-fullscreen (even when paused)
   const resetHudTimer = useCallback(() => {
     setShowHud(true);
     if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
-    // Auto-hide only when in fullscreen OR on a rotated screen (mobile landscape)
-    const shouldAutoHide = isFullscreen || (!isDesktop && !isPortrait);
+    const shouldAutoHide = isFullscreen || !isDesktop;
     if (!shouldAutoHide) return;
-    if (showSpeedMenu || isVerticalScrubbingRef.current) return;
+    if (showSpeedMenu || isVerticalScrubbingRef.current || isDraggingProgress.current) return;
     hudTimerRef.current = window.setTimeout(() => {
       setShowHud(false);
       setShowSpeedMenu(false);
     }, 3000);
-  }, [isFullscreen, isDesktop, isPortrait, showSpeedMenu]);
+  }, [isFullscreen, isDesktop, showSpeedMenu]);
+
+  // Keep desktop non-fullscreen always visible; start auto-hide countdown everywhere else (including desktop fullscreen)
+  useEffect(() => {
+    if (!isOpen) return;
+    if (isDesktop && !isFullscreen) {
+      if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
+      setShowHud(true);
+    } else {
+      resetHudTimer();
+    }
+  }, [isOpen, isDesktop, isFullscreen, resetHudTimer]);
 
   // Robust Playback Speed Application Engine
   const applyPlaybackSpeed = useCallback((speed: number) => {
@@ -1177,10 +1187,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     <div
       ref={playerContainerRef}
       onMouseMove={resetHudTimer}
-      onTouchStart={resetHudTimer}
-      onTouchMove={resetHudTimer}
       onClick={(e) => {
-        resetHudTimer();
         if (e.target === e.currentTarget) {
           handleClose();
         }
