@@ -596,11 +596,30 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
         }
       }
       if (e.key === 'm' || e.key === 'M') setIsMuted((prev) => !prev);
-      if (e.key === 'w' || e.key === 'W' || e.key === 'f' || e.key === 'F') {
+      if (e.key === 'w' || e.key === 'W') {
         const currentLandscape = !!landscapeMap[activeIndex];
         const nextState = !currentLandscape;
         setLandscapeMap((prev) => ({ ...prev, [activeIndex]: nextState }));
         setAspectRatioMap((prev) => ({ ...prev, [activeIndex]: nextState ? 16 / 9 : 9 / 16 }));
+      }
+      if (e.key === 'f' || e.key === 'F') {
+        if (e.cancelable) e.preventDefault();
+        const docEl = document.documentElement as HTMLElement & {
+          webkitRequestFullscreen?: () => Promise<void> | void;
+        };
+        if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
+          if (docEl.requestFullscreen) {
+            docEl.requestFullscreen().catch(() => {});
+          } else if (docEl.webkitRequestFullscreen) {
+            docEl.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          } else if ((document as any).webkitExitFullscreen) {
+            (document as any).webkitExitFullscreen();
+          }
+        }
       }
       if (e.key === ' ' || e.key === 'k' || e.key === 'K') {
         if (e.cancelable) e.preventDefault();
@@ -609,7 +628,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, activeIndex, onClose, isWideScreen, isDesktop, goToShortIndex, shorts.length]);
+  }, [isOpen, activeIndex, onClose, isWideScreen, isDesktop, goToShortIndex, shorts.length, togglePlay, landscapeMap]);
 
   // Initial index accurate scrolling and playback on mount
   useEffect(() => {
@@ -748,7 +767,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
 
     return (
       <div
-        key={`video-card-${idx}-${slideDirection || 'init'}`}
+        key={`video-card-${idx}`}
         onClick={(e) => handleCardClick(e, idx)}
         onPointerDown={(e) => handleVideoPointerDown(e, idx)}
         onPointerMove={handleVideoPointerMove}
