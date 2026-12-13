@@ -243,7 +243,12 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     if (targetUrl) {
       getCachedAssetBlobUrl(targetUrl).then((blobUrl) => {
         if (!isCancelled && blobUrl) {
-          setCachedBlobUrl(blobUrl);
+          // Never swap src mid-playback or while paused (prevents audio restart from 0:00)
+          const v = lastVideoElRef.current || videoRef.current;
+          const hasStarted = Boolean(v && (v.currentTime > 0.25 || v.readyState >= 2));
+          if (!hasStarted && !isPausedByUserRef.current && !isClosingRef.current) {
+            setCachedBlobUrl(blobUrl);
+          }
         }
       });
     }
@@ -292,6 +297,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const activeVideoElRef = useRef<HTMLVideoElement | null>(null);
+  const lastVideoElRef = useRef<HTMLVideoElement | null>(null);
+  const isClosingRef = useRef<boolean>(false);
   const isPausedByUserRef = useRef<boolean>(false);
   const sliderPreviewVideoRef = useRef<HTMLVideoElement>(null);
   const gesturePreviewVideoRef = useRef<HTMLVideoElement>(null);
@@ -864,46 +871,50 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   useLockBodyScroll(isOpen);
 
   // Instantly release GPU RAM and video decoders on mobile & desktop
-  const releaseVideoResources = useCallback(() => {
-    const v = activeVideoElRef.current || videoRef.current;
-    if (v) {
-      try {
-        v.pause();
-        v.currentTime = 0;
-        v.src = '';
-        v.removeAttribute('src');
-        v.load();
-      } catch {
-        // ignore
-      }
+  const killVideoElement = useCallback((v: HTMLVideoElement | null) => {
+    if (!v) return;
+    try {
+      v.muted = true;
+      v.pause();
+      v.currentTime = 0;
+      v.removeAttribute('src');
+      v.load();
+    } catch {
+      // ignore
     }
-    if (sliderPreviewVideoRef.current) {
-      try {
-        sliderPreviewVideoRef.current.pause();
-        sliderPreviewVideoRef.current.src = '';
-        sliderPreviewVideoRef.current.removeAttribute('src');
-        sliderPreviewVideoRef.current.load();
-      } catch {
-        // ignore
-      }
-    }
-    if (gesturePreviewVideoRef.current) {
-      try {
-        gesturePreviewVideoRef.current.pause();
-        gesturePreviewVideoRef.current.src = '';
-        gesturePreviewVideoRef.current.removeAttribute('src');
-        gesturePreviewVideoRef.current.load();
-      } catch {
-        // ignore
-      }
-    }
-    releasePlayerWakeLock().catch(() => {});
   }, []);
 
+  const releaseVideoResources = useCallback(() => {
+    if (singleClickTimerRef.current !== null) {
+      window.clearTimeout(singleClickTimerRef.current);
+      singleClickTimerRef.current = null;
+    }
+    if (hudTimerRef.current !== null) {
+      window.clearTimeout(hudTimerRef.current);
+      hudTimerRef.current = null;
+    }
+    if (gestureFadeTimeoutRef.current !== null) {
+      window.clearTimeout(gestureFadeTimeoutRef.current);
+      gestureFadeTimeoutRef.current = null;
+    }
+    const candidates = new Set<HTMLVideoElement | null>([
+      lastVideoElRef.current,
+      activeVideoElRef.current,
+      videoRef.current,
+      sliderPreviewVideoRef.current,
+      gesturePreviewVideoRef.current,
+    ]);
+    candidates.forEach((el) => killVideoElement(el));
+    lastVideoElRef.current = null;
+    releasePlayerWakeLock().catch(() => {});
+  }, [killVideoElement]);
+
   const handleClose = useCallback(() => {
+    isClosingRef.current = true;
     setIsUrgentPlaybackOverride(false);
     resetUrgentPlayback();
     isPausedByUserRef.current = true;
+    setIsPlaying(false);
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -972,12 +983,19 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
+      isClosingRef.current = true;
+      isPausedByUserRef.current = true;
       releaseVideoResources();
+    } else {
+      isClosingRef.current = false;
+      isPausedByUserRef.current = false;
     }
   }, [isOpen, releaseVideoResources]);
 
   useEffect(() => {
     return () => {
+      isClosingRef.current = true;
+      isPausedByUserRef.current = true;
       releaseVideoResources();
     };
   }, [releaseVideoResources]);
@@ -1087,6 +1105,15 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       setIsPlaying(false);
     }
   }, [repeatMode, playlist, item, onSelectItem]);
+
+  // Stable callback ref so React never thrashes null->el on re-renders and unmount cleanup always finds the element
+  const attachVideoRef = useCallback((el: HTMLVideoElement | null) => {
+    (videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = el;
+    activeVideoElRef.current = el;
+    if (el) {
+      lastVideoElRef.current = el;
+    }
+  }, []);
 
   if (!isOpen || !item) return null;
 
@@ -1458,12 +1485,9 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             onTouchCancel={handleStageTouchEnd}
           >
             <video
-              ref={(el) => {
-                (videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = el;
-                activeVideoElRef.current = el;
-              }}
+              ref={attachVideoRef}
               src={streamUrl}
-              autoPlay
+              autoPlay={!isPausedByUserRef.current && !isClosingRef.current && isPlaying}
               preload="auto"
               playsInline
               crossOrigin="anonymous"
@@ -1473,6 +1497,10 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
               } ${fitMode === 'cover' ? 'object-cover' : 'object-contain'}`}
               onCanPlay={(e) => {
                 const v = e.currentTarget;
+                if (isClosingRef.current || isPausedByUserRef.current || isBatteryBrakeActive) {
+                  if (!v.paused) v.pause();
+                  return;
+                }
                 try {
                   v.defaultPlaybackRate = playbackSpeed;
                   v.playbackRate = playbackSpeed;
@@ -1480,11 +1508,17 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
                   (v as any).webkitPreservesPitch = true;
                   (v as any).mozPreservesPitch = true;
                 } catch (_) {}
-                // Respect user pause & battery safety brake: NEVER auto-resume if paused or critical battery
-                if (isPlaying && !isPausedByUserRef.current && !isBatteryBrakeActive && v.paused) {
+                if (isPlaying && v.paused) {
                   const playPromise = v.play();
                   if (playPromise !== undefined) {
-                    playPromise.then(() => setIsPlaying(true)).catch(() => {});
+                    playPromise.then(() => {
+                      if (isClosingRef.current || isPausedByUserRef.current) {
+                        v.pause();
+                        setIsPlaying(false);
+                      } else {
+                        setIsPlaying(true);
+                      }
+                    }).catch(() => {});
                   }
                 }
               }}
@@ -1532,21 +1566,30 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
                 } catch (_) {}
               }
             }}
-            onPlay={() => {
-              setIsPlaying(true);
-              if (videoRef.current) {
-                try {
-                  videoRef.current.defaultPlaybackRate = playbackSpeed;
-                  videoRef.current.playbackRate = playbackSpeed;
-                  videoRef.current.preservesPitch = true;
-                  (videoRef.current as any).webkitPreservesPitch = true;
-                  (videoRef.current as any).mozPreservesPitch = true;
-                } catch (_) {}
+            onPlay={(e) => {
+              const v = e.currentTarget;
+              if (isClosingRef.current || isPausedByUserRef.current || isBatteryBrakeActive) {
+                v.pause();
+                setIsPlaying(false);
+                return;
               }
+              setIsPlaying(true);
+              try {
+                v.defaultPlaybackRate = playbackSpeed;
+                v.playbackRate = playbackSpeed;
+                v.preservesPitch = true;
+                (v as any).webkitPreservesPitch = true;
+                (v as any).mozPreservesPitch = true;
+              } catch (_) {}
             }}
             onPlaying={(e) => {
-              setIsPlaying(true);
               const v = e.currentTarget;
+              if (isClosingRef.current || isPausedByUserRef.current || isBatteryBrakeActive) {
+                v.pause();
+                setIsPlaying(false);
+                return;
+              }
+              setIsPlaying(true);
               if (v.playbackRate !== playbackSpeed) {
                 try {
                   v.defaultPlaybackRate = playbackSpeed;
