@@ -1148,19 +1148,6 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
             <LaserNextIcon size={20} className="rotate-90" />
           </button>
 
-          {/* Aspect Ratio Indicator Badge */}
-          <div
-            className={`w-8 h-6 flex items-center justify-center font-mono text-[9px] font-bold tracking-tight select-none pointer-events-none shrink-0 border ${
-              landscapeMap[activeIndex]
-                ? 'text-[#38bdf8] border-[#38bdf8]/40 bg-[#38bdf8]/10 shadow-[0_0_8px_rgba(56,189,248,0.3)]'
-                : 'text-white/80 border-white/20 bg-white/[0.04]'
-            }`}
-            style={{ borderRadius: 0, outline: 'none' }}
-            title={landscapeMap[activeIndex] ? '16:9 Horizontal Short' : '9:16 Vertical Short'}
-          >
-            {landscapeMap[activeIndex] ? '16:9' : '9:16'}
-          </div>
-
           {/* Close Button at Bottom */}
           <button
             type="button"
@@ -1249,19 +1236,6 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
           >
             <LaserNextIcon size={22} />
           </button>
-
-          {/* Aspect Ratio Indicator Badge */}
-          <div
-            className={`px-2 h-8 flex items-center justify-center font-mono text-xs font-bold tracking-wider shrink-0 select-none pointer-events-none border ${
-              landscapeMap[activeIndex]
-                ? 'text-[#38bdf8] border-[#38bdf8]/40 bg-[#38bdf8]/10 shadow-[0_0_8px_rgba(56,189,248,0.3)]'
-                : 'text-white/80 border-white/20 bg-white/[0.04]'
-            }`}
-            style={{ borderRadius: 0, outline: 'none' }}
-            title={landscapeMap[activeIndex] ? '16:9 Horizontal Short' : '9:16 Vertical Short'}
-          >
-            {landscapeMap[activeIndex] ? '16:9' : '9:16'}
-          </div>
 
           {/* Volume / Mute Toggle Button */}
           <button
