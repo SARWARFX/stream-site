@@ -243,7 +243,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
       updateBrowserUrl(getMediaPageUrl(shorts[targetIdx], 'shorts'), true);
     }
     if (!isDesktop && containerRef.current) {
-      slideRefs.current[targetIdx]?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+      slideRefs.current[targetIdx]?.scrollIntoView({ behavior: 'instant', block: 'start', inline: 'start' });
     }
   }, [shorts, isDesktop, onIndexChange]);
 
@@ -844,7 +844,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
             ? 'h-full max-h-screen rounded-none border-0 shadow-[-20px_0_35px_rgba(0,0,0,0.7),20px_0_35px_rgba(0,0,0,0.7)] bg-transparent'
             : 'rounded-none border-0 shadow-[0_24px_60px_rgba(0,0,0,0.72)] bg-transparent'
         } ${
-          isActive && isDesktop
+          isActive
             ? slideDirection === 'next'
               ? 'animate-photo-slide-next'
               : slideDirection === 'prev'
