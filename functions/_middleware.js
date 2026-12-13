@@ -1133,9 +1133,7 @@ async function handleGateApi(request, env, pathname) {
   }
   const hfHeaders = { Authorization: `Bearer ${env.HF_TOKEN}` };
 
-  if (pathname === "/_gate/folders" && request.method === "GET") {
-    const url = new URL(request.url);
-    const folder = url.searchParams.get("folder") || "";
+  async function listHfFolder(folder) {
     const encoded = folder
       ? "/" + folder.split("/").filter(Boolean).map(encodeURIComponent).join("/")
       : "";
@@ -1143,14 +1141,30 @@ async function handleGateApi(request, env, pathname) {
     const allItems = [];
     while (nextUrl) {
       const r = await fetch(nextUrl, { headers: hfHeaders });
-      if (!r.ok) return jsonRes({ error: `HF tree HTTP ${r.status}` }, r.status);
+      if (!r.ok) {
+        if (folder && r.status === 404) return [];
+        throw new Error(`HF tree HTTP ${r.status}`);
+      }
       const data = await r.json();
       if (Array.isArray(data)) allItems.push(...data);
       const link = r.headers.get("Link") || "";
       const m = /<([^>]+)>;\s*rel="next"/i.exec(link);
       nextUrl = m ? m[1] : "";
     }
-    return jsonRes({ items: allItems });
+    return allItems;
+  }
+
+  if (pathname === "/_gate/folders" && request.method === "GET") {
+    const url = new URL(request.url);
+    const folder = url.searchParams.get("folder") || "";
+    try {
+      const allItems = await listHfFolder(folder);
+      return jsonRes({ items: allItems });
+    } catch (err) {
+      const msg = err && err.message ? err.message : "HF tree error";
+      const statusMatch = /HTTP (\d+)/.exec(msg);
+      return jsonRes({ error: msg }, statusMatch ? Number(statusMatch[1]) : 502);
+    }
   }
 
   if (pathname === "/_gate/presign" && request.method === "POST") {
@@ -1186,10 +1200,61 @@ async function handleGateApi(request, env, pathname) {
     const body = await request.json().catch(() => ({}));
     const files = Array.isArray(body.files) ? body.files : [];
     if (files.length === 0) return jsonRes({ error: "No files to commit" }, 400);
-    const summary = String(body.summary || `Upload ${files.length} file(s) via Site Control`);
+
+    // Server-side case-insensitive collision check right before committing
+    const folderUsed = new Map();
+    const uniqueFolders = [
+      ...new Set(
+        files.map((f) => {
+          const parts = String(f.path || "").split("/").filter(Boolean);
+          parts.pop();
+          return parts.join("/");
+        })
+      ),
+    ];
+    try {
+      for (const folder of uniqueFolders) {
+        const items = await listHfFolder(folder);
+        const used = new Set();
+        for (const it of items) {
+          if (it && it.path) used.add(String(it.path).split("/").pop().toLowerCase());
+        }
+        folderUsed.set(folder, used);
+      }
+    } catch (err) {
+      return jsonRes(
+        { error: `Could not verify existing files before commit: ${err && err.message ? err.message : "HF error"}` },
+        502
+      );
+    }
+
+    const safeFiles = files.map((f) => {
+      const rawPath = String(f.path || "").replace(/^\/+/, "");
+      const parts = rawPath.split("/").filter(Boolean);
+      const origName = parts.pop() || "file";
+      const folder = parts.join("/");
+      const used = folderUsed.get(folder) || new Set();
+      let candidate = origName;
+      if (used.has(candidate.toLowerCase())) {
+        const dot = origName.lastIndexOf(".");
+        const stem = dot > 0 ? origName.slice(0, dot) : origName;
+        const ext = dot > 0 ? origName.slice(dot) : "";
+        let n = 2;
+        while (used.has(`${stem} (${n})${ext}`.toLowerCase())) n++;
+        candidate = `${stem} (${n})${ext}`;
+      }
+      used.add(candidate.toLowerCase());
+      folderUsed.set(folder, used);
+      return {
+        ...f,
+        path: folder ? `${folder}/${candidate}` : candidate,
+      };
+    });
+
+    const summary = String(body.summary || `Upload ${safeFiles.length} file(s) via Site Control`);
     const ndjson = [
       JSON.stringify({ key: "header", value: { summary } }),
-      ...files.map((f) =>
+      ...safeFiles.map((f) =>
         JSON.stringify({
           key: "lfsFile",
           value: { path: f.path, algo: "sha256", oid: f.oid, size: Number(f.size) },
@@ -1207,7 +1272,7 @@ async function handleGateApi(request, env, pathname) {
       return jsonRes({ error: `Commit HTTP ${commitRes.status}: ${errText}` }, commitRes.status);
     }
     const result = await commitRes.json().catch(() => ({ ok: true }));
-    return jsonRes({ ok: true, result });
+    return jsonRes({ ok: true, files: safeFiles, result });
   }
 
   return jsonRes({ error: "Not found" }, 404);
