@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { AlertTriangle, Loader2, Heart, FastForward } from 'lucide-react';
+import { AlertTriangle, Loader2, FastForward } from 'lucide-react';
 import type { StageMediaItem } from '../types';
 import { getVideoStreamUrl, getDirectHfVideoUrl, getMediaUrl } from '../utils/imageUrlResolver';
 import { getThumbnailUrl } from '../utils/thumbnailResolver';
@@ -64,7 +64,6 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [is2XSpeed, setIs2XSpeed] = useState(false);
-  const [likeHeart, setLikeHeart] = useState<{ id: number } | null>(null);
 
   // Hardware Battery Safety Brake (< 5% on battery)
   const [batteryState, setBatteryState] = useState<BatteryState>({
@@ -263,6 +262,25 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
     }
   }, [activeIndex, isBatteryBrakeActive]);
 
+  const toggleWindowFullscreen = useCallback(() => {
+    const docEl = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
+      if (docEl.requestFullscreen) {
+        docEl.requestFullscreen().catch(() => {});
+      } else if (docEl.webkitRequestFullscreen) {
+        docEl.webkitRequestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if ((document as any).webkitExitFullscreen) {
+        (document as any).webkitExitFullscreen();
+      }
+    }
+  }, []);
+
   // Video Pointer Engine: Hold-to-2x Speed, Swipe Navigation & Instant Tap Detection
   const handleVideoPointerDown = useCallback((e: React.PointerEvent, idx: number) => {
     pointerStartXRef.current = e.clientX;
@@ -367,8 +385,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
           tapTimeoutRef.current = null;
         }
         lastTapTimeRef.current = 0;
-        setLikeHeart({ id: Date.now() });
-        setTimeout(() => setLikeHeart(null), 850);
+        toggleWindowFullscreen();
         return;
       }
       lastTapTimeRef.current = now;
@@ -380,7 +397,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
         tapTimeoutRef.current = null;
       }, 200);
     }
-  }, [activeIndex, goToShortIndex, handleScreenTap, shorts.length]);
+  }, [activeIndex, goToShortIndex, handleScreenTap, shorts.length, toggleWindowFullscreen]);
 
   const handleVideoPointerCancel = useCallback((idx: number) => {
     if (holdTimerRef.current) {
@@ -417,8 +434,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
         tapTimeoutRef.current = null;
       }
       lastTapTimeRef.current = 0;
-      setLikeHeart({ id: Date.now() });
-      setTimeout(() => setLikeHeart(null), 850);
+      toggleWindowFullscreen();
       return;
     }
     lastTapTimeRef.current = now;
@@ -598,22 +614,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
       if (e.key === 'm' || e.key === 'M') setIsMuted((prev) => !prev);
       if (e.key === 'f' || e.key === 'F') {
         if (e.cancelable) e.preventDefault();
-        const docEl = document.documentElement as HTMLElement & {
-          webkitRequestFullscreen?: () => Promise<void> | void;
-        };
-        if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
-          if (docEl.requestFullscreen) {
-            docEl.requestFullscreen().catch(() => {});
-          } else if (docEl.webkitRequestFullscreen) {
-            docEl.webkitRequestFullscreen();
-          }
-        } else {
-          if (document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
-          } else if ((document as any).webkitExitFullscreen) {
-            (document as any).webkitExitFullscreen();
-          }
-        }
+        toggleWindowFullscreen();
       }
       if (e.key === ' ') {
         if (e.cancelable) e.preventDefault();
@@ -622,7 +623,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, activeIndex, onClose, isWideScreen, isDesktop, goToShortIndex, shorts.length, togglePlay]);
+  }, [isOpen, activeIndex, onClose, isWideScreen, isDesktop, goToShortIndex, shorts.length, togglePlay, toggleWindowFullscreen]);
 
   // Initial index accurate scrolling and playback on mount
   useEffect(() => {
@@ -887,14 +888,6 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
               </div>
             )}
 
-            {/* Double-tap Like Heart Burst */}
-            {likeHeart && idx === activeIndex && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40 animate-out fade-out zoom-out duration-700">
-                <div className="w-24 h-24 rounded-full bg-red-500/20 backdrop-blur-md flex items-center justify-center border border-red-500/30 shadow-[0_0_30px_rgba(239,68,68,0.6)]">
-                  <Heart className="w-14 h-14 text-red-500 fill-red-500" />
-                </div>
-              </div>
-            )}
 
             {/* In-Stage Safety Brake Modal Banner for < 5% Battery on Battery Power */}
             {isBatteryBrakeActive && idx === activeIndex && (
