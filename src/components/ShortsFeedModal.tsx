@@ -986,23 +986,14 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                   borderRadius: 0,
                   opacity: 1,
                 }
-              : isLandscape
-                ? {
-                    width: 'calc(100vw - 48px)',
-                    maxWidth: 'calc(100vw - 48px)',
-                    aspectRatio: `${currentRatio}`,
-                    maxHeight: '68dvh',
-                    borderRadius: 0,
-                    opacity: 1,
-                  }
-                : {
-                    maxWidth: 'calc(100vw - 48px)',
-                    maxHeight: '68dvh',
-                    height: '68dvh',
-                    aspectRatio: `${currentRatio}`,
-                    borderRadius: 0,
-                    opacity: 1,
-                  }),
+              : {
+                  width: `min(calc(100vw - 48px), calc(68dvh * ${currentRatio}))`,
+                  maxWidth: 'calc(100vw - 48px)',
+                  maxHeight: '68dvh',
+                  aspectRatio: `${currentRatio}`,
+                  borderRadius: 0,
+                  opacity: 1,
+                }),
         }}
         className={`relative z-20 flex items-center justify-center cursor-pointer pointer-events-auto select-none overflow-hidden ${
           isLandscape
