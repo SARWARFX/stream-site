@@ -810,12 +810,10 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
     if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
       try {
-        if (video.requestFullscreen) {
-          await video.requestFullscreen();
-        } else if ((video as any).webkitRequestFullscreen) {
-          await (video as any).webkitRequestFullscreen();
-        } else if ((video as any).webkitEnterFullscreen) {
-          (video as any).webkitEnterFullscreen();
+        if (container.requestFullscreen) {
+          await container.requestFullscreen();
+        } else if ((container as any).webkitRequestFullscreen) {
+          await (container as any).webkitRequestFullscreen();
         }
       } catch (err) {
         if (import.meta.env.DEV) console.warn('Fullscreen request notice:', err);
