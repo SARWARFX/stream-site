@@ -835,29 +835,40 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                     opacity: 1,
                   }),
         }}
-        className={`relative z-20 flex items-center justify-center transition-all duration-300 cursor-pointer select-none overflow-hidden ${
+        className={`relative z-20 flex items-center justify-center cursor-pointer select-none overflow-hidden ${
           isLandscape
             ? 'rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-transparent'
             : isDesktop || isWindowFullscreen
             ? 'h-full max-h-screen rounded-none border-0 shadow-[-20px_0_35px_rgba(0,0,0,0.7),20px_0_35px_rgba(0,0,0,0.7)] bg-transparent'
             : 'rounded-none border-0 shadow-[0_24px_60px_rgba(0,0,0,0.72)] bg-transparent'
         } ${
-          isActive
-            ? isDesktop
-              ? slideDirection === 'next'
-                ? 'animate-photo-slide-next'
-                : slideDirection === 'prev'
-                ? 'animate-photo-slide-prev'
-                : slideDirection === 'up'
-                ? 'animate-photo-slide-up'
-                : slideDirection === 'down'
-                ? 'animate-photo-slide-down'
-                : 'animate-media-open'
-              : ''
-            : 'opacity-40 scale-[0.95]'
+          isActive && isDesktop
+            ? slideDirection === 'next'
+              ? 'animate-photo-slide-next'
+              : slideDirection === 'prev'
+              ? 'animate-photo-slide-prev'
+              : slideDirection === 'up'
+              ? 'animate-photo-slide-up'
+              : slideDirection === 'down'
+              ? 'animate-photo-slide-down'
+              : 'animate-media-open'
+            : ''
         }`}
       >
         {!failedPermanently[idx] ? (
+          Math.abs(idx - activeIndex) > 1 ? (
+            posterUrl ? (
+              <img
+                src={posterUrl}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full pointer-events-none object-contain rounded-none bg-transparent"
+              />
+            ) : (
+              <div className="w-full h-full bg-transparent" />
+            )
+          ) : (
           <>
             <video
               ref={(el) => {
@@ -871,7 +882,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
               playsInline
               loop
               muted={isMuted}
-              preload={Math.abs(idx - activeIndex) <= 1 ? 'auto' : 'none'}
+              preload="auto"
               className="w-full h-full pointer-events-none object-contain rounded-none bg-transparent"
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget;
@@ -1002,6 +1013,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
             )}
 
           </>
+          )
         ) : (
           <div className="w-full h-full aspect-[9/16] max-h-[85vh] flex flex-col items-center justify-center bg-neutral-950/95 rounded-none p-6 text-center border border-neutral-800">
             <div className="w-12 h-12 rounded-none bg-neutral-900 border border-neutral-700 flex items-center justify-center text-neutral-300 mb-3 shadow">
@@ -1408,7 +1420,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
               }
             }
           }}
-          className="relative z-20 w-full h-full overflow-y-scroll overflow-x-hidden snap-y snap-mandatory scroll-smooth overscroll-y-contain flex flex-col items-center no-scrollbar"
+          className="relative z-20 w-full h-full overflow-y-scroll overflow-x-hidden snap-y snap-mandatory overscroll-y-contain flex flex-col items-center no-scrollbar"
           style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {shorts.map((item, idx) => {
