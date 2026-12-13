@@ -172,10 +172,19 @@ export const BatteryStatusDialog: React.FC = () => {
           {content.desc}
         </p>
 
-        {/* Status Strip */}
-        <div className="bg-[#030508]/45 p-2.5 text-[11px] font-mono text-neutral-400 flex items-center justify-between">
-          <span style={{ color: colorTheme.hex, fontWeight: 700 }}>{content.status}</span>
-          <span className="text-neutral-500">{content.subStatus}</span>
+        {/* Visual Battery Bar / Slider Strip */}
+        <div className="bg-[#030508]/45 p-2.5 text-[11px] font-mono text-neutral-400 flex items-center justify-between gap-3">
+          <div className="flex-1 h-1.5 bg-white/12 overflow-hidden">
+            <div
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${Math.max(0, Math.min(100, level))}%`,
+                backgroundColor: colorTheme.hex,
+                boxShadow: `0 0 10px ${colorTheme.shadow}`,
+              }}
+            />
+          </div>
+          <span className="text-neutral-500 shrink-0">{content.subStatus}</span>
         </div>
 
         {/* 'Play as Urgent' Emergency Button: ONLY visible when battery is less than 5% */}

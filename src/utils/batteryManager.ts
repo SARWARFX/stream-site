@@ -266,8 +266,8 @@ export interface BatteryAlertContent {
 export function getBatteryAlertContent(level: number): BatteryAlertContent {
   if (level < 5) {
     return {
-      title: '// CRITICAL BATTERY // < 5%',
-      desc: "Device is running on very low power emergency state (< 5%). Video & shorts playback is locked to prevent sudden system crash. You may choose 'Play as Urgent' for a single emergency play.",
+      title: `// CRITICAL BATTERY // ${level}%`,
+      desc: `Device is running on very low power emergency state (${level}%). Video & shorts playback is locked to prevent sudden system crash. You may choose 'Play as Urgent' for a single emergency play.`,
       status: `CRITICAL // ${level}%`,
       subStatus: 'PLAYBACK LOCKED',
       dismissBtn: 'Acknowledge',
@@ -284,8 +284,8 @@ export function getBatteryAlertContent(level: number): BatteryAlertContent {
     };
   } else if (level <= 10) {
     return {
-      title: '// BATTERY // < 10%',
-      desc: 'Critical battery charge remaining. Connecting your charger is recommended to prevent unexpected shutdown during playback.',
+      title: `// BATTERY // ${level}%`,
+      desc: `Critical battery charge remaining (${level}%). Connecting your charger is recommended to prevent unexpected shutdown during playback.`,
       status: `COUNTDOWN // ${level}%`,
       subStatus: 'AC OFFLINE',
       dismissBtn: 'Acknowledge',
@@ -293,8 +293,8 @@ export function getBatteryAlertContent(level: number): BatteryAlertContent {
     };
   } else if (level <= 25) {
     return {
-      title: '// BATTERY // < 25%',
-      desc: 'Device power has dropped below 25%. Connecting your charger is recommended for uninterrupted media streaming.',
+      title: `// BATTERY // ${level}%`,
+      desc: `Device power has dropped to ${level}%. Connecting your charger is recommended for uninterrupted media streaming.`,
       status: `LOW POWER // ${level}%`,
       subStatus: 'DISCHARGING',
       dismissBtn: 'Dismiss',
@@ -302,8 +302,8 @@ export function getBatteryAlertContent(level: number): BatteryAlertContent {
     };
   } else if (level <= 30) {
     return {
-      title: '// BATTERY // < 30%',
-      desc: 'Device power has dropped to 30%. Consider connecting to AC electricity to maintain smooth streaming.',
+      title: `// BATTERY // ${level}%`,
+      desc: `Device power has dropped to ${level}%. Consider connecting to AC electricity to maintain smooth streaming.`,
       status: `BATTERY // ${level}%`,
       subStatus: 'DISCHARGING',
       dismissBtn: 'Dismiss',
@@ -311,8 +311,8 @@ export function getBatteryAlertContent(level: number): BatteryAlertContent {
     };
   } else {
     return {
-      title: '// BATTERY // < 50%',
-      desc: 'Device is running on battery power without AC adapter connection. Connecting your charger is recommended for continuous streaming.',
+      title: `// BATTERY // ${level}%`,
+      desc: `Device is running on battery power at ${level}% without AC adapter connection. Connecting your charger is recommended for continuous streaming.`,
       status: `BATTERY // ${level}%`,
       subStatus: 'DISCHARGING',
       dismissBtn: 'Dismiss',
