@@ -2456,6 +2456,15 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
   95%, 100% { transform: translateX(340%); opacity: 0; }
 }
 
+@keyframes calmEndGlow {
+  0%   { opacity: 1; }
+  50%  { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+.animate-slider-end-glow {
+  animation: calmEndGlow 1.1s ease-in-out 1;
+}
+
 
 
 

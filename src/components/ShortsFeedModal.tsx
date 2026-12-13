@@ -539,39 +539,44 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
           onPointerCancel={handleVerticalScrubPointerUp}
           className="relative w-8 flex-1 flex items-center justify-center cursor-pointer my-2 overflow-visible"
         >
-          {/* Visual Track Rail: Slim 3px expanding to 5px on hover */}
-          <div className="relative w-[3px] group-hover/vseek:w-[5px] h-full bg-white/20 transition-all duration-150 flex flex-col justify-start overflow-visible">
-            {/* Active Progress Fill: Pure Stark White Style with Cyber Glow */}
+          {/* Visual Track Rail: 4px Cyber Neon rail expanding slightly on hover */}
+          <div
+            className={`relative w-[4px] group-hover/vseek:w-[5px] h-full bg-white/[0.14] transition-all duration-150 flex flex-col justify-start overflow-visible ${
+              progressPct >= 99 ? 'animate-slider-end-glow' : ''
+            }`}
+          >
+            {/* Active Progress Fill: Cyber Neon (Cyan -> Violet -> Pink) */}
             <div
               className="absolute top-0 left-0 right-0 transition-all"
               style={{
                 height: `${progressPct}%`,
-                background: '#ffffff',
-                boxShadow: '0 0 10px rgba(255, 255, 255, 0.85)',
+                background: 'linear-gradient(180deg, #38bdf8 0%, #a855f7 55%, #ec4899 100%)',
+                boxShadow: '0 0 10px rgba(168, 85, 247, 0.65)',
               }}
             />
 
-            {/* Scrubber Handle & Live Timestamp Badge */}
+            {/* Centered Down-Arrow Handle & Live Timestamp Badge */}
             <div
-              className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center pointer-events-none transition-transform duration-75 group-hover/vseek:scale-110 z-20"
+              className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-75 group-hover/vseek:scale-110 z-20"
               style={{
                 top: `${progressPct}%`,
               }}
             >
-              {/* Distinct Square Reticle Scrubber Dot */}
+              {/* Down-Arrow centered directly over the rail line */}
               <div
-                className="w-3.5 h-3.5 bg-white border border-black/40 shrink-0"
+                className="w-0 h-0"
                 style={{
-                  boxShadow: '0 0 10px rgba(255, 255, 255, 0.9)',
-                  borderRadius: 0,
-                  outline: 'none',
+                  borderLeft: '7px solid transparent',
+                  borderRight: '7px solid transparent',
+                  borderTop: '11px solid #ec4899',
+                  filter: 'drop-shadow(0 0 6px rgba(236, 72, 153, 0.7))',
                 }}
               />
 
-              {/* Live Current Time Badge beside the Scrubber Dot */}
+              {/* Live Current Time Badge beside the Down-Arrow */}
               <span
-                className="ml-2.5 px-1.5 py-0.5 bg-[#05070c]/95 border border-white/30 text-[10px] font-mono font-bold text-white shadow-[0_0_10px_rgba(0,0,0,0.9)] whitespace-nowrap"
-                style={{ borderRadius: 0, outline: 'none' }}
+                className="absolute left-[15px] top-1/2 -translate-y-1/2 px-1.5 py-0.5 bg-[#05070c]/95 text-[10px] font-mono font-bold text-white shadow-[0_0_10px_rgba(0,0,0,0.9)] whitespace-nowrap"
+                style={{ border: '1px solid #a855f7', borderRadius: 0, outline: 'none' }}
               >
                 {formatTime(currentTime)}
               </span>
