@@ -6,8 +6,6 @@ import {
   Gauge,
   Check,
   Loader2,
-  ChevronsLeft,
-  ChevronsRight,
   PictureInPicture2,
 } from 'lucide-react';
 import type { StageMediaItem, MediaFolderEntry } from '../types';
@@ -63,14 +61,6 @@ function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-}
-
-function formatDelta(seconds: number): string {
-  const sign = seconds >= 0 ? '+' : '-';
-  const abs = Math.abs(seconds);
-  const m = Math.floor(abs / 60);
-  const s = Math.floor(abs % 60);
-  return `${sign}${m}:${s.toString().padStart(2, '0')}s`;
 }
 
 export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
@@ -161,7 +151,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   // Desktop, Tablet, and Mobile Screen Detection
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const [isTablet, setIsTablet] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024);
-  const [isPhonePortrait, setIsPhonePortrait] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640 && window.innerHeight >= window.innerWidth);
   const [isPortrait, setIsPortrait] = useState(() => typeof window !== 'undefined' && window.innerHeight > window.innerWidth);
   const [isFullscreen, setIsFullscreen] = useState(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement));
 
@@ -217,7 +206,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       const h = window.innerHeight;
       setIsDesktop(w >= 1024);
       setIsTablet(w >= 640 && w < 1024);
-      setIsPhonePortrait(w < 640 && h >= w);
       setIsPortrait(h > w);
     };
     window.addEventListener('resize', handleResize);
@@ -1175,142 +1163,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const rawStreamUrl = sourceOverride || primaryStreamUrl || directHfUrl;
   const streamUrl = cachedBlobUrl || rawStreamUrl;
 
-  // Vertical timeline scrub handling (adapted from ShortsView with live square reticle dot)
-
-  const handleVerticalScrubSeek = useCallback((clientY: number, target: HTMLElement) => {
-    if (!videoRef.current || !duration) return;
-    const rect = target.getBoundingClientRect();
-    if (rect.height <= 0) return;
-    const pct = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
-    const seekTime = pct * duration;
-    videoRef.current.currentTime = seekTime;
-    setCurrentTime(seekTime);
-    resetHudTimer();
-  }, [duration, resetHudTimer]);
-
-  const handleVerticalScrubPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    isVerticalScrubbingRef.current = true;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    handleVerticalScrubSeek(e.clientY, e.currentTarget);
-  }, [handleVerticalScrubSeek]);
-
-  const handleVerticalScrubPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isVerticalScrubbingRef.current) return;
-    e.stopPropagation();
-    handleVerticalScrubSeek(e.clientY, e.currentTarget);
-  }, [handleVerticalScrubSeek]);
-
-  const handleVerticalScrubPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isVerticalScrubbingRef.current) return;
-    e.stopPropagation();
-    isVerticalScrubbingRef.current = false;
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
-    hapticLight();
-    resetHudTimer();
-  }, [resetHudTimer]);
-
-  const renderVerticalScrubberBar = useCallback(() => {
-    const progressPct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
-    const bufferPct = duration > 0 ? Math.min(100, Math.max(0, (buffered / duration) * 100)) : 0;
-
-    return (
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="group/vseek relative h-full flex flex-col items-center justify-between cursor-pointer select-none py-1.5"
-        title="Seek playback (Drag to scrub)"
-      >
-        {/* Top Bound Time Label */}
-        <span
-          className="text-[10px] font-mono text-white/50 tracking-wider font-bold select-none shrink-0"
-          style={{ textShadow: '0 1px 4px #000' }}
-        >
-          0:00
-        </span>
-
-        {/* Vertical Track Hitbox */}
-        <div
-          onPointerDown={handleVerticalScrubPointerDown}
-          onPointerMove={handleVerticalScrubPointerMove}
-          onPointerUp={handleVerticalScrubPointerUp}
-          onPointerCancel={handleVerticalScrubPointerUp}
-          className="relative w-7 flex-1 flex items-center justify-center cursor-pointer my-1.5 overflow-visible"
-        >
-          {/* Visual Track Rail: 4px Cyber Neon rail expanding slightly on hover */}
-          <div
-            className={`relative w-[4px] group-hover/vseek:w-[5px] h-full bg-white/[0.14] transition-all duration-150 flex flex-col justify-start overflow-visible ${
-              progressPct >= 99 ? 'animate-slider-end-glow' : ''
-            }`}
-          >
-            {/* Buffered Progress */}
-            <div
-              className="absolute top-0 left-0 right-0 bg-white/25 transition-all"
-              style={{ height: `${bufferPct}%` }}
-            />
-
-            {/* Active Progress Fill: Cyber Neon (Cyan -> Violet -> Pink) */}
-            <div
-              className="absolute top-0 left-0 right-0 transition-all"
-              style={{
-                height: `${progressPct}%`,
-                background: 'linear-gradient(180deg, #38bdf8 0%, #a855f7 55%, #ec4899 100%)',
-                boxShadow: '0 0 10px rgba(168, 85, 247, 0.65)',
-              }}
-            />
-
-            {/* A-B Loop Locked Interval Shading */}
-            {duration > 0 && loopA !== null && loopB !== null && loopB > loopA && (
-              <div
-                className="absolute left-0 right-0 bg-amber-400/30 border-y border-amber-400/60 z-10 pointer-events-none"
-                style={{
-                  top: `${(loopA / duration) * 100}%`,
-                  height: `${((loopB - loopA) / duration) * 100}%`,
-                }}
-              />
-            )}
-
-            {/* Centered Down-Arrow Handle & Live Timestamp Badge */}
-            <div
-              className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-75 group-hover/vseek:scale-110 z-20"
-              style={{
-                top: `${progressPct}%`,
-              }}
-            >
-              {/* Down-Arrow centered directly over the rail line */}
-              <div
-                className="w-0 h-0"
-                style={{
-                  borderLeft: '7px solid transparent',
-                  borderRight: '7px solid transparent',
-                  borderTop: '11px solid #ec4899',
-                  filter: 'drop-shadow(0 0 6px rgba(236, 72, 153, 0.7))',
-                }}
-              />
-
-              {/* Live Current Time Badge beside the Down-Arrow */}
-              <span
-                className="absolute left-[15px] top-1/2 -translate-y-1/2 px-1.5 py-0.5 bg-[#05070c]/95 text-[10px] font-mono font-bold text-white shadow-[0_0_10px_rgba(0,0,0,0.9)] whitespace-nowrap"
-                style={{ border: '1px solid #a855f7', borderRadius: 0, outline: 'none' }}
-              >
-                {formatTime(currentTime)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Bound Duration Label */}
-        <span
-          className="text-[10px] font-mono text-white/50 tracking-wider font-bold select-none shrink-0"
-          style={{ textShadow: '0 1px 4px #000' }}
-        >
-          {formatTime(duration)}
-        </span>
-      </div>
-    );
-  }, [duration, currentTime, buffered, loopA, loopB, handleVerticalScrubPointerDown, handleVerticalScrubPointerMove, handleVerticalScrubPointerUp]);
-
   return (
     <div
       ref={playerContainerRef}
@@ -1436,60 +1288,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         </div>
       )}
 
-      {/* 2.5 Swipe Left-Right Gesture Scrubbing Overlay with Frame Preview */}
-      {gestureSeek.isVisible && (
-        <div
-          className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none transition-all duration-300 transform ${
-            gestureSeek.isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-          }`}
-        >
-          <div className="flex flex-col items-center gap-3 p-3 sm:p-4 rounded-none bg-black/90 backdrop-blur-2xl border border-white/20 shadow-[0_20px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(0,229,255,0.3)] w-[240px] sm:w-[280px]">
-            {/* Video Frame Preview Box */}
-            <div className="w-full aspect-video rounded-none overflow-hidden border border-white/15 bg-black relative shadow-lg">
-              <video
-                ref={gesturePreviewVideoRef}
-                src={gestureSeek.isActive ? streamUrl : undefined}
-                preload="none"
-                muted
-                playsInline
-                crossOrigin="anonymous"
-                className="w-full h-full object-cover pointer-events-none bg-black"
-              />
-
-              {/* Direction Pulse Badge */}
-              <div className="absolute top-2 left-2 z-10 flex items-center gap-1 px-2.5 py-1 rounded-none bg-black/75 backdrop-blur-md border border-white/10 text-[11px] font-mono text-white">
-                {gestureSeek.icon === 'forward' ? (
-                  <ChevronsRight className="w-3.5 h-3.5 text-white animate-pulse" />
-                ) : (
-                  <ChevronsLeft className="w-3.5 h-3.5 text-white animate-pulse" />
-                )}
-                <span className="font-bold tracking-wider">{gestureSeek.icon === 'forward' ? 'FORWARD' : 'REWIND'}</span>
-              </div>
-
-              {/* Live Delta Pill */}
-              <div className="absolute bottom-2 right-2 z-10 px-2.5 py-1 rounded-none bg-black/80 backdrop-blur-md border border-white/10 text-xs font-mono font-bold text-white shadow">
-                <span className="text-white">{formatDelta(gestureSeek.deltaSeconds)}</span>
-              </div>
-            </div>
-
-            {/* Target Timestamp / Total Duration */}
-            <div className="flex items-center justify-between w-full px-1 text-xs font-mono font-bold tracking-wider text-zinc-300">
-              <span className="text-white text-sm">{formatTime(gestureSeek.targetTime)}</span>
-              <span className="text-zinc-500 font-normal">/ {formatTime(duration)}</span>
-            </div>
-
-            {/* Mini Progress Bar in Overlay */}
-            {duration > 0 && (
-              <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-[#00f0ff] shadow-[0_0_8px_rgba(0, 240, 255,0.6)] transition-all duration-75"
-                  style={{ width: `${Math.max(0, Math.min(100, (gestureSeek.targetTime / duration) * 100))}%` }}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Floating swipe-seek preview box removed — main video itself displays every frame live */}
 
       {/* 3. Video Stage: Desktop Centered Cinema Card vs Mobile / Portrait Centered Card */}
       <div
@@ -1853,19 +1652,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           )}
 
         </div>
-
-          {/* Desktop Vertical Time Slider — 80% of video height, spaced to the right of the video edge */}
-          {isDesktop && duration > 0 && !isFullscreen && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              style={{ transform: showHud ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
-              className={`absolute left-[calc(100%+28px)] sm:left-[calc(100%+36px)] top-1/2 h-[80%] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-                showHud ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-              }`}
-            >
-              {renderVerticalScrubberBar()}
-            </div>
-          )}
       </div>
 
         {/* Lower Empty Space on Portrait Screens: Tap to Close */}
@@ -1883,47 +1669,51 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
       {/* 4. Top Floating Control Tray removed on portrait — merged into single bottom-right control box */}
 
-      {/* Tablet Vertical Time Slider (Right Middle — visible on both portrait & landscape tablets) */}
-      {isTablet && duration > 0 && !isFullscreen && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{ transform: showHud ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
-          className={`fixed right-14 sm:right-16 top-1/2 h-[64vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-            showHud ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          {renderVerticalScrubberBar()}
-        </div>
-      )}
+      {/* Separate vertical time sliders removed — the control box itself is now the live Blue Fill time slider */}
 
-      {/* Mobile Phone Portrait Vertical Time Slider (Bottom Left Side, Taller) */}
-      {isPhonePortrait && duration > 0 && !isFullscreen && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className={`fixed left-3.5 bottom-5 h-[280px] max-h-[40vh] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-            showHud ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
-          }`}
-        >
-          {renderVerticalScrubberBar()}
-        </div>
-      )}
-
-      {/* Rotated Phone Landscape / Fullscreen Vertical Time Slider */}
-      {((!isDesktop && !isTablet && !isPhonePortrait && duration > 0) || (isFullscreen && duration > 0)) && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{ transform: showHud ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
-          className={`fixed right-14 sm:right-16 top-1/2 h-[60vh] max-h-[360px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-            showHud ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          {renderVerticalScrubberBar()}
-        </div>
-      )}
-
-      {/* 5. Universal Floating Control Tray (Bottom Left Corner on Desktop & Tablets / Bottom on Mobile) */}
+      {/* 5. Universal Floating Control Tray (IS the live time slider: black -> Blue Fill left-to-right) */}
       <div
-        onPointerDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          if ((e.target as HTMLElement).closest('button') || !duration) return;
+          isDraggingProgress.current = true;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const seekTime = pct * duration;
+          if (videoRef.current) videoRef.current.currentTime = seekTime;
+          setCurrentTime(seekTime);
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {}
+          resetHudTimer();
+        }}
+        onPointerMove={(e) => {
+          if (!isDraggingProgress.current || !duration) return;
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const seekTime = pct * duration;
+          if (videoRef.current) videoRef.current.currentTime = seekTime;
+          setCurrentTime(seekTime);
+          resetHudTimer();
+        }}
+        onPointerUp={(e) => {
+          if (!isDraggingProgress.current) return;
+          e.stopPropagation();
+          isDraggingProgress.current = false;
+          try {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          } catch {}
+          hapticLight();
+          resetHudTimer();
+        }}
+        onPointerCancel={(e) => {
+          if (!isDraggingProgress.current) return;
+          isDraggingProgress.current = false;
+          try {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          } catch {}
+        }}
         onClick={(e) => e.stopPropagation()}
         style={{
           transform: `translateY(${showHud ? '0px' : '16px'})`,
@@ -1934,10 +1724,27 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           isPortrait && !isFullscreen
             ? 'bottom-5 right-3.5 gap-1 p-1.5'
             : 'bottom-4 left-4 sm:bottom-6 sm:left-6 gap-2 p-2'
-        } z-50 flex items-center rounded-none bg-black/45 backdrop-blur-md border-0 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.45)] pointer-events-auto transition-all duration-300 max-w-[calc(100vw-2rem)] overflow-hidden select-none ${
+        } z-50 flex items-center rounded-none bg-black/70 backdrop-blur-md border border-white/10 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 max-w-[calc(100vw-2rem)] overflow-hidden select-none cursor-ew-resize [&>*:not(.ctrl-progress-layer)]:relative [&>*:not(.ctrl-progress-layer)]:z-10 ${
           showHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
+          {/* Live Blue Fill progress layer behind all controls */}
+          <div
+            className="ctrl-progress-layer absolute top-0 bottom-0 left-0 pointer-events-none z-0"
+            style={{
+              width: `${duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0}%`,
+              background: 'linear-gradient(90deg, rgba(14, 165, 233, 0.36) 0%, rgba(37, 99, 235, 0.62) 100%)',
+              transition: isDraggingProgress.current || gestureSeek.isActive ? 'none' : 'width 0.1s linear',
+            }}
+          >
+            <div
+              className="absolute top-0 bottom-0 right-0 w-[2px]"
+              style={{
+                background: '#38bdf8',
+                boxShadow: '0 0 10px rgba(56, 189, 248, 0.95)',
+              }}
+            />
+          </div>
           {/* Play / Pause Toggle (Laser Shimmer Outline) */}
           <button
             type="button"
