@@ -796,17 +796,19 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
         onPointerCancel={() => handleVideoPointerCancel(idx)}
         style={{
           touchAction: 'pan-y',
-          ...(isDesktop
+          ...(isDesktop || !isPhonePortrait
             ? isLandscape
               ? {
                   width: '100%',
-                  height: '100%',
+                  height: '100dvh',
+                  maxHeight: '100dvh',
                   aspectRatio: `${currentRatio}`,
                 }
               : {
-                  width: 'calc(100vh * (9 / 16))',
-                  maxWidth: 'calc(100vh * (9 / 16))',
-                  height: '100vh',
+                  width: 'calc(100dvh * (9 / 16))',
+                  maxWidth: 'min(100vw, calc(100dvh * (9 / 16)))',
+                  height: '100dvh',
+                  maxHeight: '100dvh',
                 }
             : isWindowFullscreen
               ? {
@@ -838,7 +840,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
         className={`relative z-20 flex items-center justify-center cursor-pointer pointer-events-auto select-none overflow-hidden ${
           isLandscape
             ? 'rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-transparent'
-            : isDesktop || isWindowFullscreen
+            : isDesktop || !isPhonePortrait || isWindowFullscreen
             ? 'h-full max-h-screen rounded-none border-0 shadow-[-20px_0_35px_rgba(0,0,0,0.7),20px_0_35px_rgba(0,0,0,0.7)] bg-transparent'
             : 'rounded-none border-0 shadow-[0_24px_60px_rgba(0,0,0,0.72)] bg-transparent'
         } ${
