@@ -654,7 +654,7 @@ function buildOfflineHtml() {
           closeLogin();
           return;
         }
-        if(!isPortrait&&e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+        if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
           var t=e.target;
           if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
           e.preventDefault();
