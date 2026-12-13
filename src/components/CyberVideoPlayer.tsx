@@ -1747,8 +1747,9 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {isDesktop && duration > 0 && !isFullscreen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`fixed right-14 sm:right-16 top-1/2 -translate-y-1/2 h-[76vh] max-h-[760px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-            showHud ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
+          style={{ transform: showHud ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
+          className={`fixed right-14 sm:right-16 top-1/2 h-[76vh] max-h-[760px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+            showHud ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
           }`}
         >
           {renderVerticalScrubberBar()}
@@ -1759,8 +1760,9 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {isTablet && duration > 0 && !isFullscreen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`fixed right-14 sm:right-16 top-1/2 -translate-y-1/2 h-[64vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-            showHud ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
+          style={{ transform: showHud ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
+          className={`fixed right-14 sm:right-16 top-1/2 h-[64vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+            showHud ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
           }`}
         >
           {renderVerticalScrubberBar()}
@@ -1783,8 +1785,9 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {((!isDesktop && !isTablet && !isPhonePortrait && duration > 0) || (isFullscreen && duration > 0)) && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`fixed right-3.5 top-1/2 -translate-y-1/2 h-[60vh] max-h-[360px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-            showHud ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
+          style={{ transform: showHud ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
+          className={`fixed right-14 sm:right-16 top-1/2 h-[60vh] max-h-[360px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+            showHud ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
           }`}
         >
           {renderVerticalScrubberBar()}
