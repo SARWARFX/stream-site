@@ -329,6 +329,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const activeVideoElRef = useRef<HTMLVideoElement | null>(null);
   const lastVideoElRef = useRef<HTMLVideoElement | null>(null);
+  const allCreatedVideosRef = useRef<Set<HTMLVideoElement>>(new Set());
   const isClosingRef = useRef<boolean>(false);
   const isPausedByUserRef = useRef<boolean>(false);
   const sliderPreviewVideoRef = useRef<HTMLVideoElement>(null);
@@ -541,7 +542,14 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       setIsPlaying(true);
     } else {
       isPausedByUserRef.current = true;
-      v.pause();
+      allCreatedVideosRef.current.forEach((vid) => {
+        try {
+          vid.pause();
+        } catch {}
+      });
+      try {
+        v.pause();
+      } catch {}
       setIsPlaying(false);
     }
     resetHudTimer();
@@ -951,6 +959,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       gestureFadeTimeoutRef.current = null;
     }
     const candidates = new Set<HTMLVideoElement | null>([
+      ...allCreatedVideosRef.current,
       lastVideoElRef.current,
       activeVideoElRef.current,
       videoRef.current,
@@ -958,6 +967,18 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       gesturePreviewVideoRef.current,
     ]);
     candidates.forEach((el) => killVideoElement(el));
+    allCreatedVideosRef.current.clear();
+    // Hard order: silence any stray unmuted <video> or <audio> anywhere in the document
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll<HTMLMediaElement>('video, audio').forEach((media) => {
+        if (!media.muted && !media.paused) {
+          try {
+            media.muted = true;
+            media.pause();
+          } catch {}
+        }
+      });
+    }
     lastVideoElRef.current = null;
     releasePlayerWakeLock().catch(() => {});
   }, [killVideoElement]);
@@ -1167,14 +1188,22 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     }
   }, [repeatMode, playlist, item, onSelectItem]);
 
-  // Stable callback ref so React never thrashes null->el on re-renders and unmount cleanup always finds the element
+  // Stable callback ref that tracks EVERY created <video> and immediately kills any previous detached element
   const attachVideoRef = useCallback((el: HTMLVideoElement | null) => {
     (videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = el;
     activeVideoElRef.current = el;
     if (el) {
+      // Immediately silence, pause, and unload every previously attached <video> (prevents ghost audio on key change)
+      allCreatedVideosRef.current.forEach((prev) => {
+        if (prev !== el) {
+          killVideoElement(prev);
+          allCreatedVideosRef.current.delete(prev);
+        }
+      });
+      allCreatedVideosRef.current.add(el);
       lastVideoElRef.current = el;
     }
-  }, []);
+  }, [killVideoElement]);
 
   if (!isOpen || !item) return null;
 

@@ -159,6 +159,19 @@ function App() {
   }, []);
 
   const handleCloseModal = useCallback((type?: 'theater' | 'lightbox' | 'shorts' | 'viewAll', fromPopState = false) => {
+    // 0. Hard order: immediately silence and pause any unmuted video/audio on the page before unmounting
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll<HTMLMediaElement>('video, audio').forEach((media) => {
+        if (!media.muted) {
+          try {
+            media.muted = true;
+            media.pause();
+            media.removeAttribute('src');
+            media.load();
+          } catch {}
+        }
+      });
+    }
     // 1. Immediately reset all modal states to completely unmount players
     setTheaterState({ isOpen: false, item: null, playlist: [] });
     setShortsState({ isOpen: false, shorts: [], initialIndex: 0 });
