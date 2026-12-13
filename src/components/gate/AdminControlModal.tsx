@@ -290,6 +290,42 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
 
   const handleUpload = async () => {
     if (selectedFiles.length === 0 || uploading) return;
+
+    const conn =
+      typeof navigator !== 'undefined'
+        ? (navigator as any).connection ||
+          (navigator as any).mozConnection ||
+          (navigator as any).webkitConnection
+        : null;
+    const isMobileData =
+      Boolean(
+        conn &&
+          (conn.type === 'cellular' ||
+            conn.saveData === true ||
+            conn.effectiveType === '2g' ||
+            conn.effectiveType === 'slow-2g')
+      ) ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-data: reduce)').matches);
+
+    const LIMIT_200MB = 200 * 1024 * 1024;
+    const isVideoOrShortTab =
+      /^Video Clips(\/|$)/i.test(targetFolder) || /^Shorts(\/|$)/i.test(targetFolder);
+    const hasLargeVideo = selectedFiles.some((f) => {
+      const isVid =
+        (f.type && f.type.startsWith('video/')) ||
+        /\.(mp4|mov|mkv|webm|avi|m4v|3gp)$/i.test(f.name || '') ||
+        isVideoOrShortTab;
+      return isVid && f.size > LIMIT_200MB;
+    });
+
+    if (isMobileData && hasLargeVideo) {
+      const proceed = window.confirm(
+        'You are on mobile data and selected a video/short larger than 200 MB. You should upload it later when connected to Wi-Fi.\n\nDo you still want to upload now?'
+      );
+      if (!proceed) return;
+    }
     setUploading(true);
     setUploadPhase('hashing');
     setProgressPct(0);
