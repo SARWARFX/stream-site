@@ -1010,11 +1010,11 @@ function buildOfflineHtml() {
         var LIMIT_200MB=200*1024*1024;
         var isVideoOrShortFolder=tabSel.value==="Video Clips"||tabSel.value==="Shorts";
         var largeVideo=selectedFiles.some(function(f){
-          var isVid=(f.type&&f.type.indexOf("video/")===0)||/\.(mp4|mov|mkv|webm|avi|m4v|3gp)$/i.test(f.name||"")||isVideoOrShortFolder;
+          var isVid=(f.type&&f.type.indexOf("video/")===0)||/\\.(mp4|mov|mkv|webm|avi|m4v|3gp)$/i.test(f.name||"")||isVideoOrShortFolder;
           return isVid&&f.size>LIMIT_200MB;
         });
         if(isMobileData&&largeVideo){
-          var proceed=window.confirm("You are on mobile data and selected a video/short larger than 200 MB. You should upload it later when connected to Wi-Fi.\n\nDo you still want to upload now?");
+          var proceed=window.confirm("You are on mobile data and selected a video/short larger than 200 MB. You should upload it later when connected to Wi-Fi.\\n\\nDo you still want to upload now?");
           if(!proceed)return;
         }
         isUploading=true;upStartBtn.disabled=true;upStartBtn.className="up-btn busy";
