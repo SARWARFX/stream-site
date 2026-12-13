@@ -596,12 +596,6 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
         }
       }
       if (e.key === 'm' || e.key === 'M') setIsMuted((prev) => !prev);
-      if (e.key === 'w' || e.key === 'W') {
-        const currentLandscape = !!landscapeMap[activeIndex];
-        const nextState = !currentLandscape;
-        setLandscapeMap((prev) => ({ ...prev, [activeIndex]: nextState }));
-        setAspectRatioMap((prev) => ({ ...prev, [activeIndex]: nextState ? 16 / 9 : 9 / 16 }));
-      }
       if (e.key === 'f' || e.key === 'F') {
         if (e.cancelable) e.preventDefault();
         const docEl = document.documentElement as HTMLElement & {
@@ -621,14 +615,14 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
           }
         }
       }
-      if (e.key === ' ' || e.key === 'k' || e.key === 'K') {
+      if (e.key === ' ') {
         if (e.cancelable) e.preventDefault();
         togglePlay();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, activeIndex, onClose, isWideScreen, isDesktop, goToShortIndex, shorts.length, togglePlay, landscapeMap]);
+  }, [isOpen, activeIndex, onClose, isWideScreen, isDesktop, goToShortIndex, shorts.length, togglePlay]);
 
   // Initial index accurate scrolling and playback on mount
   useEffect(() => {

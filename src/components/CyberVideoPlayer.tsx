@@ -990,13 +990,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (showSidebar) {
-          setShowSidebar(false);
-        } else if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        } else {
-          handleClose();
-        }
+        handleClose();
       } else if (e.key === ' ') {
         if (e.cancelable) e.preventDefault();
         togglePlay();
@@ -1008,22 +1002,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         handleFullscreenToggle();
       } else if (e.key === 'm' || e.key === 'M') {
         handleToggleMute();
-      } else if (e.key === '>' || (e.shiftKey && e.key === '.') || e.key === ']') {
-        if (e.cancelable) e.preventDefault();
-        const curIdx = PLAYBACK_SPEED_OPTIONS.indexOf(playbackSpeed);
-        const nextSpeed = curIdx >= 0 && curIdx < PLAYBACK_SPEED_OPTIONS.length - 1
-          ? PLAYBACK_SPEED_OPTIONS[curIdx + 1]
-          : playbackSpeed;
-        applyPlaybackSpeed(nextSpeed);
-        resetHudTimer();
-      } else if (e.key === '<' || (e.shiftKey && e.key === ',') || e.key === '[') {
-        if (e.cancelable) e.preventDefault();
-        const curIdx = PLAYBACK_SPEED_OPTIONS.indexOf(playbackSpeed);
-        const prevSpeed = curIdx > 0
-          ? PLAYBACK_SPEED_OPTIONS[curIdx - 1]
-          : playbackSpeed;
-        applyPlaybackSpeed(prevSpeed);
-        resetHudTimer();
       }
     };
 
@@ -1031,7 +1009,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose, togglePlay, seekBy, handleFullscreenToggle, handleToggleMute, playbackSpeed, applyPlaybackSpeed, resetHudTimer, handleClose, showSidebar]);
+  }, [isOpen, togglePlay, seekBy, handleFullscreenToggle, handleToggleMute, handleClose]);
 
   // Handle Download
   const handleDownload = async () => {
