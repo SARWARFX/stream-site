@@ -633,7 +633,17 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
 
   const renderPerimeterScrubberBar = useCallback((idx: number) => {
     const progressPct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
-    const gradId = `shorts-perim-neon-${idx}`;
+    const t = progressPct / 100;
+    const ratio = aspectRatioMap[idx] || (landscapeMap[idx] ? 16 / 9 : 9 / 16);
+    const perim = 2 * (ratio + 1);
+    const topEnd = ratio / perim;
+    const rightEnd = (ratio + 1) / perim;
+    const bottomEnd = (2 * ratio + 1) / perim;
+
+    const topFill = Math.max(0, Math.min(1, t / topEnd)) * 100;
+    const rightFill = Math.max(0, Math.min(1, (t - topEnd) / (rightEnd - topEnd))) * 100;
+    const bottomFill = Math.max(0, Math.min(1, (t - rightEnd) / (bottomEnd - rightEnd))) * 100;
+    const leftFill = Math.max(0, Math.min(1, (t - bottomEnd) / (1 - bottomEnd))) * 100;
 
     const makeEdgeHandlers = (edge: 'top' | 'right' | 'bottom' | 'left') => ({
       onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
@@ -669,59 +679,83 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
       onClick: (e: React.MouseEvent) => e.stopPropagation(),
     });
 
+    const glow = '0 0 8px rgba(168, 85, 247, 0.72)';
+
     return (
-      <>
-        <svg
-          className={`pointer-events-none absolute -inset-[2px] w-[calc(100%+4px)] h-[calc(100%+4px)] overflow-visible z-30 ${
-            progressPct >= 99 ? 'animate-slider-end-glow' : ''
-          }`}
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="50%" stopColor="#a855f7" />
-              <stop offset="100%" stopColor="#ec4899" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M 0 0 H 100 V 100 H 0 Z"
-            pathLength={100}
-            fill="none"
-            stroke="rgba(255,255,255,0.16)"
-            strokeWidth={3}
-            vectorEffect="non-scaling-stroke"
+      <div
+        className={`pointer-events-none absolute -inset-[2px] z-30 ${
+          progressPct >= 99 ? 'animate-slider-end-glow' : ''
+        }`}
+        aria-hidden="true"
+      >
+        {/* Dim track rails on all 4 edges */}
+        <div className="absolute top-0 left-0 right-0 h-[3px]" style={{ background: 'rgba(255,255,255,0.16)' }} />
+        <div className="absolute top-0 right-0 bottom-0 w-[3px]" style={{ background: 'rgba(255,255,255,0.16)' }} />
+        <div className="absolute bottom-0 left-0 right-0 h-[3px]" style={{ background: 'rgba(255,255,255,0.16)' }} />
+        <div className="absolute top-0 left-0 bottom-0 w-[3px]" style={{ background: 'rgba(255,255,255,0.16)' }} />
+
+        {/* 1. Top edge fill: Top-Left -> Top-Right */}
+        {topFill > 0 && (
+          <div
+            className="absolute top-0 left-0 h-[4px]"
+            style={{
+              width: `${topFill}%`,
+              background: 'linear-gradient(90deg, #38bdf8 0%, #6366f1 100%)',
+              boxShadow: glow,
+            }}
           />
-          <path
-            d="M 0 0 H 100 V 100 H 0 Z"
-            pathLength={100}
-            fill="none"
-            stroke={`url(#${gradId})`}
-            strokeWidth={4}
-            strokeLinecap="butt"
-            strokeDasharray="100"
-            strokeDashoffset={100 - progressPct}
-            vectorEffect="non-scaling-stroke"
-            style={{ filter: 'drop-shadow(0 0 6px rgba(168, 85, 247, 0.72))' }}
+        )}
+
+        {/* 2. Right edge fill: Top-Right -> Bottom-Right */}
+        {rightFill > 0 && (
+          <div
+            className="absolute top-0 right-0 w-[4px]"
+            style={{
+              height: `${rightFill}%`,
+              background: 'linear-gradient(180deg, #6366f1 0%, #a855f7 55%, #ec4899 100%)',
+              boxShadow: glow,
+            }}
           />
-        </svg>
+        )}
+
+        {/* 3. Bottom edge fill: Bottom-Right -> Bottom-Left */}
+        {bottomFill > 0 && (
+          <div
+            className="absolute bottom-0 right-0 h-[4px]"
+            style={{
+              width: `${bottomFill}%`,
+              background: 'linear-gradient(270deg, #ec4899 0%, #a855f7 100%)',
+              boxShadow: glow,
+            }}
+          />
+        )}
+
+        {/* 4. Left edge fill: Bottom-Left -> Top-Left */}
+        {leftFill > 0 && (
+          <div
+            className="absolute bottom-0 left-0 w-[4px]"
+            style={{
+              height: `${leftFill}%`,
+              background: 'linear-gradient(0deg, #a855f7 0%, #38bdf8 100%)',
+              boxShadow: glow,
+            }}
+          />
+        )}
 
         {/* Subtle start/end marker at Top-Left corner (no arrow) */}
         <div
-          className="pointer-events-none absolute -top-[3px] -left-[3px] w-[6px] h-[6px] z-30"
+          className="absolute -top-[1px] -left-[1px] w-[6px] h-[6px]"
           style={{ background: '#38bdf8', boxShadow: '0 0 8px rgba(56, 189, 248, 0.9)' }}
         />
 
         {/* Interactive scrub hitboxes along all 4 edges */}
-        <div className="pointer-events-auto absolute -top-3 left-0 right-0 h-6 z-30 cursor-pointer touch-none" {...makeEdgeHandlers('top')} />
-        <div className="pointer-events-auto absolute top-0 -right-3 bottom-0 w-6 z-30 cursor-pointer touch-none" {...makeEdgeHandlers('right')} />
-        <div className="pointer-events-auto absolute -bottom-3 left-0 right-0 h-6 z-30 cursor-pointer touch-none" {...makeEdgeHandlers('bottom')} />
-        <div className="pointer-events-auto absolute top-0 -left-3 bottom-0 w-6 z-30 cursor-pointer touch-none" {...makeEdgeHandlers('left')} />
-      </>
+        <div className="pointer-events-auto absolute -top-3 left-0 right-0 h-6 cursor-pointer touch-none" {...makeEdgeHandlers('top')} />
+        <div className="pointer-events-auto absolute top-0 -right-3 bottom-0 w-6 cursor-pointer touch-none" {...makeEdgeHandlers('right')} />
+        <div className="pointer-events-auto absolute -bottom-3 left-0 right-0 h-6 cursor-pointer touch-none" {...makeEdgeHandlers('bottom')} />
+        <div className="pointer-events-auto absolute top-0 -left-3 bottom-0 w-6 cursor-pointer touch-none" {...makeEdgeHandlers('left')} />
+      </div>
     );
-  }, [duration, currentTime, handlePerimeterScrubSeek]);
+  }, [duration, currentTime, aspectRatioMap, landscapeMap, handlePerimeterScrubSeek]);
 
   // Break the infinite fallback loop (Single-shot fallback per itemKey)
   const handleVideoError = useCallback((idx: number, item: StageMediaItem, currentSrc: string) => {
