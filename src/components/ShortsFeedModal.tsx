@@ -1598,14 +1598,12 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                   {renderVideoCard(item, idx, idx === activeIndex)}
                   {/* Portrait Phone (Not Fullscreen): 4-Corner Perimeter Cyber Neon Slider (TL -> TR -> BR -> BL -> TL, no arrow) */}
                   {!isWindowFullscreen && isPhonePortrait && idx === activeIndex && duration > 0 && renderPerimeterScrubberBar(idx)}
-                  {/* Tablet / Landscape Phone Outside Vertical Time Slider (matches Desktop right-edge positioning) */}
+                  {/* Tablet / Landscape Phone Outside Vertical Time Slider (matches Desktop right-edge positioning, always visible) */}
                   {!isWindowFullscreen && !isPhonePortrait && !landscapeMap[idx] && idx === activeIndex && duration > 0 && (
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      style={{ transform: isTrayVisible ? 'translateY(-50%)' : 'translateY(calc(-50% + 8px))' }}
-                      className={`absolute left-[calc(100%+14px)] sm:left-[calc(100%+20px)] top-1/2 h-[68vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-                        isTrayVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-                      }`}
+                      style={{ transform: 'translateY(-50%)' }}
+                      className="absolute left-[calc(100%+14px)] sm:left-[calc(100%+20px)] top-1/2 h-[68vh] max-h-[640px] z-30 flex items-center select-none opacity-100 pointer-events-auto"
                     >
                       {renderVerticalScrubberBar(idx)}
                     </div>
