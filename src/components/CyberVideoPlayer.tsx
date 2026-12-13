@@ -1494,9 +1494,11 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {/* 3. Video Stage: Desktop Centered Cinema Card vs Mobile / Portrait Centered Card */}
       <div
         className={
-          isDesktop
+          isFullscreen
+            ? "fixed inset-0 z-20 w-full h-full flex items-center justify-center p-0 pointer-events-none select-none overflow-hidden"
+            : isDesktop
             ? "fixed inset-0 z-20 flex items-center justify-center p-6 sm:p-10 pb-24 pointer-events-none select-none"
-            : isPortrait && !isFullscreen
+            : isPortrait
             ? "fixed inset-0 z-20 flex flex-col items-center justify-between pointer-events-none select-none"
             : "absolute inset-0 w-full h-full flex items-center justify-center touch-none overflow-hidden z-20 pointer-events-none"
         }
@@ -1510,11 +1512,13 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
         <div
           className={
-            isDesktop
+            isFullscreen
+              ? "pointer-events-auto relative w-full h-full flex items-center justify-center overflow-hidden z-20"
+              : isDesktop
               ? isVerticalVideo
                 ? "pointer-events-auto relative flex flex-col items-center justify-center cursor-default select-none shrink-0 z-20"
                 : "pointer-events-auto relative w-full max-w-[min(84vw,calc(72vh*(16/9)))] flex flex-col items-center justify-center cursor-default select-none shrink-0 z-20"
-              : isPortrait && !isFullscreen
+              : isPortrait
               ? "pointer-events-auto relative flex flex-col items-center justify-center cursor-default select-none shrink-0 z-20"
               : "pointer-events-auto relative w-full h-full flex items-center justify-center overflow-hidden"
           }
@@ -1547,11 +1551,13 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
                 : undefined
             }
             className={
-              isDesktop
+              isFullscreen
+                ? "relative w-full h-full flex items-center justify-center bg-black overflow-hidden"
+                : isDesktop
                 ? isVerticalVideo
                   ? "relative rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-black overflow-hidden flex items-center justify-center"
                   : "relative w-full max-h-[72vh] aspect-[16/9] rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-black overflow-hidden flex items-center justify-center"
-                : isPortrait && !isFullscreen
+                : isPortrait
                 ? "relative rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-black overflow-hidden flex items-center justify-center"
                 : "relative w-full h-full flex items-center justify-center overflow-hidden"
             }
