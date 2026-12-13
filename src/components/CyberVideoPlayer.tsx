@@ -1750,11 +1750,23 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
       {/* 4. Top Floating Control Tray removed on portrait — merged into single bottom-right control box */}
 
-      {/* Tablet Vertical Time Slider (Middle Right Side) */}
+      {/* Desktop Vertical Time Slider (Right Middle, Much Taller) */}
+      {isDesktop && duration > 0 && !isFullscreen && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`fixed right-5 sm:right-6 top-1/2 -translate-y-1/2 h-[76vh] max-h-[760px] z-30 flex items-center select-none transition-all duration-300 ${
+            showHud ? 'opacity-100 translate-x-0 pointer-events-auto' : 'opacity-0 translate-x-3 pointer-events-none'
+          }`}
+        >
+          {renderVerticalScrubberBar()}
+        </div>
+      )}
+
+      {/* Tablet Vertical Time Slider (Middle Right Side, Taller) */}
       {isTablet && duration > 0 && !isFullscreen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`fixed right-4 sm:right-6 top-1/2 -translate-y-1/2 h-[50vh] max-h-[460px] z-30 flex items-center select-none transition-all duration-300 ${
+          className={`fixed right-4 sm:right-6 top-1/2 -translate-y-1/2 h-[64vh] max-h-[640px] z-30 flex items-center select-none transition-all duration-300 ${
             showHud ? 'opacity-100 translate-x-0 pointer-events-auto' : 'opacity-0 translate-x-3 pointer-events-none'
           }`}
         >
