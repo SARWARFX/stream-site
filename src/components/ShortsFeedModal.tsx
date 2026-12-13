@@ -1000,18 +1000,19 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
             isTrayVisible ? 'opacity-100 translate-x-0 pointer-events-auto' : 'opacity-0 translate-x-5 pointer-events-none'
           }`}
         >
-          {/* Close Button at Top */}
+          {/* Volume / Mute Toggle Button at Top */}
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onClose();
+              setIsMuted((prev) => !prev);
+              hapticLight();
             }}
-            className="reticle-btn reticle-btn-close w-8 h-8 flex items-center justify-center shrink-0 cursor-pointer text-slate-300 hover:text-white border-0"
-            title="Close (Esc)"
-            aria-label="Close shorts player"
+            className="reticle-btn w-8 h-8 flex items-center justify-center shrink-0 cursor-pointer text-slate-300 hover:text-white border-0"
+            title={isMuted ? 'Unmute (M)' : 'Mute (M)'}
+            aria-label={isMuted ? 'Unmute' : 'Mute'}
           >
-            <LaserCloseIcon size={20} />
+            <LaserVolumeIcon size={20} isMuted={isMuted} />
           </button>
 
           {/* Divider line */}
@@ -1093,19 +1094,18 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
             {landscapeMap[activeIndex] ? '16:9' : '9:16'}
           </div>
 
-          {/* Volume / Mute Toggle Button */}
+          {/* Close Button at Bottom */}
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setIsMuted((prev) => !prev);
-              hapticLight();
+              onClose();
             }}
-            className="reticle-btn w-8 h-8 flex items-center justify-center shrink-0 cursor-pointer text-slate-300 hover:text-white border-0"
-            title={isMuted ? 'Unmute (M)' : 'Mute (M)'}
-            aria-label={isMuted ? 'Unmute' : 'Mute'}
+            className="reticle-btn reticle-btn-close w-8 h-8 flex items-center justify-center shrink-0 cursor-pointer text-slate-300 hover:text-white border-0"
+            title="Close (Esc)"
+            aria-label="Close shorts player"
           >
-            <LaserVolumeIcon size={20} isMuted={isMuted} />
+            <LaserCloseIcon size={20} />
           </button>
         </div>
       ) : (
