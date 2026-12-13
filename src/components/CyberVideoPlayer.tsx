@@ -1723,17 +1723,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             </div>
           )}
 
-          {/* Desktop Outside Vertical Time Slider (At the very right side of the VideoPlayer) */}
-          {isDesktop && duration > 0 && !isFullscreen && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className={`absolute left-[calc(100%+16px)] sm:left-[calc(100%+24px)] top-1/2 -translate-y-1/2 h-[55vh] max-h-[520px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
-                showHud ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
-              }`}
-            >
-              {renderVerticalScrubberBar()}
-            </div>
-          )}
+          {/* Duplicate inside-stage desktop slider removed — single right-middle fixed slider below */}
 
         </div>
       </div>
@@ -1757,7 +1747,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {isDesktop && duration > 0 && !isFullscreen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`fixed right-5 sm:right-6 top-1/2 -translate-y-1/2 h-[76vh] max-h-[760px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+          className={`fixed right-14 sm:right-16 top-1/2 -translate-y-1/2 h-[76vh] max-h-[760px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
             showHud ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
           }`}
         >
@@ -1765,11 +1755,11 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         </div>
       )}
 
-      {/* Tablet Vertical Time Slider (Middle Right Side, Taller) */}
+      {/* Tablet Vertical Time Slider (Right Middle, Taller) */}
       {isTablet && duration > 0 && !isFullscreen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`fixed right-4 sm:right-6 top-1/2 -translate-y-1/2 h-[64vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+          className={`fixed right-14 sm:right-16 top-1/2 -translate-y-1/2 h-[64vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
             showHud ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
           }`}
         >
