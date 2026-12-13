@@ -170,18 +170,22 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     return playlist.findIndex((v) => v.id === item.id || v.url === item.url);
   }, [item, playlist]);
 
-  const goToNextItem = useCallback(() => {
+  const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | 'up' | 'down' | null>(null);
+
+  const goToNextItem = useCallback((dir: 'next' | 'up' = 'next') => {
     if (playlist.length === 0 || !onSelectItem) return;
     if (currentPlaylistIndex >= 0 && currentPlaylistIndex < playlist.length - 1) {
       hapticLight();
+      setSlideDirection(dir);
       onSelectItem(playlist[currentPlaylistIndex + 1]);
     }
   }, [playlist, currentPlaylistIndex, onSelectItem]);
 
-  const goToPrevItem = useCallback(() => {
+  const goToPrevItem = useCallback((dir: 'prev' | 'down' = 'prev') => {
     if (playlist.length === 0 || !onSelectItem) return;
     if (currentPlaylistIndex > 0) {
       hapticLight();
+      setSlideDirection(dir);
       onSelectItem(playlist[currentPlaylistIndex - 1]);
     }
   }, [playlist, currentPlaylistIndex, onSelectItem]);
@@ -666,9 +670,9 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     } else if (drag.isLockedVertical) {
       const dy = e.clientY - drag.startY;
       if (dy < -50) {
-        goToNextItem();
+        goToNextItem('up');
       } else if (dy > 50) {
-        goToPrevItem();
+        goToPrevItem('down');
       }
     } else if (!drag.hasMovedPastThreshold && !drag.isLockedVertical) {
       if (singleClickTimerRef.current !== null) {
@@ -838,9 +842,9 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     } else if (drag.isLockedVertical) {
       const dy = (drag as any).lastY !== undefined ? (drag as any).lastY - drag.startY : 0;
       if (dy < -50) {
-        goToNextItem();
+        goToNextItem('up');
       } else if (dy > 50) {
-        goToPrevItem();
+        goToPrevItem('down');
       }
     }
 
@@ -1049,12 +1053,18 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       } else if (e.key === ' ') {
         if (e.cancelable) e.preventDefault();
         togglePlay();
-      } else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowUp') {
         if (e.cancelable) e.preventDefault();
-        goToNextItem();
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+        goToNextItem('up');
+      } else if (e.key === 'ArrowRight') {
         if (e.cancelable) e.preventDefault();
-        goToPrevItem();
+        goToNextItem('next');
+      } else if (e.key === 'ArrowDown') {
+        if (e.cancelable) e.preventDefault();
+        goToPrevItem('down');
+      } else if (e.key === 'ArrowLeft') {
+        if (e.cancelable) e.preventDefault();
+        goToPrevItem('prev');
       } else if (e.key === 'f' || e.key === 'F') {
         handleFullscreenToggle();
       } else if (e.key === 'm' || e.key === 'M') {
@@ -1325,8 +1335,9 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             e.stopPropagation();
           }}
         >
-          {/* Video Player Box — adapts smoothly to vertical Shorts vs landscape Clips */}
+          {/* Video Player Box — adapts smoothly to vertical Shorts vs landscape Clips + 4-way ImageViewer slide animation */}
           <div
+            key={item.id || item.url}
             style={
               !isFullscreen
                 ? isDesktop
@@ -1349,7 +1360,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
                   : undefined
                 : undefined
             }
-            className={
+            className={`${
               isFullscreen
                 ? "relative w-full h-full flex items-center justify-center bg-black overflow-hidden"
                 : isDesktop
@@ -1359,7 +1370,17 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
                 : isPortrait
                 ? "relative rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-black overflow-hidden flex items-center justify-center"
                 : "relative w-full h-full flex items-center justify-center overflow-hidden"
-            }
+            } ${
+              slideDirection === 'next'
+                ? 'animate-photo-slide-next'
+                : slideDirection === 'prev'
+                ? 'animate-photo-slide-prev'
+                : slideDirection === 'up'
+                ? 'animate-photo-slide-up'
+                : slideDirection === 'down'
+                ? 'animate-photo-slide-down'
+                : ''
+            }`}
             onPointerDown={handleStagePointerDown}
             onPointerMove={handleStagePointerMove}
             onPointerUp={handleStagePointerUp}
@@ -1810,7 +1831,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  goToPrevItem();
+                  goToPrevItem('prev');
                   resetHudTimer();
                 }}
                 disabled={currentPlaylistIndex <= 0}
@@ -1830,7 +1851,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  goToNextItem();
+                  goToNextItem('next');
                   resetHudTimer();
                 }}
                 disabled={currentPlaylistIndex >= playlist.length - 1}
