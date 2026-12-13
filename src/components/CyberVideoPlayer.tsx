@@ -1748,89 +1748,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         )}
       </div>
 
-      {/* 4. Top Floating Control Tray (Portrait Screens: Timer, Fit, PiP, Download, Close) */}
-      {isPortrait && !isFullscreen && (
-        <div
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          className={`fixed top-4 left-4 z-50 flex items-center gap-2 p-2 rounded-none bg-black/45 backdrop-blur-md border-0 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.45)] pointer-events-auto transition-all duration-300 max-w-[calc(100vw-2rem)] overflow-x-auto space-scrollbar ${
-            showHud ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'
-          }`}
-        >
-          {/* Current Time / Duration on Portrait Screens */}
-          <span
-            className="px-2 text-xs font-mono font-medium text-white/90 tracking-wider whitespace-nowrap select-none"
-            style={{ textShadow: '0 1px 4px #000, 0 0 8px #000' }}
-          >
-            {formatTime(currentTime)} <span className="text-white/40">/</span> {formatTime(duration)}
-          </span>
-
-          {/* Aspect Ratio Fit / Fill Toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              setFitMode((prev) => (prev === 'contain' ? 'cover' : 'contain'));
-              resetHudTimer();
-            }}
-            className={`reticle-btn px-2.5 h-9 rounded-none text-xs font-mono font-bold cursor-pointer border-0 ${
-              fitMode === 'cover' ? 'text-white drop-shadow-[0_0_8px_#ffffff]' : 'text-slate-400 hover:text-white'
-            }`}
-            title={fitMode === 'cover' ? 'Fill Screen Active (Click for Fit)' : 'Fit Screen Active (Click for Fill)'}
-            aria-label={`Fit mode: ${fitMode}`}
-          >
-            {fitMode === 'cover' ? 'FILL' : 'FIT'}
-          </button>
-
-          {/* Picture-in-Picture */}
-          {isPiPSupported && (
-            <button
-              type="button"
-              onClick={handleTogglePiP}
-              className="reticle-btn w-9 h-9 rounded-none cursor-pointer text-slate-300 hover:text-white border-0"
-              title="Picture-in-Picture (P)"
-              aria-label="Toggle Picture-in-Picture"
-            >
-              <PictureInPicture2 className="w-4 h-4" />
-            </button>
-          )}
-
-          {/* Download Button */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDownload();
-              resetHudTimer();
-            }}
-            disabled={isDownloading}
-            className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white disabled:opacity-40 border-0"
-            title="Download Video"
-            aria-label="Download Video"
-          >
-            {downloadSuccess ? (
-              <Check className="w-5 h-5 text-emerald-400" />
-            ) : isDownloading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-neutral-300" />
-            ) : (
-              <LaserDownloadIcon size={22} />
-            )}
-          </button>
-
-          {/* Close Button */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleClose();
-            }}
-            className="reticle-btn reticle-btn-close w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0"
-            title="Close (Esc)"
-            aria-label="Close"
-          >
-            <LaserCloseIcon size={22} />
-          </button>
-        </div>
-      )}
+      {/* 4. Top Floating Control Tray removed on portrait — merged into single bottom-right control box */}
 
       {/* Tablet Vertical Time Slider (Middle Right Side) */}
       {isTablet && duration > 0 && !isFullscreen && (
@@ -1844,12 +1762,12 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         </div>
       )}
 
-      {/* Mobile Phone Portrait Vertical Time Slider (Bottom Right Side, underneath video, above logo) */}
+      {/* Mobile Phone Portrait Vertical Time Slider (Bottom Left Side, Taller) */}
       {isPhonePortrait && duration > 0 && !isFullscreen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`fixed right-4 bottom-[76px] h-[150px] max-h-[20vh] z-30 flex items-center select-none transition-all duration-300 ${
-            showHud ? 'opacity-100 translate-x-0 pointer-events-auto' : 'opacity-0 translate-x-3 pointer-events-none'
+          className={`fixed left-3.5 bottom-5 h-[280px] max-h-[40vh] z-30 flex items-center select-none transition-all duration-300 ${
+            showHud ? 'opacity-100 translate-x-0 pointer-events-auto' : 'opacity-0 -translate-x-3 pointer-events-none'
           }`}
         >
           {renderVerticalScrubberBar()}
@@ -1879,9 +1797,9 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         }}
         className={`fixed ${
           isPortrait && !isFullscreen
-            ? 'bottom-16 sm:bottom-20 left-4'
-            : 'bottom-4 left-4 sm:bottom-6 sm:left-6'
-        } z-50 flex items-center gap-2 p-2 rounded-none bg-black/45 backdrop-blur-md border-0 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.45)] pointer-events-auto transition-all duration-300 max-w-[calc(100vw-2rem)] overflow-hidden select-none ${
+            ? 'bottom-5 right-3.5 gap-1 p-1.5'
+            : 'bottom-4 left-4 sm:bottom-6 sm:left-6 gap-2 p-2'
+        } z-50 flex items-center rounded-none bg-black/45 backdrop-blur-md border-0 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.45)] pointer-events-auto transition-all duration-300 max-w-[calc(100vw-2rem)] overflow-hidden select-none ${
           showHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
@@ -1949,23 +1867,21 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             {loopA !== null && loopB !== null ? 'A-B' : loopA !== null ? 'Set B' : 'A-B'}
           </button>
 
-          {/* Aspect Ratio Fit / Fill Toggle (Desktop, Landscape & Fullscreen) */}
-          {(!isPortrait || isFullscreen) && (
-            <button
-              type="button"
-              onClick={() => {
-                setFitMode((prev) => (prev === 'contain' ? 'cover' : 'contain'));
-                resetHudTimer();
-              }}
-              className={`reticle-btn px-2.5 h-9 rounded-none text-xs font-mono font-bold cursor-pointer border-0 ${
-                fitMode === 'cover' ? 'text-white drop-shadow-[0_0_8px_#ffffff]' : 'text-slate-400 hover:text-white'
-              }`}
-              title={fitMode === 'cover' ? 'Fill Screen Active (Click for Fit)' : 'Fit Screen Active (Click for Fill)'}
-              aria-label={`Fit mode: ${fitMode}`}
-            >
-              {fitMode === 'cover' ? 'FILL' : 'FIT'}
-            </button>
-          )}
+          {/* Aspect Ratio Fit / Fill Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              setFitMode((prev) => (prev === 'contain' ? 'cover' : 'contain'));
+              resetHudTimer();
+            }}
+            className={`reticle-btn px-2 h-9 rounded-none text-xs font-mono font-bold cursor-pointer border-0 ${
+              fitMode === 'cover' ? 'text-white drop-shadow-[0_0_8px_#ffffff]' : 'text-slate-400 hover:text-white'
+            }`}
+            title={fitMode === 'cover' ? 'Fill Screen Active (Click for Fit)' : 'Fit Screen Active (Click for Fill)'}
+            aria-label={`Fit mode: ${fitMode}`}
+          >
+            {fitMode === 'cover' ? 'FILL' : 'FIT'}
+          </button>
 
           {/* Playback Speed Popover */}
           <div className="relative">
@@ -2030,8 +1946,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             document.body
           )}
 
-          {/* Picture-in-Picture (Desktop, Landscape & Fullscreen) */}
-          {(!isPortrait || isFullscreen) && isPiPSupported && (
+          {/* Picture-in-Picture */}
+          {isPiPSupported && (
             <button
               type="button"
               onClick={handleTogglePiP}
@@ -2078,32 +1994,32 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             </button>
           )}
 
-          {/* Fullscreen Toggle (Laser Shimmer Outline) */}
-          <button
-            type="button"
-            onClick={handleFullscreenToggle}
-            className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0"
-            title="Fullscreen (F)"
-            aria-label="Toggle Fullscreen"
-          >
-            <LaserFullscreenIcon size={22} />
-          </button>
-
-          {/* Close Button inside Control Tray (Desktop, Landscape & Fullscreen) */}
+          {/* Fullscreen Toggle (Desktop, Landscape & Fullscreen — Portrait uses double-tap) */}
           {(!isPortrait || isFullscreen) && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleClose();
-              }}
-              className="reticle-btn reticle-btn-close w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0"
+              onClick={handleFullscreenToggle}
+              className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0"
+              title="Fullscreen (F)"
+              aria-label="Toggle Fullscreen"
+            >
+              <LaserFullscreenIcon size={22} />
+            </button>
+          )}
+
+          {/* Close Button inside Control Tray */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClose();
+            }}
+            className="reticle-btn reticle-btn-close w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0"
               title="Close (Esc)"
               aria-label="Close"
             >
               <LaserCloseIcon size={22} />
             </button>
-          )}
         </div>
 
       {/* 5. Slide-out Queue & Suggestions Drawer (Responsive Bottom Sheet on Mobile, Right Drawer on Desktop) */}
