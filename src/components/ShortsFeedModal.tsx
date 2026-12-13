@@ -1047,8 +1047,27 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
           onClose();
         }
       }}
-      className="fixed inset-0 z-[9999] bg-neutral-950/70 flex flex-col items-center select-none overflow-hidden font-serif animate-backdrop-fade cursor-pointer"
+      className="fixed inset-0 z-[9999] bg-black flex flex-col items-center select-none overflow-hidden font-serif animate-backdrop-fade cursor-pointer"
     >
+      {/* Option B: Softly blurred still thumbnail of the active short filling the background */}
+      {(() => {
+        const activeItem = shorts[activeIndex];
+        const bgThumb = activeItem
+          ? getThumbnailUrl(activeItem) || (activeItem.thumbnail ? getMediaUrl(activeItem.thumbnail) : '')
+          : '';
+        if (!bgThumb) return null;
+        return (
+          <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+            <img
+              src={bgThumb}
+              alt=""
+              decoding="async"
+              className="w-full h-full object-cover scale-110 blur-3xl opacity-60 transition-all duration-300"
+            />
+            <div className="absolute inset-0 bg-black/35" />
+          </div>
+        );
+      })()}
       {/* ===== MOBILE PORTRAIT VERTICAL CYBER CONTROL RACK (OPTION A: RIGHT-SIDE THUMB RACK) ===== */}
       {isPhonePortrait ? (
         <div
