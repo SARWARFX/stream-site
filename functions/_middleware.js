@@ -532,7 +532,8 @@ function buildOfflineHtml() {
           <span class="ok-lbl">VAULT // AUTHENTICATED</span>
           <div class="top-btns">
             <button type="button" class="btn-visit" id="visit-site-btn">Visit Site</button>
-            <button type="button" class="btn-out" id="gate-signout-btn">Sign Out</button>
+            <button type="button" class="btn-out" id="gate-signout-local-btn" title="Sign out this browser session only">Sign out this session</button>
+            <button type="button" class="btn-out" id="gate-signout-btn" title="Sign out and revoke all signed-in devices">Sign out everywhere</button>
           </div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#38bdf8;">
@@ -815,6 +816,7 @@ function buildOfflineHtml() {
       try{gateToken=sessionStorage.getItem("__sg_tab_token")||"";}catch(ex){}
       var uploadPanel=document.getElementById("gate-upload-panel");
       var visitBtn=document.getElementById("visit-site-btn");
+      var signOutLocalBtn=document.getElementById("gate-signout-local-btn");
       var signOutBtn=document.getElementById("gate-signout-btn");
       var tabSel=document.getElementById("up-tab-sel");
       var pageSel=document.getElementById("up-page-sel");
@@ -901,6 +903,13 @@ function buildOfflineHtml() {
       if(tabSel)tabSel.addEventListener("change",function(){renderFolderDropdowns(tabSel.value+"/");});
       if(refreshFoldersBtn)refreshFoldersBtn.addEventListener("click",loadFolders);
       if(visitBtn)visitBtn.addEventListener("click",function(){window.location.reload();});
+      if(signOutLocalBtn)signOutLocalBtn.addEventListener("click",function(){
+        fetch("/_gate/logout?scope=local",{method:"POST",headers:authHeaders()}).catch(function(){}).finally(function(){
+          gateToken="";
+          try{sessionStorage.removeItem("__sg_tab_token");}catch(ex){}
+          showLoginPanel();
+        });
+      });
       if(signOutBtn)signOutBtn.addEventListener("click",function(){
         fetch("/_gate/logout",{method:"POST",headers:authHeaders()}).catch(function(){}).finally(function(){
           gateToken="";
@@ -1243,8 +1252,10 @@ async function handleGateApi(request, env, pathname) {
   }
 
   if (pathname === "/_gate/logout" && request.method === "POST") {
+    const reqUrl = new URL(request.url);
+    const isLocalOnly = reqUrl.searchParams.get("scope") === "local";
     let globalRevoked = false;
-    if (env.SITE_KV) {
+    if (!isLocalOnly && env.SITE_KV) {
       await env.SITE_KV.put("GATE_EPOCH", String(Date.now()));
       globalRevoked = true;
     }
@@ -1253,7 +1264,9 @@ async function handleGateApi(request, env, pathname) {
         ok: true,
         authenticated: false,
         globalRevoked,
-        message: globalRevoked
+        message: isLocalOnly
+          ? "Signed out this session."
+          : globalRevoked
           ? "Signed out everywhere. All active sessions invalidated."
           : "Signed out on this device (SITE_KV not bound for global revocation).",
       },

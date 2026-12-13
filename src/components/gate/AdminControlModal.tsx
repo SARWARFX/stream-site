@@ -273,6 +273,21 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
     }
   };
 
+  const handleLogoutThisSession = async () => {
+    try {
+      await fetch('/_gate/logout?scope=local', {
+        method: 'POST',
+        headers: getGateAuthHeaders(),
+      });
+    } catch {
+      // Ignore
+    }
+    setGateToken('');
+    setAuthenticated(false);
+    onClose();
+    window.location.href = '/';
+  };
+
   const handleLogoutEverywhere = async () => {
     try {
       await fetch('/_gate/logout', {
@@ -521,17 +536,27 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
         </form>
       ) : (
         <div className="flex flex-col gap-4">
-          {/* Universal Sign Out */}
-          <div className="flex items-center justify-between bg-black/35 px-3.5 py-2.5 border border-white/10 font-mono text-xs">
+          {/* Sign Out Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-black/35 px-3.5 py-2.5 border border-white/10 font-mono text-xs">
             <span className="text-emerald-400 font-bold">VAULT // AUTHENTICATED</span>
-            <button
-              type="button"
-              onClick={handleLogoutEverywhere}
-              className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 font-mono text-[11px] font-bold uppercase cursor-pointer"
-              title="Sign out and revoke all signed-in devices"
-            >
-              Sign Out
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleLogoutThisSession}
+                className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-mono text-[11px] font-bold uppercase cursor-pointer"
+                title="Sign out this browser session only"
+              >
+                Sign out this session
+              </button>
+              <button
+                type="button"
+                onClick={handleLogoutEverywhere}
+                className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 font-mono text-[11px] font-bold uppercase cursor-pointer"
+                title="Sign out and revoke all signed-in devices"
+              >
+                Sign out everywhere
+              </button>
+            </div>
           </div>
 
           {/* Direct-to-Hugging-Face Uploader */}
