@@ -835,7 +835,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                     opacity: 1,
                   }),
         }}
-        className={`relative z-20 flex items-center justify-center cursor-pointer select-none overflow-hidden ${
+        className={`relative z-20 flex items-center justify-center cursor-pointer pointer-events-auto select-none overflow-hidden ${
           isLandscape
             ? 'rounded-none border-0 shadow-[0_0_50px_rgba(0,0,0,0.85)] bg-transparent'
             : isDesktop || isWindowFullscreen
@@ -1049,25 +1049,6 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
       }}
       className="fixed inset-0 z-[9999] bg-black flex flex-col items-center select-none overflow-hidden font-serif animate-backdrop-fade cursor-pointer"
     >
-      {/* Option B: Softly blurred still thumbnail of the active short filling the background */}
-      {(() => {
-        const activeItem = shorts[activeIndex];
-        const bgThumb = activeItem
-          ? getThumbnailUrl(activeItem) || (activeItem.thumbnail ? getMediaUrl(activeItem.thumbnail) : '')
-          : '';
-        if (!bgThumb) return null;
-        return (
-          <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
-            <img
-              src={bgThumb}
-              alt=""
-              decoding="async"
-              className="w-full h-full object-cover scale-110 blur-3xl opacity-60 transition-all duration-300"
-            />
-            <div className="absolute inset-0 bg-black/35" />
-          </div>
-        );
-      })()}
       {/* ===== MOBILE PORTRAIT VERTICAL CYBER CONTROL RACK (OPTION A: RIGHT-SIDE THUMB RACK) ===== */}
       {isPhonePortrait ? (
         <div
@@ -1314,16 +1295,13 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
       {/* 1. Ambient CSS Glow (Zero extra video decoders) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.06)_0%,_transparent_70%)]" />
 
-      {/* 2. Seamless Zero-Gap Stream of Other Shorts (All Viewports: Desktop, Tablet, Mobile) */}
+      {/* 2. Seamless Zero-Gap Stream of Other Shorts (Clickable on ALL Viewports: Desktop, Tablet, Mobile) */}
       {streamItems.length > 0 && (
         <div
-          className={`fixed inset-0 overflow-hidden select-none bg-black flex items-stretch ${
-            isDesktop ? 'z-10 pointer-events-auto' : 'z-0 pointer-events-none'
-          }`}
+          className="fixed inset-0 overflow-hidden select-none bg-black flex items-stretch z-10 pointer-events-auto"
           onClick={(e) => {
-            if (isDesktop && e.target === e.currentTarget) onClose();
+            if (e.target === e.currentTarget) onClose();
           }}
-          aria-hidden={!isDesktop}
         >
           <div className="shorts-stream-track">
             {streamItems.map(({ item, originalIndex }, idx) => {
@@ -1334,12 +1312,11 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                 <div
                   key={`stream-card-${originalIndex}-${idx}`}
                   onClick={(e) => {
-                    if (!isDesktop) return;
                     e.stopPropagation();
                     goToShortIndex(originalIndex, originalIndex > activeIndex ? 'next' : 'prev');
                   }}
-                  className="shorts-stream-card"
-                  title={isDesktop ? item.title || 'Play Short' : undefined}
+                  className="shorts-stream-card cursor-pointer"
+                  title={item.title || 'Play Short'}
                 >
                   <img
                     src={thumbUrl}
@@ -1439,7 +1416,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
               }
             }
           }}
-          className="relative z-20 w-full h-full overflow-y-scroll overflow-x-hidden snap-y snap-mandatory overscroll-y-contain flex flex-col items-center no-scrollbar"
+          className="relative z-20 w-full h-full overflow-y-scroll overflow-x-hidden snap-y snap-mandatory overscroll-y-contain flex flex-col items-center no-scrollbar pointer-events-none"
           style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {shorts.map((item, idx) => {
@@ -1455,7 +1432,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                     onClose();
                   }
                 }}
-                className="w-full h-screen shrink-0 snap-start snap-always relative flex items-center justify-center p-0 md:p-4 bg-transparent cursor-pointer"
+                className="w-full h-screen shrink-0 snap-start snap-always relative flex items-center justify-center p-0 md:p-4 bg-transparent pointer-events-none"
               >
                 {renderVideoCard(item, idx, idx === activeIndex)}
               </div>
