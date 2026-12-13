@@ -58,7 +58,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
   const [landscapeMap, setLandscapeMap] = useState<Record<number, boolean>>({});
   const [aspectRatioMap, setAspectRatioMap] = useState<Record<number, number>>({});
 
-  const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | null>(null);
+  const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | 'up' | 'down' | null>(null);
 
   // Enhanced Shorts Experience States
   const [currentTime, setCurrentTime] = useState(0);
@@ -214,7 +214,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
   );
 
   // Unified short navigation handler for cards, keys, and gestures
-  const goToShortIndex = useCallback((targetIdx: number, dir: 'next' | 'prev') => {
+  const goToShortIndex = useCallback((targetIdx: number, dir: 'next' | 'prev' | 'up' | 'down') => {
     if (targetIdx < 0 || targetIdx >= shorts.length) return;
     hapticLight();
     setSlideDirection(dir);
@@ -596,19 +596,30 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      // On desktop, only ArrowRight navigates next; ArrowDown/PageDown are ignored
-      // Next short: ArrowRight, ArrowDown, or PageDown
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+      // Next short: ArrowRight (horizontal) or ArrowDown / PageDown (vertical)
+      if (e.key === 'ArrowRight') {
         if (e.cancelable) e.preventDefault();
         if (activeIndex < shorts.length - 1) {
           goToShortIndex(activeIndex + 1, 'next');
         }
       }
-      // Prev short: ArrowLeft, ArrowUp, or PageUp
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        if (e.cancelable) e.preventDefault();
+        if (activeIndex < shorts.length - 1) {
+          goToShortIndex(activeIndex + 1, 'up');
+        }
+      }
+      // Prev short: ArrowLeft (horizontal) or ArrowUp / PageUp (vertical)
+      if (e.key === 'ArrowLeft') {
         if (e.cancelable) e.preventDefault();
         if (activeIndex > 0) {
           goToShortIndex(activeIndex - 1, 'prev');
+        }
+      }
+      if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        if (e.cancelable) e.preventDefault();
+        if (activeIndex > 0) {
+          goToShortIndex(activeIndex - 1, 'down');
         }
       }
       if (e.key === 'm' || e.key === 'M') setIsMuted((prev) => !prev);
@@ -802,11 +813,17 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
             : 'h-full max-h-screen rounded-none border-0 shadow-[-20px_0_35px_rgba(0,0,0,0.7),20px_0_35px_rgba(0,0,0,0.7)] bg-transparent'
         } ${
           isActive
-            ? slideDirection === 'next'
-              ? 'animate-short-slide-next'
-              : slideDirection === 'prev'
-              ? 'animate-short-slide-prev'
-              : 'animate-media-open'
+            ? isDesktop
+              ? slideDirection === 'next'
+                ? 'animate-photo-slide-next'
+                : slideDirection === 'prev'
+                ? 'animate-photo-slide-prev'
+                : slideDirection === 'up'
+                ? 'animate-photo-slide-up'
+                : slideDirection === 'down'
+                ? 'animate-photo-slide-down'
+                : 'animate-media-open'
+              : ''
             : 'opacity-40 scale-[0.95]'
         }`}
       >
