@@ -1273,6 +1273,21 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
         </div>
       )}
 
+      {/* ===== FULLSCREEN MIDDLE-LEFT VERTICAL TIME SLIDER (FOLLOWS CONTROL BOX) ===== */}
+      {isWindowFullscreen && duration > 0 && (
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
+          className={`fixed left-3.5 sm:left-5 top-1/2 -translate-y-1/2 h-[60vh] max-h-[520px] z-50 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
+            isTrayVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'
+          }`}
+        >
+          {renderVerticalScrubberBar(activeIndex)}
+        </div>
+      )}
+
       {/* 1. Ambient CSS Glow (Zero extra video decoders) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.06)_0%,_transparent_70%)]" />
 
@@ -1337,7 +1352,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
               {renderVideoCard(shorts[activeIndex], activeIndex, true)}
 
               {/* Outside Vertical Time Slider (Positioned Outside on the Right Side of the Portrait Short on Wide Screen) */}
-              {duration > 0 && (
+              {!isWindowFullscreen && duration > 0 && (
                 <div
                   onClick={(e) => e.stopPropagation()}
                   className={`absolute left-[calc(100%+14px)] sm:left-[calc(100%+20px)] top-1/2 -translate-y-1/2 h-[68vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
@@ -1418,7 +1433,7 @@ export const ShortsFeedModal: React.FC<ShortsFeedModalProps> = ({
                 <div className="relative flex items-center justify-center pointer-events-none">
                   {renderVideoCard(item, idx, idx === activeIndex)}
                   {/* Tablet / Landscape Phone Outside Vertical Time Slider (matches Desktop right-edge positioning) */}
-                  {!isPhonePortrait && !landscapeMap[idx] && idx === activeIndex && duration > 0 && (
+                  {!isWindowFullscreen && !isPhonePortrait && !landscapeMap[idx] && idx === activeIndex && duration > 0 && (
                     <div
                       onClick={(e) => e.stopPropagation()}
                       className={`absolute left-[calc(100%+14px)] sm:left-[calc(100%+20px)] top-1/2 -translate-y-1/2 h-[68vh] max-h-[640px] z-30 flex items-center select-none transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${
