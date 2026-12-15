@@ -1307,7 +1307,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         {/* Left: SARWAR // FX Logo + Search Bar + Tools */}
         <div className="flex flex-col gap-2.5 sm:gap-4 shrink-0 max-w-full">
           <div className="flex items-center gap-2 sm:gap-5 max-w-full">
-            {/* Top-Left Brand Logo (Option C — Living Light-Sweep + Horizon Line) */}
+            {/* Top-Left Brand Logo (Unified Global Living Light-Sweep) */}
             <button
               type="button"
               onClick={() => {
@@ -1315,13 +1315,12 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                 if (searchState.isActive) handleClearSearch();
                 switchTab(0);
               }}
-              className="relative inline-flex flex-col items-center gap-[4px] shrink-0 py-[3px] bg-transparent text-[13px] sm:text-[15px] leading-none select-none cursor-pointer border-0 outline-none transition-transform duration-200 hover:scale-[1.02]"
+              className="relative inline-flex items-center shrink-0 py-[4px] bg-transparent text-[13px] sm:text-[15px] leading-none select-none cursor-pointer border-0 outline-none transition-transform duration-200 hover:scale-[1.02]"
               style={{ borderRadius: 0, outline: 'none', border: 'none' }}
               title="SARWARFX Home"
               aria-label="SARWARFX Home"
             >
               <span className="sarwarfx-logo-text">SARWARFX</span>
-              <span className="sarwarfx-logo-line" aria-hidden="true" />
             </button>
 
             {/* Network Status Icon (Left of Search Icon: shown only on Mobile Data or Offline) */}

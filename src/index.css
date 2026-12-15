@@ -2402,70 +2402,19 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
   animation: holoBeamModalClose 0.34s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-/* SARWARFX Top-Left Logo (Option C — Living Light-Sweep + Horizon Line) */
+/* SARWARFX Top-Left Logo (Unified Global Living Light-Sweep) */
 @keyframes sarwarfxLivingSweep {
   0% {
-    background-position: 10% 0;
-    filter: drop-shadow(0 0 2px rgba(56, 189, 248, 0.12));
+    background-position: 0% 0;
+    filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
   }
   100% {
-    background-position: 75% 0;
-    filter: drop-shadow(0 0 14px rgba(125, 211, 252, 0.55));
+    background-position: 55% 0;
+    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
   }
 }
 
 .sarwarfx-logo-text {
-  font-weight: 700;
-  letter-spacing: 0.26em;
-  padding-left: 0.26em;
-  text-transform: uppercase;
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.2) 36%,
-    #ffffff 50%,
-    #38bdf8 55%,
-    rgba(255, 255, 255, 0.25) 68%,
-    rgba(255, 255, 255, 0.92) 100%
-  );
-  background-size: 260% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: sarwarfxLivingSweep 5s ease-in-out infinite alternate;
-}
-
-.sarwarfx-logo-line {
-  height: 1.5px;
-  width: 100%;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
-  opacity: 0.8;
-}
-
-/* StartScreenOverlay Option 2 — Living Light-Sweep + Cyan Horizon (Slower Speed) */
-@keyframes svStartIntroSweep {
-  0% {
-    background-position: 120% 0;
-    transform: scale(0.92);
-    letter-spacing: 0.42em;
-  }
-  100% {
-    background-position: 0% 0;
-    transform: scale(1);
-    letter-spacing: 0.32em;
-  }
-}
-@keyframes svStartIntroFade {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-@keyframes svStartHorizonExpand {
-  0% { transform: scaleX(0); opacity: 0; }
-  40% { opacity: 1; }
-  100% { transform: scaleX(1); opacity: 0.78; }
-}
-
-.sv-start-wordmark {
   font-weight: 700;
   letter-spacing: 0.32em;
   padding-left: 0.32em;
@@ -2475,23 +2424,53 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
     rgba(255, 255, 255, 0.12) 0%,
     rgba(255, 255, 255, 0.12) 38%,
     #ffffff 50%,
-    #38bdf8 54%,
+    #7dd3fc 54%,
     rgba(255, 255, 255, 0.18) 65%,
-    rgba(255, 255, 255, 0.92) 100%
+    rgba(255, 255, 255, 0.9) 100%
   );
   background-size: 260% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.28));
-  animation: svStartIntroSweep 2.15s cubic-bezier(0.16, 1, 0.3, 1) forwards, svStartIntroFade 0.9s ease forwards;
+  animation: sarwarfxLivingSweep 6.5s ease-in-out infinite alternate;
 }
 
-.sv-start-horizon {
-  width: 180px;
-  height: 1.5px;
-  background: linear-gradient(90deg, transparent, #38bdf8, transparent);
-  animation: svStartHorizonExpand 2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* StartScreenOverlay (Unified Global Living Light-Sweep) */
+@keyframes svStartIntroSweep {
+  0% {
+    background-position: 120% 0;
+    transform: scale(0.95);
+  }
+  100% {
+    background-position: 0% 0;
+    transform: scale(1);
+  }
+}
+@keyframes svStartIntroFade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.sv-start-wordmark {
+  font-size: clamp(26px, 5.5vw, 52px);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  text-transform: uppercase;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.12) 38%,
+    #ffffff 50%,
+    #7dd3fc 54%,
+    rgba(255, 255, 255, 0.18) 65%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: svStartIntroSweep 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards, svStartIntroFade 0.9s ease forwards;
 }
 
 @keyframes calmEndGlow {

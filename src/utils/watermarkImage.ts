@@ -11,7 +11,7 @@ import { getMediaUrl } from './imageUrlResolver';
 import { safeEncodeUrl } from './mediaTypeDetector';
 
 /**
- * Draws the Option C Living Light-Sweep Mark (`SARWARFX` + cyan horizon line)
+ * Draws the Unified Global Living Light-Sweep Mark (`SARWARFX`)
  * at the bottom-right corner of the canvas.
  */
 function drawStreamingSiteWatermark(
@@ -22,19 +22,17 @@ function drawStreamingSiteWatermark(
   const fontSize = Math.max(15, Math.min(Math.round(canvasWidth * 0.022), 44));
   const marginX = Math.round(canvasWidth * 0.032);
   const marginY = Math.round(canvasHeight * 0.032);
-  const lineGap = Math.max(4, Math.round(fontSize * 0.25));
-  const lineHeight = Math.max(2, Math.round(fontSize * 0.1));
 
   ctx.save();
   ctx.font = `700 ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   if ('letterSpacing' in ctx) {
-    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(fontSize * 0.26)}px`;
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(fontSize * 0.32)}px`;
   }
 
   const label = 'SARWARFX';
   const textWidth = ctx.measureText(label).width;
   const x = canvasWidth - marginX - textWidth;
-  const textY = canvasHeight - marginY - lineGap - lineHeight - fontSize * 0.5;
+  const textY = canvasHeight - marginY - fontSize * 0.5;
 
   // Soft dark shadow for legibility over both bright and dark areas
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
@@ -43,27 +41,15 @@ function drawStreamingSiteWatermark(
   ctx.shadowOffsetY = 1;
 
   const textGrad = ctx.createLinearGradient(x, 0, x + textWidth, 0);
-  textGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+  textGrad.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
   textGrad.addColorStop(0.45, '#ffffff');
-  textGrad.addColorStop(0.62, '#38bdf8');
-  textGrad.addColorStop(1, 'rgba(255, 255, 255, 0.88)');
+  textGrad.addColorStop(0.58, '#7dd3fc');
+  textGrad.addColorStop(1, 'rgba(255, 255, 255, 0.9)');
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = textGrad;
   ctx.fillText(label, x, textY);
-
-  // Cyan horizon hairline beneath the wordmark
-  const lineY = canvasHeight - marginY - lineHeight;
-  const lineGrad = ctx.createLinearGradient(x, 0, x + textWidth, 0);
-  lineGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-  lineGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.92)');
-  lineGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-
-  ctx.shadowColor = 'rgba(56, 189, 248, 0.45)';
-  ctx.shadowBlur = Math.max(4, Math.round(fontSize * 0.25));
-  ctx.fillStyle = lineGrad;
-  ctx.fillRect(x, lineY, textWidth, lineHeight);
   ctx.restore();
 }
 
