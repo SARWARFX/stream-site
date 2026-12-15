@@ -503,6 +503,16 @@ function buildOfflineHtml() {
     .vv-grid{flex-direction:column;gap:10px;max-height:88dvh}
     .vv-grid img{max-height:27dvh;max-width:92vw}
   }
+  .veil-btt{
+    position:fixed;bottom:20px;right:20px;z-index:98;width:38px;height:38px;
+    background:rgba(5,8,14,0.85);border:1px solid rgba(56,189,248,0.38);
+    color:#38bdf8;font-size:16px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;transform:translateY(8px);
+    transition:opacity .22s ease,transform .22s ease,border-color .15s ease,background .15s ease;
+  }
+  .veil-btt.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+  .veil-btt:hover{background:rgba(56,189,248,0.16);border-color:#38bdf8;color:#fff}
 </style>
 </head>
 <body>
@@ -518,6 +528,7 @@ function buildOfflineHtml() {
       </div>
     </div>
     <div class="veil-results" id="veil-results"></div>
+    <button type="button" class="veil-btt" id="veil-btt" title="Back to top" aria-label="Back to top">&#x2191;</button>
   </div>
   <div class="vv-overlay" id="vv-overlay">
     <button type="button" class="vv-close-top" id="vv-close" title="Close (Esc)" aria-label="Close">&#x2715;</button>
@@ -789,8 +800,19 @@ function buildOfflineHtml() {
             if(veilSearchInp)setTimeout(function(){veilSearchInp.focus();},50);
           }
         });
-        // Scroll header docking on wide/landscape screens ONLY (portrait stays fixed)
+        // Scroll header docking on wide/landscape screens ONLY (portrait stays fixed) + Back to Top button
+        var veilBtt=document.getElementById("veil-btt");
+        if(veilBtt){
+          veilBtt.addEventListener("click",function(e){
+            e.stopPropagation();
+            intro.scrollTo({top:0,behavior:"smooth"});
+          });
+        }
         intro.addEventListener("scroll",function(){
+          if(veilBtt){
+            if(intro.scrollTop>180)veilBtt.classList.add("show");
+            else veilBtt.classList.remove("show");
+          }
           if(isPortrait)return;
           if(intro.scrollTop>20)intro.classList.add("is-scrolled");
           else intro.classList.remove("is-scrolled");
