@@ -15,7 +15,7 @@ const SLIDESHOW_PATHS = [
   "Photographs/2027/jacq (1).jpg",
   "Photographs/2027/TSMOU (2).jpg",
   "Photographs/2027/TSMOU (1).jpg",
-  "Photographs/2026/webmedia-serial-243.jpg",
+  "Photographs/2026/Priyanka Chopra.jpg",
   "Photographs/2026/webmedia-serial-242.jpeg",
   "Photographs/2026/webmedia-serial-215.png",
   "Photographs/2026/webmedia-serial-205.jpg",
