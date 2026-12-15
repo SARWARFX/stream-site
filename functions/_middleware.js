@@ -354,7 +354,7 @@ function buildOfflineHtml() {
   }
   .veil-search-box{
     position:relative;display:flex;align-items:center;gap:8px;padding:9px 13px;
-    background:transparent;border-radius:0;overflow:hidden;
+    background:rgba(0,0,0,0.58);border-radius:0;overflow:hidden;
     box-shadow:0 0 20px rgba(56,189,248,0.22),0 0 32px rgba(168,85,247,0.16);
   }
   .veil-search-box::before{
@@ -455,7 +455,7 @@ function buildOfflineHtml() {
     <div class="veil-search-wrap" id="veil-search-wrap">
       <form class="veil-search-box" id="veil-search-form">
         <svg class="veil-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4H4v3M17 4h3v3M7 20H4v-3M17 20h3v-3"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
-        <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="SEARCH..." autocomplete="off">
+        <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="Search" autocomplete="off">
         <button class="veil-search-go" type="submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
       </form>
     </div>
