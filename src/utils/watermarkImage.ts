@@ -11,7 +11,7 @@ import { getMediaUrl } from './imageUrlResolver';
 import { safeEncodeUrl } from './mediaTypeDetector';
 
 /**
- * Draws the Unified Global Living Light-Sweep Mark (`SARWARFX`)
+ * Draws the Dark Glass Strip + Horizon Mark (`SARWARFX`)
  * at the bottom-right corner of the canvas.
  */
 function drawStreamingSiteWatermark(
@@ -22,34 +22,49 @@ function drawStreamingSiteWatermark(
   const fontSize = Math.max(15, Math.min(Math.round(canvasWidth * 0.022), 44));
   const marginX = Math.round(canvasWidth * 0.032);
   const marginY = Math.round(canvasHeight * 0.032);
+  const padX = Math.round(fontSize * 0.55);
+  const padY = Math.round(fontSize * 0.36);
+  const lineH = Math.max(2, Math.round(fontSize * 0.1));
 
   ctx.save();
   ctx.font = `700 ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   if ('letterSpacing' in ctx) {
-    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(fontSize * 0.32)}px`;
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(fontSize * 0.26)}px`;
   }
 
   const label = 'SARWARFX';
   const textWidth = ctx.measureText(label).width;
-  const x = canvasWidth - marginX - textWidth;
-  const textY = canvasHeight - marginY - fontSize * 0.5;
+  const boxWidth = textWidth + padX * 2;
+  const boxHeight = fontSize + padY * 2 + lineH;
+  const boxX = canvasWidth - marginX - boxWidth;
+  const boxY = canvasHeight - marginY - boxHeight;
 
-  // Soft dark shadow for legibility over both bright and dark areas
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-  ctx.shadowBlur = Math.max(6, Math.round(fontSize * 0.45));
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 1;
+  // Dark glass strip
+  ctx.fillStyle = 'rgba(5, 8, 14, 0.56)';
+  ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
 
-  const textGrad = ctx.createLinearGradient(x, 0, x + textWidth, 0);
-  textGrad.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
-  textGrad.addColorStop(0.45, '#ffffff');
-  textGrad.addColorStop(0.58, '#7dd3fc');
+  // White-to-cyan SARWARFX wordmark
+  const textGrad = ctx.createLinearGradient(boxX + padX, 0, boxX + padX + textWidth, 0);
+  textGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+  textGrad.addColorStop(0.5, '#ffffff');
+  textGrad.addColorStop(0.68, '#38bdf8');
   textGrad.addColorStop(1, 'rgba(255, 255, 255, 0.9)');
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = textGrad;
-  ctx.fillText(label, x, textY);
+  ctx.fillText(label, boxX + padX, boxY + padY + fontSize * 0.5);
+
+  // Glowing cyan horizon line along bottom edge of strip
+  const lineGrad = ctx.createLinearGradient(boxX, 0, boxX + boxWidth, 0);
+  lineGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+  lineGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.95)');
+  lineGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+  ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+  ctx.shadowBlur = Math.max(4, Math.round(fontSize * 0.28));
+  ctx.fillStyle = lineGrad;
+  ctx.fillRect(boxX, boxY + boxHeight - lineH, boxWidth, lineH);
   ctx.restore();
 }
 

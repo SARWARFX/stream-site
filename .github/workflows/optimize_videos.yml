@@ -37,12 +37,14 @@ jobs:
           from huggingface_hub import HfApi, hf_hub_download, list_repo_files
 
           def render_brand3_watermark(video_w: int, video_h: int, out_png: str) -> tuple[int, int]:
-              """Render Unified Global Living Light-Sweep Mark (SARWARFX) matching watermarkImage.ts."""
+              """Render Dark Glass Strip + Horizon Mark (SARWARFX) matching watermarkImage.ts."""
               font_size = max(15, min(round(video_w * 0.022), 44))
               margin_x = round(video_w * 0.032)
               margin_y = round(video_h * 0.032)
-              letter_sp = max(2, round(font_size * 0.32))
-              pad = max(6, round(font_size * 0.35))
+              letter_sp = max(2, round(font_size * 0.26))
+              pad_x = round(font_size * 0.55)
+              pad_y = round(font_size * 0.36)
+              line_h = max(2, round(font_size * 0.10))
 
               font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
               font = ImageFont.truetype(font_path, font_size)
@@ -50,24 +52,17 @@ jobs:
               letters = list("SARWARFX")
               widths = [font.getbbox(ch)[2] - font.getbbox(ch)[0] for ch in letters]
               text_w = sum(widths) + letter_sp * (len(letters) - 1)
-              box_w = int(round(text_w + pad * 2))
-              box_h = int(round(font_size + pad * 2))
+              box_w = int(round(text_w + pad_x * 2))
+              box_h = int(round(font_size + pad_y * 2 + line_h))
 
-              # Draw tracked SARWARFX with white-to-cyan gradient + soft dark shadow
-              from PIL import ImageFilter
-              shadow_layer = Image.new("RGBA", (box_w, box_h), (0, 0, 0, 0))
-              sdraw = ImageDraw.Draw(shadow_layer)
-              cx = pad
-              ty = pad + font_size * 0.5
-              for ch, cw in zip(letters, widths):
-                  sdraw.text((cx, ty + 1), ch, font=font, fill=(0, 0, 0, 210), anchor="lm")
-                  cx += cw + letter_sp
-              shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=max(2, round(font_size * 0.14))))
+              # Dark glass strip background
+              img = Image.new("RGBA", (box_w, box_h), (5, 8, 14, 143))
 
               # Gradient text mask
               mask = Image.new("L", (box_w, box_h), 0)
               mdraw = ImageDraw.Draw(mask)
-              cx = pad
+              cx = pad_x
+              ty = pad_y + font_size * 0.5
               for ch, cw in zip(letters, widths):
                   mdraw.text((cx, ty), ch, font=font, fill=255, anchor="lm")
                   cx += cw + letter_sp
@@ -75,31 +70,39 @@ jobs:
               grad = Image.new("RGBA", (box_w, box_h), (0, 0, 0, 0))
               gdraw = ImageDraw.Draw(grad)
               for px in range(box_w):
-                  t = (px - pad) / max(1, text_w)
+                  t = (px - pad_x) / max(1, text_w)
                   t = max(0.0, min(1.0, t))
-                  if t < 0.45:
-                      k = t / 0.45
-                      r, g, b, a = 255, 255, 255, int(166 + (255 - 166) * k)
-                  elif t < 0.58:
-                      k = (t - 0.45) / 0.13
-                      r = int(255 + (125 - 255) * k)
-                      g = int(255 + (211 - 255) * k)
-                      b = int(255 + (252 - 255) * k)
+                  if t < 0.50:
+                      k = t / 0.50
+                      r, g, b, a = 255, 255, 255, int(199 + (255 - 199) * k)
+                  elif t < 0.68:
+                      k = (t - 0.50) / 0.18
+                      r = int(255 + (56 - 255) * k)
+                      g = int(255 + (189 - 255) * k)
+                      b = int(255 + (248 - 255) * k)
                       a = 255
                   else:
-                      k = (t - 0.58) / 0.42
-                      r = int(125 + (255 - 125) * k)
-                      g = int(211 + (255 - 211) * k)
-                      b = int(252 + (255 - 252) * k)
+                      k = (t - 0.68) / 0.32
+                      r = int(56 + (255 - 56) * k)
+                      g = int(189 + (255 - 189) * k)
+                      b = int(248 + (255 - 248) * k)
                       a = int(255 - 25 * k)
                   gdraw.line([(px, 0), (px, box_h)], fill=(r, g, b, a))
 
               text_layer = Image.new("RGBA", (box_w, box_h), (0, 0, 0, 0))
               text_layer.paste(grad, (0, 0), mask)
+              img = Image.alpha_composite(img, text_layer)
 
-              img = Image.alpha_composite(shadow_layer, text_layer)
+              # Glowing cyan horizon line along bottom edge of strip
+              ldraw = ImageDraw.Draw(img)
+              line_y = box_h - line_h
+              for px in range(box_w):
+                  t = px / max(1, box_w - 1)
+                  alpha = int(242 * (1.0 - abs(t - 0.5) * 2.0))
+                  ldraw.line([(px, line_y), (px, box_h - 1)], fill=(56, 189, 248, max(0, alpha)))
+
               img.save(out_png, "PNG")
-              return max(0, margin_x - pad), max(0, margin_y - pad)
+              return margin_x, margin_y
 
           hf_token = os.environ.get("HF_TOKEN")
           if not hf_token:
