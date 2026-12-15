@@ -324,7 +324,7 @@ function buildOfflineHtml() {
     letter-spacing:-0.05em;
   }
   .veil-brand-corner{
-    position:fixed;right:24px;bottom:18px;z-index:94;
+    position:fixed;right:24px;bottom:18px;z-index:116;
     font-size:clamp(26px,5.5vw,52px);font-weight:700;
     letter-spacing:0.32em;padding-left:0.32em;white-space:nowrap;
     background:linear-gradient(110deg,rgba(255,255,255,0.12) 0%,rgba(255,255,255,0.12) 38%,#fff 50%,#7dd3fc 54%,rgba(255,255,255,0.18) 65%,rgba(255,255,255,0.9) 100%);
@@ -333,7 +333,7 @@ function buildOfflineHtml() {
     transform:translateX(130%);opacity:0;pointer-events:none;
     transition:transform .62s cubic-bezier(.22,1,.36,1),opacity .45s ease;
   }
-  #intro.has-results .veil-brand-corner{
+  .vv-overlay.open .veil-brand-corner{
     transform:translateX(0);opacity:1;pointer-events:auto;cursor:pointer;
   }
   @keyframes introSweep{0%{background-position:120% 0;transform:scale(0.95)}100%{background-position:0% 0;transform:scale(1)}}
@@ -452,7 +452,6 @@ function buildOfflineHtml() {
 <body>
   <div id="intro">
     <div class="w-wrap"><div class="w">SARWARFX</div></div>
-    <div class="veil-brand-corner" id="veil-brand-corner">SARWARFX</div>
     <div class="veil-search-wrap" id="veil-search-wrap">
       <form class="veil-search-box" id="veil-search-form">
         <span class="veil-search-ico">&#x2315;</span>
@@ -465,6 +464,7 @@ function buildOfflineHtml() {
   <div class="vv-overlay" id="vv-overlay">
     <button type="button" class="vv-close-top" id="vv-close" title="Close (Esc)" aria-label="Close">&#x2715;</button>
     <div class="vv-grid" id="vv-grid"></div>
+    <div class="veil-brand-corner" id="veil-brand-corner">SARWARFX</div>
   </div>
   <div class="login-overlay" id="vault-overlay" aria-hidden="true">
     <div class="gate-box" id="gate-box">
@@ -586,7 +586,8 @@ function buildOfflineHtml() {
         if(veilBrandCorner){
           veilBrandCorner.addEventListener("click",function(e){
             e.stopPropagation();
-            intro.classList.remove("has-results","is-searching");
+            closeVv();
+            intro.classList.remove("has-results");
             intro.classList.add("search-open");
             if(veilResults)veilResults.innerHTML="";
             if(veilSearchInp){veilSearchInp.value="";setTimeout(function(){veilSearchInp.focus();},120);}
