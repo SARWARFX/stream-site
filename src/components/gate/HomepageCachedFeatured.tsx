@@ -122,17 +122,17 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
         </div>
       </div>
 
-      {/* 2. Portrait Standing Wallpaper (Exact 3D angled standing look like the Short, Portrait ONLY) */}
+      {/* 2. Portrait Standing Wallpaper (Bottom-left, 75% opacity, smaller 3D angled frame) */}
       {isPortrait && (
         <div
-          className="fixed inset-0 z-[2] flex items-center justify-center pointer-events-none"
+          className="fixed inset-0 z-[2] flex items-end justify-start pl-[5vw] pb-[56px] pointer-events-none"
           style={{ perspective: '950px', perspectiveOrigin: '50% 50%' }}
         >
           <div
-            className="relative w-[82vw] h-[82dvh] overflow-hidden pointer-events-none"
+            className="relative w-[68vw] h-[68dvh] overflow-hidden opacity-75 pointer-events-none"
             style={{
               transform: 'rotateY(28deg) translateZ(10px)',
-              transformOrigin: 'center center',
+              transformOrigin: 'left center',
               transformStyle: 'preserve-3d',
             }}
           >
