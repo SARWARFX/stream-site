@@ -194,10 +194,10 @@ function buildSlidesHtml() {
     .join("");
 }
 
-const RED_FAVICON_DATA_URI =
+const SWEEP_FAVICON_DATA_URI =
   "data:image/svg+xml," +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="r" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ff3b5c"/><stop offset="100%" stop-color="#dc2626"/></linearGradient></defs><path d="M18 10.5C18 7.8 21 6.1 23.3 7.5L53.7 29C55.8 30.2 55.8 33.8 53.7 35L23.3 56.5C21 57.9 18 56.2 18 53.5V10.5Z" fill="url(#r)"/></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="s" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><path d="M18 10.5C18 7.8 21 6.1 23.3 7.5L53.7 29C55.8 30.2 55.8 33.8 53.7 35L23.3 56.5C21 57.9 18 56.2 18 53.5V10.5Z" fill="url(#s)"/></svg>'
   );
 
 function buildOfflineHtml() {
@@ -208,8 +208,8 @@ function buildOfflineHtml() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Restricted Archive</title>
-<link rel="icon" type="image/svg+xml" href="${RED_FAVICON_DATA_URI}">
+<title>Sarwar's Archive</title>
+<link id="sv-fav" rel="icon" type="image/svg+xml" href="${SWEEP_FAVICON_DATA_URI}">
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{
@@ -552,6 +552,18 @@ function buildOfflineHtml() {
   <script>
     (function(){
       var intro=document.getElementById("intro"),wpVid=document.getElementById("wp-vid"),pImg=document.getElementById("portrait-bg-img");
+      (function animateFavicon(){
+        var fav=document.getElementById("sv-fav");
+        if(!fav)return;
+        var stops=[["#94a3b8","#ffffff","#7dd3fc"],["#ffffff","#7dd3fc","#38bdf8"],["#7dd3fc","#38bdf8","#e0f2fe"],["#38bdf8","#ffffff","#94a3b8"]];
+        var fi=0;
+        setInterval(function(){
+          fi=(fi+1)%stops.length;
+          var c=stops[fi];
+          var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="s" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="'+c[0]+'"/><stop offset="50%" stop-color="'+c[1]+'"/><stop offset="100%" stop-color="'+c[2]+'"/></linearGradient></defs><path d="M18 10.5C18 7.8 21 6.1 23.3 7.5L53.7 29C55.8 30.2 55.8 33.8 53.7 35L23.3 56.5C21 57.9 18 56.2 18 53.5V10.5Z" fill="url(#s)"/></svg>';
+          fav.href="data:image/svg+xml,"+encodeURIComponent(svg);
+        },900);
+      })();
       var isPortrait=window.matchMedia("(orientation:portrait),(max-width:768px)").matches;
       var isMobileData=(function(){
         var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
