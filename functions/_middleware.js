@@ -371,6 +371,19 @@ function buildOfflineHtml() {
     font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer;
   }
   .veil-search-go:hover{color:#fff}
+  .veil-search-box.fast{animation:rgbSpin 1.1s linear infinite;box-shadow:0 0 30px rgba(56,189,248,0.45)}
+  .veil-loader{
+    width:100%;min-height:56dvh;display:none;align-items:center;justify-content:center;
+  }
+  #intro.is-searching .veil-loader{display:flex}
+  .l1-track{width:min(320px,78vw);height:2px;background:rgba(255,255,255,0.08);position:relative;overflow:hidden}
+  .l1-beam{
+    position:absolute;top:0;bottom:0;width:38%;
+    background:linear-gradient(90deg,transparent,#38bdf8,#a855f7,transparent);
+    box-shadow:0 0 18px rgba(56,189,248,0.85);
+    animation:l1Slide 1.15s ease-in-out infinite alternate;
+  }
+  @keyframes l1Slide{0%{left:-20%}100%{left:82%}}
   .veil-results{
     width:100%;max-width:1280px;display:none;
     grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 4px 36px;
@@ -379,17 +392,11 @@ function buildOfflineHtml() {
   @media (min-width:640px){.veil-results{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
   @media (min-width:768px){.veil-results{grid-template-columns:repeat(4,minmax(0,1fr))}}
   @media (min-width:1024px){.veil-results{grid-template-columns:repeat(5,minmax(0,1fr))}}
-  @keyframes scanDown{0%{top:-25%}100%{top:125%}}
-  .veil-card{position:relative;aspect-ratio:9/16;width:100%;overflow:hidden;background:#060910;cursor:pointer}
-  .veil-card.is-loading{border:1px solid rgba(56,189,248,0.12)}
-  .veil-card.is-loading::after{
-    content:"";position:absolute;left:0;right:0;height:28%;pointer-events:none;
-    background:linear-gradient(180deg,transparent,rgba(56,189,248,0.28),transparent);
-    animation:scanDown 1.1s linear infinite;
-  }
-  .veil-card img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity 0.35s ease,transform 0.45s cubic-bezier(0.22,1,0.36,1)}
-  .veil-card.loaded img{opacity:1}
-  .veil-card:hover img{transform:scale(1.05)}
+  @keyframes veilFocusSnap{0%{opacity:0;transform:scale(1.12);filter:blur(8px)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+  .veil-card{position:relative;aspect-ratio:9/16;width:100%;overflow:hidden;background:#080b12;cursor:pointer}
+  .veil-card img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:transform 0.45s cubic-bezier(0.22,1,0.36,1)}
+  .veil-card.loaded img{animation:veilFocusSnap 0.55s cubic-bezier(0.16,1,0.3,1) var(--d,0ms) forwards}
+  .veil-card.loaded:hover img{transform:scale(1.05)}
   .veil-sweep{position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);box-shadow:0 0 12px rgba(168,85,247,0.85);transform:scaleX(0);transform-origin:left;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1)}
   .veil-card:hover .veil-sweep{transform:scaleX(1)}
   /* All-results scrollable viewer (horizontal on widescreen, vertical on portrait) */
@@ -446,6 +453,7 @@ function buildOfflineHtml() {
         <button class="veil-search-go" type="submit">&#x2192;</button>
       </form>
     </div>
+    <div class="veil-loader" id="veil-loader"><div class="l1-track"><div class="l1-beam"></div></div></div>
     <div class="veil-results" id="veil-results"></div>
     <button type="button" class="veil-btt" id="veil-btt" title="Back to top" aria-label="Back to top">&#x2191;</button>
   </div>
@@ -622,21 +630,23 @@ function buildOfflineHtml() {
           if(q==="/"){if(veilSearchInp)veilSearchInp.value="";openLogin();return;}
           if(!q||!veilResults)return;
           var goBtn=veilSearchForm.querySelector(".veil-search-go");
+          var sBoxEl=veilSearchForm;
           if(goBtn)goBtn.textContent="...";
-          // Show Scanline Matrix immediately while fetching
-          intro.classList.add("has-results");
-          var skels="";for(var s=0;s<10;s++){skels+='<div class="veil-card is-loading"></div>';}
-          veilResults.innerHTML=skels;
+          sBoxEl.classList.add("fast");
+          intro.classList.add("has-results","is-searching");
+          veilResults.innerHTML="";
           function renderVeilImgs(list){
+            intro.classList.remove("is-searching");
+            sBoxEl.classList.remove("fast");
             vvImgs=list;
             if(vvImgs.length){
               veilResults.innerHTML=vvImgs.map(function(src,idx){
-                return '<div class="veil-card is-loading" data-vidx="'+idx+'"><img src="'+src+'" alt="" loading="lazy" decoding="async"><div class="veil-sweep"></div></div>';
+                return '<div class="veil-card" data-vidx="'+idx+'" style="--d:'+(idx*45)+'ms"><img src="'+src+'" alt="" loading="lazy" decoding="async"><div class="veil-sweep"></div></div>';
               }).join("");
               veilResults.querySelectorAll(".veil-card").forEach(function(card){
                 var im=card.querySelector("img");
                 if(im){
-                  var markDone=function(){card.classList.remove("is-loading");card.classList.add("loaded");};
+                  var markDone=function(){card.classList.add("loaded");};
                   if(im.complete&&im.naturalWidth>0)markDone();
                   else im.addEventListener("load",markDone);
                   im.addEventListener("error",function(){card.style.display="none";});
