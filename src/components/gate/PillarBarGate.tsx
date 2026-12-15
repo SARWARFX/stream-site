@@ -22,7 +22,6 @@ import { HomepageCachedFeatured } from './HomepageCachedFeatured';
 import { PhotographsSlidingFeatured } from './PhotographsSlidingFeatured';
 import { VideoClipsCinemaTheater } from './VideoClipsCinemaTheater';
 import { BandhobiSlidingFeaturedPhotos } from './BandhobiSlidingFeaturedPhotos';
-import { StoriesVaultView } from '../stories/StoriesVaultView';
 import { AdminControlModal } from './AdminControlModal';
 import { getGateToken, subscribeGateAuth } from '../../utils/gateAuth';
 import { DeepDiurnalTelemetryView } from '../telemetry/DeepDiurnalTelemetryView';
@@ -153,7 +152,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     if (parsed.tab === 'SHORTS') return 2;
     if (parsed.tab === 'CLIPS') return 3;
     if (parsed.tab === 'BANDHOBI') return 4;
-    if (parsed.tab === 'STORIES') return 5;
     return 0; // Default to Homepage
   });
 
@@ -206,6 +204,14 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const pageScrollPositionsRef = useRef<Map<string, number>>(new Map());
   const activeScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [barsHidden, setBarsHidden] = useState<boolean>(false);
+  const [showStoriesModal, setShowStoriesModal] = useState<boolean>(false);
+  const [storyNoteText, setStoryNoteText] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('sv_story_note_text') || '';
+    } catch {
+      return '';
+    }
+  });
   const lastScrollTopRef = useRef<number>(0);
   const isRestoringScrollRef = useRef<boolean>(false);
 
@@ -1175,10 +1181,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         );
       }
 
-      if (viewTab === 5) {
-        return <StoriesVaultView />;
-      }
-
       // Subfolder Media Grids
       let itemsList: StageMediaItem[] = [];
       let aspectRatio: '3/4' | '9/16' | '16/9' = '16/9';
@@ -1378,7 +1380,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                 type="button"
                 onClick={() => {
                   hapticLight();
-                  switchTab(5);
+                  setShowStoriesModal(true);
                 }}
                 className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none text-[#64748b] hover:text-white"
                 style={{ borderRadius: 0, outline: 'none', border: 'none' }}
@@ -1710,6 +1712,43 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           onClose={handleCloseTelemetry}
         />
       )}
+
+      {/* Stories Notification Box (Transparent HoloModal) */}
+      <HoloModal
+        isOpen={showStoriesModal}
+        onClose={() => setShowStoriesModal(false)}
+        maxWidthClass="max-w-lg"
+      >
+        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <span className="text-xs font-mono font-bold tracking-[0.18em] uppercase text-[#38bdf8]">
+            // STORIES
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowStoriesModal(false)}
+            className="text-xs font-mono text-white/50 hover:text-white cursor-pointer bg-transparent border-0 outline-none p-0"
+          >
+            ESC
+          </button>
+        </div>
+        <textarea
+          value={storyNoteText}
+          onChange={(e) => {
+            const val = e.target.value;
+            setStoryNoteText(val);
+            try {
+              window.localStorage.setItem('sv_story_note_text', val);
+            } catch {
+              /* ignore storage errors */
+            }
+          }}
+          placeholder="Write a story or take a note..."
+          rows={7}
+          autoFocus
+          className="w-full bg-black/30 border border-white/10 focus:border-[#38bdf8]/60 outline-none p-3 text-sm text-white placeholder-white/35 resize-none"
+          style={{ borderRadius: 0 }}
+        />
+      </HoloModal>
 
       {/* Keyboard Shortcuts Notification (K) */}
       <HoloModal
