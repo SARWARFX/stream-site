@@ -2415,6 +2415,7 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
 }
 
 .sarwarfx-logo-text {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif !important;
   font-weight: 700;
   letter-spacing: 0.32em;
   padding-left: 0.32em;
@@ -2452,6 +2453,7 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
 }
 
 .sv-start-wordmark {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif !important;
   font-size: clamp(26px, 5.5vw, 52px);
   font-weight: 700;
   letter-spacing: 0.32em;
