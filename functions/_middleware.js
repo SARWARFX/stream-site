@@ -212,6 +212,13 @@ function buildOfflineHtml() {
     background:#030407;user-select:none;-webkit-user-select:none;
     touch-action:manipulation;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
   }
+  html,#intro{scrollbar-width:thin;scrollbar-color:rgba(56,189,248,0.38) #05080e}
+  ::-webkit-scrollbar{width:7px;height:7px}
+  ::-webkit-scrollbar-track{background:#05080e}
+  ::-webkit-scrollbar-thumb{background:rgba(56,189,248,0.28);border-radius:0;border:1px solid rgba(56,189,248,0.14)}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(56,189,248,0.55);border-color:rgba(56,189,248,0.45)}
+  ::-webkit-scrollbar-thumb:active{background:#38bdf8}
+  ::-webkit-scrollbar-corner{background:#05080e}
   .marquee{
     position:fixed;inset:0;z-index:1;display:flex;align-items:center;
     overflow:hidden;pointer-events:none;opacity:1;
