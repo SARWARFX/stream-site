@@ -76,24 +76,9 @@ const VIDEO_PATHS = [
   'Video Clips/Older/webmedia-serial-359.mp4',
 ];
 
-function toItem(relPath: string, kind: 'image' | 'short' | 'clip'): StageMediaItem {
-  const name = relPath.split('/').pop() || relPath;
-  return {
-    id: `home-fixed-${relPath}`,
-    name,
-    title: name,
-    path: relPath,
-    url: `/media/${relPath}`,
-    thumbnail: `/media/${relPath}`,
-    type: kind === 'image' ? 'image' : 'video',
-    mediaType: kind === 'image' ? 'photo' : kind,
-    category: relPath.split('/')[0] || 'Photographs',
-  };
-}
-
 export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
-  allItems,
-  onOpenPhoto,
+  allItems: _allItems,
+  onOpenPhoto: _onOpenPhoto,
   onOpenShort: _onOpenShort,
   isPortrait,
   randomSeed,
@@ -113,13 +98,6 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
 
   const heroShortSrc = getVideoStreamUrl(`/media/${WALLPAPER_PATH}`);
   const portraitSrc = getMediaUrl(`/media/${PORTRAIT_BG_PATH}`);
-
-  const findOrMakeItem = (relPath: string, kind: 'image' | 'short' | 'clip'): StageMediaItem => {
-    const match = (allItems || []).find(
-      (it) => it.path === relPath || (it.url && it.url.endsWith(relPath))
-    );
-    return match || toItem(relPath, kind);
-  };
 
   return (
     <div className="fixed inset-0 z-[1] pointer-events-none select-none overflow-hidden bg-transparent">
@@ -144,22 +122,28 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
         </div>
       </div>
 
-      {/* 2. Portrait Hero Card (Exact PORTRAIT_BG_PATH, Portrait ONLY) */}
+      {/* 2. Portrait Standing Wallpaper (Exact 3D angled standing look like the Short, Portrait ONLY) */}
       {isPortrait && (
         <div
-          onClick={() => {
-            const item = findOrMakeItem(PORTRAIT_BG_PATH, 'image');
-            onOpenPhoto(item, [item], 0);
-          }}
-          className="sv-home-portrait-bg fixed left-1/2 top-1/2 z-[2] flex items-center justify-center w-fit h-fit max-w-[calc(100vw-48px)] max-h-[68dvh] rounded-[18px] overflow-hidden opacity-[0.78] border border-white/[0.18] shadow-[0_24px_60px_rgba(0,0,0,0.72)] pointer-events-auto cursor-pointer"
+          className="fixed inset-0 z-[2] flex items-center justify-center pointer-events-none"
+          style={{ perspective: '950px', perspectiveOrigin: '50% 50%' }}
         >
-          <img
-            src={portraitSrc}
-            alt=""
-            decoding="async"
-            draggable={false}
-            className="block w-auto h-auto max-w-[calc(100vw-48px)] max-h-[68dvh] pointer-events-none"
-          />
+          <div
+            className="relative w-[82vw] h-[82dvh] overflow-hidden pointer-events-none"
+            style={{
+              transform: 'rotateY(28deg) translateZ(10px)',
+              transformOrigin: 'center center',
+              transformStyle: 'preserve-3d',
+            }}
+          >
+            <img
+              src={portraitSrc}
+              alt=""
+              decoding="async"
+              draggable={false}
+              className="block w-full h-full object-cover pointer-events-none"
+            />
+          </div>
         </div>
       )}
 
@@ -243,10 +227,6 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
         .sv-home-reel-track {
           will-change: transform;
           animation: svHomeReelUp 34s linear infinite;
-        }
-        .sv-home-portrait-bg {
-          will-change: transform;
-          animation: svHomePortraitBackForth 8s ease-in-out infinite alternate;
         }
       `}</style>
     </div>
