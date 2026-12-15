@@ -134,14 +134,14 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
         outline: 'none',
         border: 'none',
       }}
-      className={`relative group cursor-pointer ${aspectClass} select-none bg-[#080b12] overflow-hidden transition-transform duration-300 hover:scale-[1.04] hover:z-20 w-full`}
+      className={`relative group cursor-pointer ${aspectClass} select-none bg-[#080b12] overflow-hidden w-full`}
     >
-      {/* Main Image: Bufferless instant display */}
+      {/* Main Image: Bufferless instant display with smooth 1.05x hover zoom */}
       <img
         src={imageSrc}
         alt=""
         loading="eager"
-        className="w-full h-full object-cover filter saturate-[0.95] contrast-[1.05]"
+        className="w-full h-full object-cover filter saturate-[0.95] contrast-[1.05] transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       />
 
@@ -171,29 +171,26 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
         />
       )}
 
-      {/* Tactical Thin Micro Progress Track */}
+      {/* 5. Bottom Light Sweep: 2px Cyber Neon bar sweeping left -> right on hover (text-free, outline-free) */}
+      <div
+        className="absolute bottom-0 inset-x-0 h-[2px] z-20 pointer-events-none origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{
+          background: 'linear-gradient(90deg, #38bdf8, #a855f7, #ec4899)',
+          boxShadow: '0 0 12px rgba(168, 85, 247, 0.85)',
+          borderRadius: 0,
+        }}
+      />
+
+      {/* Tactical Thin Micro Progress Track during active video hover preview */}
       {isPreviewActive && isVideo && (
         <div
-          className="absolute bottom-0 inset-x-0 h-[2px] bg-white/20 z-20 pointer-events-none overflow-hidden"
+          className="absolute bottom-0 inset-x-0 h-[2px] bg-white/20 z-30 pointer-events-none overflow-hidden"
           style={{ borderRadius: 0, outline: 'none', border: 'none' }}
         >
           <div
             className="h-full bg-[#38bdf8] shadow-[0_0_8px_#38bdf8] transition-all duration-75 ease-linear"
             style={{ width: `${previewProgress}%`, borderRadius: 0 }}
           />
-        </div>
-      )}
-
-      {/* Subtle Cyber Preview Telemetry Chip */}
-      {isPreviewActive && isVideo && (
-        <div
-          className="absolute top-2 right-2 px-1.5 py-0.5 bg-black/85 border border-[#38bdf8]/40 shadow-[0_0_8px_rgba(0,0,0,0.8)] z-20 pointer-events-none flex items-center gap-1.5"
-          style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-        >
-          <span className="w-1.5 h-1.5 bg-[#38bdf8] shadow-[0_0_6px_#38bdf8] animate-pulse inline-block" />
-          <span className="text-[9px] font-mono font-bold tracking-wider text-[#38bdf8] uppercase">
-            PREVIEW
-          </span>
         </div>
       )}
     </div>

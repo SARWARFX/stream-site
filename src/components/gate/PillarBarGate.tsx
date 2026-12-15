@@ -1078,7 +1078,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
         if (viewSub === 'Photographs') {
           cachedItems = cachedPhotos;
-          aspectRatio = '3/4';
+          aspectRatio = '9/16';
         } else if (viewSub === 'Shorts') {
           cachedItems = cachedShorts;
           aspectRatio = '9/16';
@@ -1195,7 +1195,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       };
 
       if (viewTab === 1) {
-        aspectRatio = '3/4';
+        aspectRatio = '9/16';
         if (viewSub === 'Featured' || viewSub === 'ALL') itemsList = allPhotosFiles;
         else {
           const node = getSubNode('Photographs', viewSub);
@@ -1217,7 +1217,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }
       } else if (viewTab === 4) {
         if (viewSub === 'Photographs') {
-          aspectRatio = '3/4';
+          aspectRatio = '9/16';
           const node = getSubNode('bandhobiz', 'Photographs') || getSubNode('Bandhobi', 'Photographs');
           itemsList = node && node.files.length > 0 ? node.files : [];
         } else if (viewSub === 'Shorts') {
@@ -1567,7 +1567,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                 key={`search-${searchState.query}`}
                 pageKey={`search-${searchState.query}`}
                 itemsList={searchState.results}
-                aspectRatio="3/4"
+                aspectRatio="9/16"
                 onOpenItem={(item, list, idx) => onOpenPhoto(item, list, idx)}
                 hapticMedium={hapticMedium}
                 trackActivityEvent={trackActivityEvent}
