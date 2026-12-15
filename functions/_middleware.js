@@ -366,13 +366,13 @@ function buildOfflineHtml() {
     mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
     mask-composite:exclude;
   }
-  .veil-search-ico{color:rgba(255,255,255,0.7);font-size:14px;flex-shrink:0;position:relative;z-index:2}
+  .veil-search-ico{color:#38bdf8;flex-shrink:0;position:relative;z-index:2;display:block}
   .veil-search-inp{
     flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;
     text-shadow:0 1px 4px rgba(0,0,0,0.85);position:relative;z-index:2;
-    font-family:'Firjar','Science Gothic',sans-serif;font-size:13px;font-weight:500;letter-spacing:0.06em;
+    font-family:'Science Gothic',sans-serif;font-size:14px;font-weight:500;letter-spacing:0.1em;
   }
-  .veil-search-inp::placeholder{color:rgba(255,255,255,0.45);font-family:'Firjar','Science Gothic',sans-serif}
+  .veil-search-inp::placeholder{color:rgba(255,255,255,0.42);font-family:'Science Gothic',sans-serif}
   .veil-search-go{
     background:none;border:none;color:#38bdf8;font-family:'Firjar','Science Gothic',sans-serif;
     font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer;position:relative;z-index:2;display:flex;align-items:center;
@@ -454,9 +454,9 @@ function buildOfflineHtml() {
     <div class="w-wrap"><div class="w">SARWARFX</div></div>
     <div class="veil-search-wrap" id="veil-search-wrap">
       <form class="veil-search-box" id="veil-search-form">
-        <span class="veil-search-ico">&#x2315;</span>
-        <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="Search..." autocomplete="off">
-        <button class="veil-search-go" type="submit">&#x2192;</button>
+        <svg class="veil-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4H4v3M17 4h3v3M7 20H4v-3M17 20h3v-3"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+        <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="SEARCH..." autocomplete="off">
+        <button class="veil-search-go" type="submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
       </form>
     </div>
     <div class="veil-results" id="veil-results"></div>
@@ -691,7 +691,7 @@ function buildOfflineHtml() {
             .catch(function(){return fetchFallbackSearch();})
             .then(function(finalList){
               renderVeilImgs(finalList||[]);
-              if(goBtn)goBtn.innerHTML="&#x2192;";
+              if(goBtn)goBtn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
             });
         });
       }
