@@ -578,9 +578,10 @@ function buildOfflineHtml() {
         if(veilBrandCorner){
           veilBrandCorner.addEventListener("click",function(e){
             e.stopPropagation();
-            intro.classList.remove("has-results","search-open");
+            intro.classList.remove("has-results","is-searching");
+            intro.classList.add("search-open");
             if(veilResults)veilResults.innerHTML="";
-            if(veilSearchInp)veilSearchInp.value="";
+            if(veilSearchInp){veilSearchInp.value="";setTimeout(function(){veilSearchInp.focus();},120);}
             intro.scrollTop=0;
           });
         }
