@@ -229,6 +229,61 @@ function App() {
     initKeepAwake();
   }, []);
 
+  // Global Z shortcut: instant session-only sign-out to lock screen from any page or player
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let isLoggingOut = false;
+
+    const onGlobalKeyDown = async (e: KeyboardEvent) => {
+      if (isLoggingOut || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.key !== 'z' && e.key !== 'Z') return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      isLoggingOut = true;
+
+      // Immediately silence/pause any active media and exit fullscreen
+      document.querySelectorAll<HTMLMediaElement>('video, audio').forEach((media) => {
+        try {
+          media.muted = true;
+          media.pause();
+          media.removeAttribute('src');
+          media.load();
+        } catch {}
+      });
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+
+      handleCloseModal(undefined, true);
+
+      try {
+        await fetch('/_gate/logout?scope=local', {
+          method: 'POST',
+          headers: getGateAuthHeaders(),
+        });
+      } catch {
+        // Ignore network errors
+      }
+      setGateToken('');
+      window.location.href = '/';
+    };
+
+    window.addEventListener('keydown', onGlobalKeyDown, true);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown, true);
+  }, [handleCloseModal]);
+
   // Universal Media Player / Lightbox Dispatcher with strict mutual exclusivity
   const openMediaItem = useCallback(
     (
