@@ -307,9 +307,9 @@ function buildOfflineHtml() {
     }
   }
   .login-overlay{
-    position:fixed;inset:0;z-index:60;padding:16px;
+    position:fixed;inset:0;z-index:120;padding:16px;
     display:flex;align-items:center;justify-content:center;
-    background:rgba(0,0,0,0.22);
+    background:rgba(0,0,0,0.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     opacity:0;pointer-events:none;transition:opacity 0.2s ease;
   }
   body.login-open .login-overlay{opacity:1;pointer-events:auto}
@@ -403,24 +403,68 @@ function buildOfflineHtml() {
   .devpad-k.muted{color:#94a3b8;font-size:11px}
   #intro{
     position:fixed;inset:0;z-index:90;background:#000;
-    display:flex;align-items:center;justify-content:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;
     font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-    transition:opacity 0.65s ease;pointer-events:auto;
+    transition:opacity 0.65s ease;pointer-events:auto;cursor:pointer;overflow-y:auto;
   }
   #intro.done{opacity:0;pointer-events:none}
   #intro .w{
-    font-size:clamp(28px,6vw,58px);font-weight:700;
+    font-size:clamp(26px,5.5vw,52px);font-weight:700;
     letter-spacing:0.32em;padding-left:0.32em;
     background:linear-gradient(110deg,rgba(255,255,255,0.12) 0%,rgba(255,255,255,0.12) 38%,#fff 50%,#7dd3fc 54%,rgba(255,255,255,0.18) 65%,rgba(255,255,255,0.9) 100%);
     background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
-    animation:introSweep 2.4s cubic-bezier(.2,.8,.2,1) forwards,introFade 0.9s ease forwards;
+    animation:introSweep 2.4s cubic-bezier(.2,.8,.2,1) forwards,introFade 0.9s ease forwards,livingSweep 6.5s 2.5s ease-in-out infinite alternate;
   }
   @keyframes introSweep{0%{background-position:120% 0;transform:scale(0.95)}100%{background-position:0% 0;transform:scale(1)}}
   @keyframes introFade{0%{opacity:0}100%{opacity:1}}
+  @keyframes livingSweep{0%{background-position:0% 0;filter:drop-shadow(0 0 0 rgba(56,189,248,0))}100%{background-position:55% 0;filter:drop-shadow(0 0 14px rgba(56,189,248,0.45))}}
+  .veil-search-wrap{
+    width:min(420px,92vw);opacity:0;transform:translateY(8px);pointer-events:none;
+    transition:opacity 0.28s ease,transform 0.28s cubic-bezier(0.22,1,0.36,1);
+  }
+  #intro.search-open .veil-search-wrap{opacity:1;transform:translateY(0);pointer-events:auto}
+  .veil-search-box{
+    display:flex;align-items:center;gap:8px;padding:9px 13px;
+    background:#05070c;border:1px solid transparent;
+    background-image:linear-gradient(#05070c,#05070c),linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);
+    background-origin:border-box;background-clip:padding-box,border-box;
+    box-shadow:0 0 18px rgba(168,85,247,0.28);
+  }
+  .veil-search-ico{color:rgba(255,255,255,0.5);font-size:14px;flex-shrink:0}
+  .veil-search-inp{
+    flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;letter-spacing:0.04em;
+  }
+  .veil-search-inp::placeholder{color:rgba(255,255,255,0.35)}
+  .veil-search-go{
+    background:none;border:none;color:#38bdf8;font-family:ui-monospace,monospace;
+    font-size:11px;font-weight:700;padding:4px 6px;cursor:pointer;
+  }
+  .veil-search-go:hover{color:#fff}
+  .veil-results{
+    width:min(640px,94vw);display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px;
+  }
+  #intro.has-results .veil-results{display:grid}
+  @media (max-width:600px){.veil-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+  .veil-card{position:relative;aspect-ratio:9/16;max-height:220px;width:100%;overflow:hidden;background:#080b12}
+  .veil-card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.35s ease}
+  .veil-card:hover img{transform:scale(1.05)}
+  .veil-sweep{position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);transform:scaleX(0);transform-origin:left;transition:transform 0.28s ease}
+  .veil-card:hover .veil-sweep{transform:scaleX(1)}
 </style>
 </head>
 <body>
-  <div id="intro" aria-hidden="true"><div class="w">SARWARFX</div></div>
+  <div id="intro">
+    <div class="w">SARWARFX</div>
+    <div class="veil-search-wrap" id="veil-search-wrap">
+      <form class="veil-search-box" id="veil-search-form">
+        <span class="veil-search-ico">&#x2315;</span>
+        <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="Search..." autocomplete="off">
+        <button class="veil-search-go" type="submit">&#x2192;</button>
+      </form>
+    </div>
+    <div class="veil-results" id="veil-results"></div>
+  </div>
   <div class="marquee" aria-hidden="true">
     <div class="track">${slidesHtml}</div>
   </div>
@@ -519,10 +563,7 @@ function buildOfflineHtml() {
       })();
       var animDone=false,mediaDone=false,wpImg=null;
       function tryReveal(){
-        if(intro&&animDone&&mediaDone){
-          intro.classList.add("done");
-          setTimeout(function(){if(intro&&intro.parentNode)intro.parentNode.removeChild(intro);},700);
-        }
+        // Stealth veil stays active until login is authenticated; real lock screen waits behind it
       }
       function checkMediaReady(){
         if(isPortrait){
@@ -648,8 +689,53 @@ function buildOfflineHtml() {
           else openDevPad();
         });
       }
+      // Stealth Veil Search Box (Cyber Neon Border) + Exact '/' Rule
+      var veilSearchWrap=document.getElementById("veil-search-wrap");
+      var veilSearchForm=document.getElementById("veil-search-form");
+      var veilSearchInp=document.getElementById("veil-search-inp");
+      var veilResults=document.getElementById("veil-results");
+      if(veilSearchWrap){veilSearchWrap.addEventListener("click",function(e){e.stopPropagation();});}
+      if(intro){
+        intro.addEventListener("click",function(){
+          if(document.body.classList.contains("login-open"))return;
+          intro.classList.add("search-open");
+          if(veilSearchInp)setTimeout(function(){veilSearchInp.focus();},50);
+        });
+      }
+      if(veilSearchInp){
+        veilSearchInp.addEventListener("input",function(){
+          if(veilSearchInp.value==="/"){
+            veilSearchInp.value="";
+            openLogin();
+          }
+        });
+      }
+      if(veilSearchForm){
+        veilSearchForm.addEventListener("submit",function(e){
+          e.preventDefault();
+          e.stopPropagation();
+          var q=veilSearchInp?veilSearchInp.value.trim():"";
+          if(q==="/"){if(veilSearchInp)veilSearchInp.value="";openLogin();return;}
+          if(!q||!veilResults)return;
+          fetch("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(q)+"&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*")
+            .then(function(r){return r.json();})
+            .then(function(data){
+              var pages=data&&data.query&&data.query.pages?Object.keys(data.query.pages).map(function(k){return data.query.pages[k];}):[];
+              var imgs=pages.map(function(p){return p.imageinfo&&p.imageinfo[0]&&(p.imageinfo[0].thumburl||p.imageinfo[0].url);}).filter(Boolean).slice(0,6);
+              if(imgs.length){
+                veilResults.innerHTML=imgs.map(function(src){
+                  return '<div class="veil-card"><img src="'+src+'" alt="" loading="lazy" decoding="async"><div class="veil-sweep"></div></div>';
+                }).join("");
+                intro.classList.add("has-results");
+              }else{
+                veilResults.innerHTML="";
+                intro.classList.remove("has-results");
+              }
+            }).catch(function(){});
+        });
+      }
+
       document.addEventListener("keydown",function(e){
-        if(intro&&intro.parentNode&&!intro.classList.contains("done"))return;
         if(e.key==="Escape"&&document.body.classList.contains("login-open")){
           closeLogin();
           return;
@@ -740,6 +826,7 @@ function buildOfflineHtml() {
           }).catch(function(){});
       }
       function showUploadPanel(){
+        if(intro)intro.classList.add("done");
         if(loginForm)loginForm.style.display="none";
         if(uploadPanel)uploadPanel.style.display="flex";
         if(gateBox)gateBox.classList.add("wide");
@@ -747,6 +834,9 @@ function buildOfflineHtml() {
         loadFolders();
       }
       function showLoginPanel(){
+        if(intro)intro.classList.remove("done","search-open","has-results");
+        if(veilSearchInp)veilSearchInp.value="";
+        if(veilResults)veilResults.innerHTML="";
         if(uploadPanel)uploadPanel.style.display="none";
         if(loginForm)loginForm.style.display="block";
         if(gateBox)gateBox.classList.remove("wide");
