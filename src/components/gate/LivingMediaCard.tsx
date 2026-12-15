@@ -34,6 +34,12 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
 
   const isVideo = !isPhoto;
 
+  const isCapturedFrame =
+    item.category === 'Captured Frames' ||
+    item.parentAlbum === 'Captured Frames' ||
+    (item.id || '').startsWith('captured-') ||
+    (item.url || '').startsWith('data:image/');
+
   const imageSrc =
     (item as any).thumbnail ||
     (isVideo ? resolveStaticVideoThumbnail(item) : '') ||
@@ -138,6 +144,16 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
         className="w-full h-full object-cover filter saturate-[0.95] contrast-[1.05]"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       />
+
+      {/* Option 2: Minimal Corner Stamp for video-captured frames (real photographs stay clean) */}
+      {isCapturedFrame && (
+        <div
+          className="absolute top-2 left-2 px-1.5 py-0.5 bg-black/85 border-l-2 border-[#38bdf8] text-[9.5px] font-mono font-bold tracking-wider text-white/90 uppercase shadow-[0_4px_12px_rgba(0,0,0,0.65)] z-20 pointer-events-none select-none"
+          style={{ borderRadius: 0 }}
+        >
+          CAPTURED FRAME
+        </div>
+      )}
 
       {/* Micro Video Hover Preview Layer (Option B: 10% to 35% continuous loop) */}
       {isPreviewActive && videoSrc && (
