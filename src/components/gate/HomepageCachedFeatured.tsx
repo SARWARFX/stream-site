@@ -94,7 +94,7 @@ function toItem(relPath: string, kind: 'image' | 'short' | 'clip'): StageMediaIt
 export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   allItems,
   onOpenPhoto,
-  onOpenShort,
+  onOpenShort: _onOpenShort,
   isPortrait,
   randomSeed,
 }) => {
@@ -177,13 +177,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
               transformStyle: 'preserve-3d',
             }}
           >
-            <div
-              onClick={() => {
-                const item = findOrMakeItem(WALLPAPER_PATH, 'short');
-                onOpenShort(item, [item], 0, 'Shorts');
-              }}
-              className="relative w-[46.8%] h-[92dvh] overflow-hidden pointer-events-auto cursor-pointer"
-            >
+            <div className="relative w-[46.8%] h-[92dvh] overflow-hidden pointer-events-none">
               <video
                 src={heroShortSrc}
                 autoPlay
