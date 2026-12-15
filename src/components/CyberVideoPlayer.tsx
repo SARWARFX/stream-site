@@ -1135,7 +1135,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       const approxBytes = Math.round((dataUrl.length * 3) / 4);
 
       const capturedPhoto: StageMediaItem = {
-        id: `captured-${item.id || item.url || 'vid'}-${Math.floor(v.currentTime * 1000)}-${Date.now()}`,
+        id: `captured-frame-${Date.now()}-${Math.floor(v.currentTime * 1000)}`,
         title: frameTitle,
         name: `${frameTitle}.jpg`,
         url: dataUrl,

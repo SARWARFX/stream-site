@@ -240,7 +240,13 @@ function App() {
     ) => {
       trackActivityEvent(1);
       addCachedMediaItem(item);
-      const isShort = Boolean(
+      const isExplicitImage = Boolean(
+        item.type === 'image' ||
+        item.mediaType === 'photo' ||
+        item.url?.startsWith('data:image/')
+      );
+
+      const isShort = !isExplicitImage && Boolean(
         item.mediaType === 'short' ||
         item.category?.toLowerCase().includes('short') ||
         item.category?.toLowerCase().includes('reel') ||
@@ -249,6 +255,7 @@ function App() {
       );
 
       const isVid =
+        !isExplicitImage &&
         !isShort &&
         (item.type === 'video' ||
          item.mediaType === 'clip' ||
