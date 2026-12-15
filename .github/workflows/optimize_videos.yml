@@ -37,49 +37,80 @@ jobs:
           from huggingface_hub import HfApi, hf_hub_download, list_repo_files
 
           def render_brand3_watermark(video_w: int, video_h: int, out_png: str) -> tuple[int, int]:
-              """Render Brand 3 Viewfinder Bracket Mark (SARWAR // FX) matching watermarkImage.ts."""
+              """Render Option C Living Light-Sweep Mark (SARWARFX + cyan horizon line) matching watermarkImage.ts."""
               font_size = max(15, min(round(video_w * 0.022), 44))
-              pad_x = round(font_size * 0.75)
-              pad_y = round(font_size * 0.48)
               margin_x = round(video_w * 0.032)
               margin_y = round(video_h * 0.032)
+              letter_sp = max(2, round(font_size * 0.26))
+              line_gap = max(4, round(font_size * 0.25))
+              line_h = max(2, round(font_size * 0.10))
+              pad = max(6, round(font_size * 0.35))
 
-              font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+              font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
               font = ImageFont.truetype(font_path, font_size)
 
-              def text_w(s: str) -> float:
-                  bbox = font.getbbox(s)
-                  return bbox[2] - bbox[0]
+              letters = list("SARWARFX")
+              widths = [font.getbbox(ch)[2] - font.getbbox(ch)[0] for ch in letters]
+              text_w = sum(widths) + letter_sp * (len(letters) - 1)
+              box_w = int(round(text_w + pad * 2))
+              box_h = int(round(font_size + line_gap + line_h + pad * 2))
 
-              w1 = text_w("SARWAR")
-              w_slash = text_w("//")
-              w2 = text_w("FX")
-              sp = round(font_size * 0.28)
-              box_w = int(round(pad_x * 2 + w1 + w_slash + w2 + sp * 2))
-              box_h = int(round(font_size + pad_y * 2))
+              # Draw tracked SARWARFX with white-to-cyan gradient + soft dark shadow
+              from PIL import ImageFilter
+              shadow_layer = Image.new("RGBA", (box_w, box_h), (0, 0, 0, 0))
+              sdraw = ImageDraw.Draw(shadow_layer)
+              cx = pad
+              ty = pad + font_size * 0.5
+              for ch, cw in zip(letters, widths):
+                  sdraw.text((cx, ty + 1), ch, font=font, fill=(0, 0, 0, 210), anchor="lm")
+                  cx += cw + letter_sp
+              shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=max(2, round(font_size * 0.14))))
 
-              img = Image.new("RGBA", (box_w, box_h), (5, 8, 14, 168))
-              draw = ImageDraw.Draw(img)
+              # Gradient text mask
+              mask = Image.new("L", (box_w, box_h), 0)
+              mdraw = ImageDraw.Draw(mask)
+              cx = pad
+              for ch, cw in zip(letters, widths):
+                  mdraw.text((cx, ty), ch, font=font, fill=255, anchor="lm")
+                  cx += cw + letter_sp
 
-              cl = round(box_h * 0.28)
-              lw = max(2, round(font_size * 0.08))
-              cyan = (56, 189, 248, 255)
-              white = (248, 250, 252, 255)
+              grad = Image.new("RGBA", (box_w, box_h), (0, 0, 0, 0))
+              gdraw = ImageDraw.Draw(grad)
+              for px in range(box_w):
+                  t = (px - pad) / max(1, text_w)
+                  t = max(0.0, min(1.0, t))
+                  if t < 0.45:
+                      k = t / 0.45
+                      r, g, b, a = 255, 255, 255, int(184 + (255 - 184) * k)
+                  elif t < 0.62:
+                      k = (t - 0.45) / 0.17
+                      r = int(255 + (56 - 255) * k)
+                      g = int(255 + (189 - 255) * k)
+                      b = int(255 + (248 - 255) * k)
+                      a = 255
+                  else:
+                      k = (t - 0.62) / 0.38
+                      r = int(56 + (255 - 56) * k)
+                      g = int(189 + (255 - 189) * k)
+                      b = int(248 + (255 - 248) * k)
+                      a = int(255 - 30 * k)
+                  gdraw.line([(px, 0), (px, box_h)], fill=(r, g, b, a))
 
-              # Corner brackets
-              draw.line([(0, cl), (0, 0), (cl, 0)], fill=cyan, width=lw)
-              draw.line([(box_w - 1 - cl, 0), (box_w - 1, 0), (box_w - 1, cl)], fill=cyan, width=lw)
-              draw.line([(0, box_h - 1 - cl), (0, box_h - 1), (cl, box_h - 1)], fill=cyan, width=lw)
-              draw.line([(box_w - 1 - cl, box_h - 1), (box_w - 1, box_h - 1), (box_w - 1, box_h - 1 - cl)], fill=cyan, width=lw)
+              text_layer = Image.new("RGBA", (box_w, box_h), (0, 0, 0, 0))
+              text_layer.paste(grad, (0, 0), mask)
 
-              # Vertically centered text
-              cy = box_h / 2
-              draw.text((pad_x, cy), "SARWAR", font=font, fill=white, anchor="lm")
-              draw.text((pad_x + w1 + sp, cy), "//", font=font, fill=cyan, anchor="lm")
-              draw.text((pad_x + w1 + w_slash + sp * 2, cy), "FX", font=font, fill=white, anchor="lm")
+              img = Image.alpha_composite(shadow_layer, text_layer)
+
+              # Cyan horizon hairline beneath the wordmark
+              line_y = int(round(pad + font_size + line_gap))
+              ldraw = ImageDraw.Draw(img)
+              for px in range(pad, pad + int(text_w)):
+                  t = (px - pad) / max(1, text_w)
+                  alpha = int(235 * (1.0 - abs(t - 0.5) * 2.0))
+                  ldraw.line([(px, line_y), (px, line_y + line_h - 1)], fill=(56, 189, 248, max(0, alpha)))
 
               img.save(out_png, "PNG")
-              return margin_x, margin_y
+              return max(0, margin_x - pad), max(0, margin_y - pad)
 
           hf_token = os.environ.get("HF_TOKEN")
           if not hf_token:

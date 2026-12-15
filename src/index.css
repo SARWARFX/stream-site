@@ -2402,58 +2402,96 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
   animation: holoBeamModalClose 0.34s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-/* SARWAR // FX Top-Left Logo (Design 2 — Laser Scanline Sweep) */
-@keyframes sarwarfxScanSweep {
-  0%, 55% {
-    transform: translateX(-140%);
-    opacity: 0;
-  }
-  65% {
-    opacity: 0.9;
-  }
-  90% {
-    transform: translateX(260%);
-    opacity: 0.9;
+/* SARWARFX Top-Left Logo (Option C — Living Light-Sweep + Horizon Line) */
+@keyframes sarwarfxLivingSweep {
+  0% {
+    background-position: 10% 0;
+    filter: drop-shadow(0 0 2px rgba(56, 189, 248, 0.12));
   }
   100% {
-    transform: translateX(260%);
-    opacity: 0;
+    background-position: 75% 0;
+    filter: drop-shadow(0 0 14px rgba(125, 211, 252, 0.55));
   }
 }
 
-.sarwarfx-scan-beam {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 32%;
-  z-index: 1;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.34), transparent);
-  animation: sarwarfxScanSweep 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  pointer-events: none;
+.sarwarfx-logo-text {
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  padding-left: 0.26em;
+  text-transform: uppercase;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.2) 36%,
+    #ffffff 50%,
+    #38bdf8 55%,
+    rgba(255, 255, 255, 0.25) 68%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sarwarfxLivingSweep 5s ease-in-out infinite alternate;
 }
 
-/* StartScreenOverlay Option 4 — Split-Slash Ignition */
-@keyframes svStartSlashIgnite {
-  0% { opacity: 0; transform: scale(0.5); text-shadow: 0 0 24px #38bdf8; }
-  35%, 100% { opacity: 1; transform: scale(1); text-shadow: 0 0 10px rgba(56, 189, 248, 0.5); }
+.sarwarfx-logo-line {
+  height: 1.5px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
+  opacity: 0.8;
 }
-@keyframes svStartWordLeft {
-  0%, 22% { opacity: 0; transform: translateX(18px); }
-  65%, 100% { opacity: 1; transform: translateX(0); }
+
+/* StartScreenOverlay Option 2 — Living Light-Sweep + Cyan Horizon (Slower Speed) */
+@keyframes svStartIntroSweep {
+  0% {
+    background-position: 120% 0;
+    transform: scale(0.92);
+    letter-spacing: 0.42em;
+  }
+  100% {
+    background-position: 0% 0;
+    transform: scale(1);
+    letter-spacing: 0.32em;
+  }
 }
-@keyframes svStartWordRight {
-  0%, 22% { opacity: 0; transform: translateX(-18px); }
-  65%, 100% { opacity: 1; transform: translateX(0); }
+@keyframes svStartIntroFade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
-@keyframes svStartBoxFade {
-  0%, 30% { opacity: 0; }
-  70%, 100% { opacity: 1; }
+@keyframes svStartHorizonExpand {
+  0% { transform: scaleX(0); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0.78; }
 }
-@keyframes svStartBeamSweep {
-  0%, 40% { transform: translateX(-140%); opacity: 0; }
-  55% { opacity: 1; }
-  95%, 100% { transform: translateX(340%); opacity: 0; }
+
+.sv-start-wordmark {
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  text-transform: uppercase;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.12) 38%,
+    #ffffff 50%,
+    #38bdf8 54%,
+    rgba(255, 255, 255, 0.18) 65%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.28));
+  animation: svStartIntroSweep 2.15s cubic-bezier(0.16, 1, 0.3, 1) forwards, svStartIntroFade 0.9s ease forwards;
+}
+
+.sv-start-horizon {
+  width: 180px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+  animation: svStartHorizonExpand 2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes calmEndGlow {

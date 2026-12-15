@@ -11,7 +11,7 @@ import { getMediaUrl } from './imageUrlResolver';
 import { safeEncodeUrl } from './mediaTypeDetector';
 
 /**
- * Draws the Brand 3 Viewfinder Bracket Mark (`SARWAR // FX`)
+ * Draws the Option C Living Light-Sweep Mark (`SARWARFX` + cyan horizon line)
  * at the bottom-right corner of the canvas.
  */
 function drawStreamingSiteWatermark(
@@ -20,48 +20,50 @@ function drawStreamingSiteWatermark(
   canvasHeight: number
 ): void {
   const fontSize = Math.max(15, Math.min(Math.round(canvasWidth * 0.022), 44));
-  const padX = Math.round(fontSize * 0.75);
-  const padY = Math.round(fontSize * 0.48);
   const marginX = Math.round(canvasWidth * 0.032);
   const marginY = Math.round(canvasHeight * 0.032);
+  const lineGap = Math.max(4, Math.round(fontSize * 0.25));
+  const lineHeight = Math.max(2, Math.round(fontSize * 0.1));
 
   ctx.save();
-  ctx.font = `800 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  ctx.font = `700 ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   if ('letterSpacing' in ctx) {
-    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(fontSize * 0.12)}px`;
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(fontSize * 0.26)}px`;
   }
-  const w1 = ctx.measureText('SARWAR').width;
-  const wSlash = ctx.measureText('//').width;
-  const w2 = ctx.measureText('FX').width;
-  const sp = Math.round(fontSize * 0.2);
-  const boxWidth = Math.ceil(padX * 2 + w1 + wSlash + w2 + sp * 2);
-  const boxHeight = Math.ceil(fontSize + padY * 2);
-  const x = canvasWidth - marginX - boxWidth;
-  const y = canvasHeight - marginY - boxHeight;
 
-  ctx.fillStyle = 'rgba(5, 8, 14, 0.66)';
-  ctx.fillRect(x, y, boxWidth, boxHeight);
+  const label = 'SARWARFX';
+  const textWidth = ctx.measureText(label).width;
+  const x = canvasWidth - marginX - textWidth;
+  const textY = canvasHeight - marginY - lineGap - lineHeight - fontSize * 0.5;
 
-  // Corner brackets
-  const cl = Math.round(boxHeight * 0.28);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = Math.max(1.5, fontSize * 0.08);
-  ctx.beginPath();
-  ctx.moveTo(x, y + cl); ctx.lineTo(x, y); ctx.lineTo(x + cl, y);
-  ctx.moveTo(x + boxWidth - cl, y); ctx.lineTo(x + boxWidth, y); ctx.lineTo(x + boxWidth, y + cl);
-  ctx.moveTo(x, y + boxHeight - cl); ctx.lineTo(x, y + boxHeight); ctx.lineTo(x + cl, y + boxHeight);
-  ctx.moveTo(x + boxWidth - cl, y + boxHeight); ctx.lineTo(x + boxWidth, y + boxHeight); ctx.lineTo(x + boxWidth, y + boxHeight - cl);
-  ctx.stroke();
+  // Soft dark shadow for legibility over both bright and dark areas
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+  ctx.shadowBlur = Math.max(6, Math.round(fontSize * 0.45));
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 1;
+
+  const textGrad = ctx.createLinearGradient(x, 0, x + textWidth, 0);
+  textGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+  textGrad.addColorStop(0.45, '#ffffff');
+  textGrad.addColorStop(0.62, '#38bdf8');
+  textGrad.addColorStop(1, 'rgba(255, 255, 255, 0.88)');
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const ty = y + boxHeight / 2;
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillText('SARWAR', x + padX, ty);
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillText('//', x + padX + w1 + sp, ty);
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillText('FX', x + padX + w1 + wSlash + sp * 2, ty);
+  ctx.fillStyle = textGrad;
+  ctx.fillText(label, x, textY);
+
+  // Cyan horizon hairline beneath the wordmark
+  const lineY = canvasHeight - marginY - lineHeight;
+  const lineGrad = ctx.createLinearGradient(x, 0, x + textWidth, 0);
+  lineGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+  lineGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.92)');
+  lineGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+  ctx.shadowColor = 'rgba(56, 189, 248, 0.45)';
+  ctx.shadowBlur = Math.max(4, Math.round(fontSize * 0.25));
+  ctx.fillStyle = lineGrad;
+  ctx.fillRect(x, lineY, textWidth, lineHeight);
   ctx.restore();
 }
 
