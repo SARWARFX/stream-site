@@ -184,19 +184,7 @@ function resolveHiddenAssetPath(pathname) {
   return null;
 }
 
-function buildSlidesHtml() {
-  return [0, 1]
-    .flatMap(() =>
-      SLIDESHOW_PATHS.map(
-        (_, i) => `<img src="/_v/p/${i}" alt="" loading="eager" decoding="async" draggable="false">`
-      )
-    )
-    .join("");
-}
-
 function buildOfflineHtml() {
-  const slidesHtml = buildSlidesHtml();
-
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -219,95 +207,6 @@ function buildOfflineHtml() {
   ::-webkit-scrollbar-thumb:hover{background:rgba(56,189,248,0.55);border-color:rgba(56,189,248,0.45)}
   ::-webkit-scrollbar-thumb:active{background:#38bdf8}
   ::-webkit-scrollbar-corner{background:#05080e}
-  .marquee{
-    position:fixed;inset:0;z-index:1;display:flex;align-items:center;
-    overflow:hidden;pointer-events:none;opacity:1;
-  }
-  .track{
-    display:flex;align-items:center;gap:0;width:max-content;
-    will-change:transform;animation:slideRTL 150s linear infinite;
-  }
-  .track img{
-    height:100dvh;width:auto;max-width:none;object-fit:cover;
-    border-radius:0;box-shadow:none;display:block;pointer-events:none;
-  }
-  @keyframes slideRTL{
-    0%{transform:translate3d(0,0,0)}
-    100%{transform:translate3d(-50%,0,0)}
-  }
-  .theater{
-    position:relative;z-index:3;width:100vw;height:100dvh;
-    padding:0 2vw 0 1.5vw;display:grid;grid-template-columns:1fr 1fr;
-    align-items:center;gap:4vw;perspective:950px;perspective-origin:50% 50%;
-    pointer-events:none;
-  }
-  .wall-left{
-    position:relative;width:100%;height:96dvh;
-    display:flex;align-items:center;justify-content:flex-start;padding-left:7vw;
-    transform:rotateY(38deg) translateZ(10px);transform-origin:left center;
-    transform-style:preserve-3d;pointer-events:none;
-  }
-  .wall-left-frame{
-    position:relative;width:58.5%;height:92dvh;border-radius:0;overflow:hidden;
-    box-shadow:none;border:none;pointer-events:none;
-  }
-  .wall-left-frame video,
-  .wall-left-frame img{
-    display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;
-  }
-  .wall-right{
-    position:fixed;top:-35dvh;bottom:-35dvh;right:2vw;width:46vw;height:auto;z-index:3;
-    transform:perspective(950px) rotateY(-38deg);transform-origin:right center;
-    overflow:hidden;border-radius:0;background:transparent;border:none;box-shadow:none;
-    pointer-events:none;
-  }
-  .reel-track{
-    width:78%;margin:0 0 0 auto;display:flex;flex-direction:column;gap:16px;padding:0;
-    will-change:transform;animation:reelUp 34s linear infinite;
-  }
-  @keyframes reelUp{
-    0%{transform:translate3d(0,0,0)}
-    100%{transform:translate3d(0,-33.333333%,0)}
-  }
-  .reel-item{
-    position:relative;width:100%;aspect-ratio:16 / 9;background:#000;
-    border-radius:0;overflow:hidden;border:none;box-shadow:none;flex-shrink:0;
-  }
-  .reel-item video,
-  .reel-item img{
-    width:100%;height:100%;object-fit:cover;transform:scale(1.25);display:block;pointer-events:none;
-  }
-  video::-webkit-media-controls,
-  video::-webkit-media-controls-enclosure,
-  video::-webkit-media-controls-panel,
-  video::-webkit-media-controls-overlay-play-button,
-  video::-webkit-media-controls-start-playback-button{
-    display:none!important;opacity:0!important;-webkit-appearance:none!important;
-  }
-  .p-strip{display:none}
-  .portrait-bg{display:none}
-  @media (orientation:portrait),(max-width:768px){
-    .theater,.wall-left,.wall-right,.p-strip{display:none!important}
-    .marquee{display:flex;opacity:0.38;z-index:1}
-    .portrait-bg{
-      display:flex;align-items:center;justify-content:center;
-      position:fixed;left:50%;top:50%;transform:translate3d(-50%,-50%,0);z-index:2;
-      width:fit-content;height:fit-content;max-width:calc(100vw - 48px);max-height:68dvh;
-      border-radius:18px;overflow:hidden;background:transparent;pointer-events:auto;cursor:pointer;
-      opacity:0.75;
-      border:1px solid rgba(255,255,255,0.18);
-      box-shadow:0 24px 60px rgba(0,0,0,0.72);
-      will-change:transform;animation:portraitBackForth 8s ease-in-out infinite alternate;
-    }
-    .portrait-bg img{
-      display:block;width:auto;height:auto;max-width:calc(100vw - 48px);max-height:68dvh;
-      pointer-events:none;
-    }
-    @keyframes portraitBackForth{
-      0%{transform:translate3d(-50%,-50%,0) scale(0.95)}
-      100%{transform:translate3d(-50%,-50%,0) scale(1.06)}
-    }
-  }
   .login-overlay{
     position:fixed;inset:0;z-index:120;padding:16px;
     display:flex;align-items:center;justify-content:center;
@@ -530,20 +429,6 @@ function buildOfflineHtml() {
     <button type="button" class="vv-close-top" id="vv-close" title="Close (Esc)" aria-label="Close">&#x2715;</button>
     <div class="vv-grid" id="vv-grid"></div>
   </div>
-  <div class="marquee" aria-hidden="true">
-    <div class="track">${slidesHtml}</div>
-  </div>
-  <div class="portrait-bg" id="portrait-card" aria-hidden="true"><img id="portrait-bg-img" alt="" decoding="async" draggable="false"></div>
-  <main class="theater">
-    <section class="wall-left">
-      <div class="wall-left-frame">
-        <video id="wp-vid" data-src="/_v/short" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video>
-      </div>
-    </section>
-    <section class="wall-right" aria-hidden="true">
-      <div class="reel-track" id="reel-track"></div>
-    </section>
-  </main>
   <div class="login-overlay" id="vault-overlay" aria-hidden="true">
     <div class="gate-box" id="gate-box">
       <div class="notif-head">
@@ -594,87 +479,8 @@ function buildOfflineHtml() {
   </div>
   <script>
     (function(){
-      var intro=document.getElementById("intro"),wpVid=document.getElementById("wp-vid"),pImg=document.getElementById("portrait-bg-img");
+      var intro=document.getElementById("intro");
       var isPortrait=window.matchMedia("(orientation:portrait),(max-width:768px)").matches;
-      var isMobileData=(function(){
-        var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-        if(c){
-          if(c.type==="cellular"||c.saveData===true||c.effectiveType==="2g"||c.effectiveType==="slow-2g")return true;
-        }
-        try{if(window.matchMedia&&window.matchMedia("(prefers-reduced-data: reduce)").matches)return true;}catch(e){}
-        return false;
-      })();
-      var animDone=false,mediaDone=false,wpImg=null;
-      function tryReveal(){
-        // Stealth veil stays active until login is authenticated; real lock screen waits behind it
-      }
-      function checkMediaReady(){
-        if(isPortrait){
-          if(!pImg||pImg.complete){mediaDone=true;tryReveal();}
-        }else if(isMobileData){
-          if(!wpImg||wpImg.complete){mediaDone=true;tryReveal();}
-        }else{
-          if(!wpVid||wpVid.readyState>=2){mediaDone=true;tryReveal();}
-        }
-      }
-      setTimeout(function(){animDone=true;tryReveal();},2400);
-      setTimeout(function(){animDone=true;mediaDone=true;tryReveal();},4500);
-      if(isPortrait){
-        if(pImg){
-          pImg.addEventListener("load",checkMediaReady);
-          pImg.addEventListener("error",checkMediaReady);
-          pImg.src="/_v/m";
-        }
-      }else if(wpVid){
-        if(isMobileData){
-          wpImg=document.createElement("img");
-          wpImg.alt="";wpImg.decoding="async";wpImg.draggable=false;
-          wpImg.addEventListener("load",checkMediaReady);
-          wpImg.addEventListener("error",checkMediaReady);
-          wpImg.src="/_v/short-thumb";
-          if(wpVid.parentNode){wpVid.parentNode.replaceChild(wpImg,wpVid);}
-        }else{
-          wpVid.src=wpVid.getAttribute("data-src")||"/_v/short";
-          wpVid.muted=true;wpVid.defaultMuted=true;wpVid.controls=false;
-          wpVid.addEventListener("canplay",checkMediaReady);
-          wpVid.addEventListener("playing",checkMediaReady);
-          var vp=wpVid.play();if(vp&&vp.catch)vp.catch(function(){});
-        }
-      }
-      checkMediaReady();
-
-      var totalClips=${VIDEO_PATHS.length};
-      function pickFive(){
-        var picks=[],targetCount=Math.min(5,totalClips);
-        while(picks.length<targetCount){
-          var r=Math.floor(Math.random()*totalClips);
-          if(picks.indexOf(r)===-1)picks.push(r);
-        }
-        return picks.concat(picks,picks);
-      }
-      function mountVideos(container,itemClass){
-        if(!container||totalClips<=0)return;
-        if(isMobileData){
-          container.innerHTML=pickFive().map(function(idx){
-            return '<div class="'+itemClass+'"><img src="/_v/ct/'+idx+'" alt="" loading="eager" decoding="async" draggable="false"></div>';
-          }).join("");
-          return;
-        }
-        container.innerHTML=pickFive().map(function(idx){
-          return '<div class="'+itemClass+'"><video src="/_v/c/'+idx+(idx===12?"?v=2":"")+'" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true" controlslist="nodownload nofullscreen noremoteplayback"></video></div>';
-        }).join("");
-        container.querySelectorAll("video").forEach(function(el){
-          el.muted=true;el.defaultMuted=true;el.controls=false;
-          el.addEventListener("loadedmetadata",function(){
-            if(isFinite(el.duration)&&el.duration>0)el.currentTime=el.duration*0.2;
-            var p=el.play();if(p&&p.catch)p.catch(function(){});
-          });
-        });
-      }
-      if(!isPortrait){
-        mountVideos(document.getElementById("reel-track"),"reel-item");
-      }
-
       var overlay=document.getElementById("vault-overlay");
       var gateBox=document.getElementById("gate-box");
       var closeBtn=document.getElementById("close-vault");
@@ -696,12 +502,6 @@ function buildOfflineHtml() {
         document.body.classList.remove("login-open");
         if(overlay)overlay.setAttribute("aria-hidden","true");
       }
-      document.addEventListener("click",function(e){
-        if(intro&&intro.parentNode&&!intro.classList.contains("done"))return;
-        if(e.target&&e.target.closest&&e.target.closest("#gate-box"))return;
-        if(document.body.classList.contains("login-open"))closeLogin();
-        else openLogin();
-      });
       // Stealth Veil Search Box (RGB Border) + Auto-open on typing + Scroll Header + Real-style ImageViewer
       var veilSearchWrap=document.getElementById("veil-search-wrap");
       var veilSearchForm=document.getElementById("veil-search-form");
@@ -954,7 +754,6 @@ function buildOfflineHtml() {
           }).catch(function(){});
       }
       function showUploadPanel(){
-        if(intro)intro.classList.add("done");
         if(loginForm)loginForm.style.display="none";
         if(uploadPanel)uploadPanel.style.display="flex";
         if(gateBox)gateBox.classList.add("wide");
