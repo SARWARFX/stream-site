@@ -1,9 +1,7 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import type { StageMediaItem } from '../../types';
 import { getMediaUrl, getVideoStreamUrl } from '../../utils/imageUrlResolver';
-import { resolveStaticVideoThumbnail } from '../../utils/thumbnailResolver';
 import { isVideoExtension } from '../../utils/mediaTypeDetector';
-import { InitializingArchiveLoader } from './InitializingArchiveLoader';
 import { getCachedMediaRecords } from '../../utils/cachedMediaManager';
 
 export interface HomepageCachedFeaturedProps {
@@ -17,411 +15,234 @@ export interface HomepageCachedFeaturedProps {
   randomSeed?: number;
 }
 
-/**
- * Uniform Homepage Featured Page:
- * - Rules: Picks up to 10 media cards from cached media.
- * - Maximum 6 shorts (always playing, satisfying GPU hardware decoder limit) + remaining slots filled with cached images (photos).
- * - Excludes landscape videos as cards are portrait (9:16).
- * - Wide Screen: Continuous sliding strip of 100% text-free cached media cards.
- * - Portrait Screen: Dual graphs (7-Day at top + 24-Hour at bottom) with the text-free sliding strip in middle.
- * - Tapping any media card opens the enlarged Cached Media window.
- * - Zero rounded corners, zero outlines, zero card text.
- */
+const FALLBACK_SHORT_URL =
+  'https://huggingface.co/datasets/SARWARFX/stream-directory/resolve/main/Shorts/Older/INDEX_84.mp4';
+const FALLBACK_PORTRAIT_URL =
+  'https://huggingface.co/datasets/SARWARFX/stream-directory/resolve/main/Photographs/Favorite/webmedia-serial-33.jpg';
+
 export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   allItems,
   onOpenPhoto,
   onOpenShort,
-  onOpenVideo: _onOpenVideo,
   isPortrait,
-  portraitSelectedDay: _portraitSelectedDay,
-  setPortraitSelectedDay: _setPortraitSelectedDay,
-  randomSeed,
 }) => {
-  const [displayProgress, setDisplayProgress] = useState(0);
-  const [isPlaybackReady, setIsPlaybackReady] = useState(false);
-  const [cacheUpdateTrigger, setCacheUpdateTrigger] = useState(0);
+  const { marqueePhotos, portraitHero, heroShort, reelClips, photosPlaylist, shortsPlaylist } =
+    useMemo(() => {
+      const cached = getCachedMediaRecords()
+        .map((r) => r?.item)
+        .filter((it): it is StageMediaItem => Boolean(it));
 
-  // Listen to cached-media-updated custom events
-  useEffect(() => {
-    const handleUpdate = () => {
-      setCacheUpdateTrigger((prev) => prev + 1);
-    };
-    window.addEventListener('cached-media-updated', handleUpdate);
-    return () => window.removeEventListener('cached-media-updated', handleUpdate);
-  }, []);
+      const sourcePool = cached.length > 0 ? [...cached, ...(allItems || [])] : allItems || [];
+      const seen = new Set<string>();
+      const photos: StageMediaItem[] = [];
+      const shorts: StageMediaItem[] = [];
+      const clips: StageMediaItem[] = [];
 
-  // Pick maximum 6 shorts and fill up to 10 total cards with cached photos
-  const selectedBatch = useMemo(() => {
-    const records = getCachedMediaRecords();
-    const shortsPool: StageMediaItem[] = [];
-    const photosPool: StageMediaItem[] = [];
+      for (const item of sourcePool) {
+        const key = item.path || item.url || item.id || item.name || '';
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
 
-    const categorizeItem = (item: StageMediaItem) => {
-      const isShort =
-        item.mediaType === 'short' ||
-        (item.path || item.url || '').toLowerCase().includes('/shorts/');
-      const isVid =
-        !isShort &&
-        (item.type === 'video' ||
-          item.mediaType === 'clip' ||
-          isVideoExtension(item.path || item.url || item.name || ''));
+        const lower = key.toLowerCase();
+        const isShort = item.mediaType === 'short' || lower.includes('/shorts/');
+        const isClip =
+          !isShort &&
+          (item.type === 'video' || item.mediaType === 'clip' || isVideoExtension(key));
 
-      // Skip landscape video clips from homepage showcase (portrait cards only)
-      if (isShort) {
-        shortsPool.push(item);
-      } else if (!isVid) {
-        photosPool.push(item);
+        if (isShort) shorts.push(item);
+        else if (isClip) clips.push(item);
+        else photos.push(item);
       }
-    };
 
-    records.forEach((r) => {
-      if (r && r.item) categorizeItem(r.item);
-    });
+      const basePhotos = photos.slice(0, 10);
+      const favPortrait =
+        photos.find((p) => (p.path || p.url || '').includes('webmedia-serial-33')) ||
+        basePhotos[0] ||
+        null;
 
-    // Fallback seed from catalog pool if visitor is brand new and has no cached media yet
-    if (shortsPool.length === 0 && photosPool.length === 0 && allItems && allItems.length > 0) {
-      allItems.forEach((item) => categorizeItem(item));
-    }
+      const baseClips = clips.slice(0, 4);
+      const loopedClips =
+        baseClips.length > 0 ? [...baseClips, ...baseClips, ...baseClips] : [];
 
-    // Rule: Pick maximum 6 shorts
-    const maxShorts = 6;
-    const pickedShorts = shortsPool.slice(0, maxShorts);
+      return {
+        marqueePhotos: basePhotos.length > 0 ? [...basePhotos, ...basePhotos] : [],
+        portraitHero: favPortrait,
+        heroShort: shorts[0] || null,
+        reelClips: loopedClips,
+        photosPlaylist: photos,
+        shortsPlaylist: shorts,
+      };
+    }, [allItems]);
 
-    // Remaining slots up to 10 total cards filled with images
-    const slotsForPhotos = Math.max(0, 10 - pickedShorts.length);
-    const pickedPhotos = photosPool.slice(0, slotsForPhotos);
+  const heroShortSrc = heroShort
+    ? getVideoStreamUrl(heroShort.url || heroShort.path || '')
+    : FALLBACK_SHORT_URL;
 
-    const combined = [...pickedShorts, ...pickedPhotos];
+  const portraitSrc = portraitHero
+    ? portraitHero.thumbnail || portraitHero.poster || getMediaUrl(portraitHero.url || portraitHero.path || '')
+    : FALLBACK_PORTRAIT_URL;
 
-    // Shuffle slightly with randomSeed if provided
-    if (randomSeed !== undefined && combined.length > 0) {
-      const shuffled = [...combined];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
-      return shuffled.slice(0, 10);
-    }
-
-    return combined.slice(0, 10);
-  }, [allItems, cacheUpdateTrigger, randomSeed]);
-
-  // Duplicate for seamless infinite sliding loop
-  const displayList = useMemo(() => {
-    if (selectedBatch.length === 0) return [];
-    let list = [...selectedBatch];
-    while (list.length < 20) {
-      list = [...list, ...selectedBatch];
-    }
-    return [...list, ...list];
-  }, [selectedBatch]);
-
-  // Fast preloading so cards are bufferless
-  useEffect(() => {
-    if (selectedBatch.length === 0) {
-      setIsPlaybackReady(true);
-      return;
-    }
-
-    setIsPlaybackReady(false);
-    setDisplayProgress(0);
-
-    const total = selectedBatch.length;
-    let loadedCount = 0;
-    let isCancelled = false;
-
-    const checkComplete = () => {
-      loadedCount++;
-      const pct = Math.min(95, Math.round((loadedCount / total) * 100));
-      setDisplayProgress(pct);
-
-      if (loadedCount >= total) {
-        setDisplayProgress(100);
-        setTimeout(() => {
-          if (!isCancelled) {
-            setIsPlaybackReady(true);
-          }
-        }, 150);
-      }
-    };
-
-    selectedBatch.forEach((item) => {
-      const isShort =
-        item.mediaType === 'short' ||
-        (item.path || item.url || '').toLowerCase().includes('/shorts/');
-
-      if (isShort) {
-        // Video poster/thumbnail check
-        const poster =
-          item.thumbnail ||
-          resolveStaticVideoThumbnail(item) ||
-          item.poster ||
-          getMediaUrl(item.url || item.path || '');
-        if (!poster) {
-          checkComplete();
-          return;
-        }
-        const img = new Image();
-        img.onload = checkComplete;
-        img.onerror = checkComplete;
-        img.src = poster;
-      } else {
-        const src =
-          item.thumbnail ||
-          item.poster ||
-          getMediaUrl(item.url || item.path || '');
-        if (!src) {
-          checkComplete();
-          return;
-        }
-        const img = new Image();
-        img.onload = checkComplete;
-        img.onerror = checkComplete;
-        img.src = src;
-      }
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [selectedBatch]);
-
-  const handleCardClick = (item: StageMediaItem) => {
-    const isShort =
-      item.mediaType === 'short' ||
-      (item.path || item.url || '').toLowerCase().includes('/shorts/');
-
-    if (isShort) {
-      const shortsInBatch = selectedBatch.filter(
-        (m) =>
-          m.mediaType === 'short' ||
-          (m.path || m.url || '').toLowerCase().includes('/shorts/')
-      );
-      const idx = shortsInBatch.findIndex(
-        (m) =>
-          (m.id && item.id && m.id === item.id) ||
-          (m.url && item.url && m.url === item.url) ||
-          (m.path && item.path && m.path === item.path)
-      );
-      onOpenShort(item, shortsInBatch, idx >= 0 ? idx : 0, 'Cached');
-    } else {
-      const photosInBatch = selectedBatch.filter(
-        (m) =>
-          !(
-            m.mediaType === 'short' ||
-            (m.path || m.url || '').toLowerCase().includes('/shorts/')
-          )
-      );
-      const idx = photosInBatch.findIndex(
-        (m) =>
-          (m.id && item.id && m.id === item.id) ||
-          (m.url && item.url && m.url === item.url) ||
-          (m.path && item.path && m.path === item.path)
-      );
-      onOpenPhoto(item, photosInBatch, idx >= 0 ? idx : 0);
-    }
-  };
-
-  // Helper to render media card content (Playing short video or photo image)
-  const renderCardContent = (item: StageMediaItem, idx: number) => {
-    const isShort =
-      item.mediaType === 'short' ||
-      (item.path || item.url || '').toLowerCase().includes('/shorts/');
-
-    if (isShort) {
-      const videoSrc = getVideoStreamUrl(item.url || item.path || '');
-      const posterSrc =
-        item.thumbnail ||
-        resolveStaticVideoThumbnail(item) ||
-        item.poster ||
-        getMediaUrl(item.url || item.path || '');
-
-      return (
-        <video
-          ref={(el) => {
-            if (el && el.paused) {
-              el.muted = true;
-              el.defaultMuted = true;
-              el.play().catch(() => {});
-            }
-          }}
-          src={videoSrc}
-          poster={posterSrc}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="w-full h-full object-cover block filter saturate-[0.98] contrast-[1.03]"
-          style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-        />
-      );
-    }
-
-    const imageSrc =
-      item.thumbnail ||
-      item.poster ||
-      getMediaUrl(item.url || item.path || '');
-
-    return (
-      <img
-        src={imageSrc}
-        alt=""
-        loading={idx < 6 ? 'eager' : 'lazy'}
-        className="w-full h-full object-cover block filter saturate-[0.98] contrast-[1.03]"
-        style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-      />
-    );
-  };
-
-  // -------------------------------------------------------------
-  // PORTRAIT SCREEN VIEW: Clean Full-Height Text-Free Slider
-  // -------------------------------------------------------------
-  if (isPortrait) {
-    return (
-      <div
-        className="w-full h-full flex flex-col justify-center items-center overflow-hidden py-1"
-        style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-      >
-        {/* Text-Free Sliding Showcase (Max 10 Cards, Always Playing Shorts) */}
-        {displayList.length === 0 ? (
-          <div
-            className="w-full flex-1 flex items-center justify-center text-center text-[#64748b] text-xs font-mono tracking-widest uppercase select-none"
-          >
-            // NO MEDIA CACHED
-          </div>
-        ) : (
-          <div className="w-full flex-1 flex items-center justify-start overflow-hidden min-h-[260px] relative select-none">
-            {!isPlaybackReady && (
-              <div className="absolute inset-0 z-30 flex items-center justify-center bg-transparent pointer-events-none select-none px-4">
-                <InitializingArchiveLoader progress={displayProgress} scheme="blue" />
-              </div>
-            )}
-
-            <div
-              className={`flex gap-3 sm:gap-4 w-max transition-opacity duration-700 ${
-                isPlaybackReady
-                  ? 'opacity-100 animate-photos-slow-slide hover:[animation-play-state:paused]'
-                  : 'opacity-0 pointer-events-none'
-              }`}
-              style={{
-                borderRadius: 0,
-                outline: 'none',
-                border: 'none',
-                willChange: 'transform',
-                transform: 'translate3d(0, 0, 0)',
-              }}
-            >
-              {displayList.map((item, idx) => (
-                <div
-                  key={`${item.id || item.url || item.name}-${idx}`}
-                  onClick={() => handleCardClick(item)}
-                  className="w-[200px] sm:w-[240px] md:w-[260px] h-[356px] sm:h-[426px] md:h-[462px] max-h-full aspect-[9/16] bg-[#080b12] flex-shrink-0 cursor-pointer overflow-hidden transition-transform duration-300 hover:scale-[1.04] relative select-none"
-                  style={{
-                    borderRadius: 0,
-                    outline: 'none',
-                    border: 'none',
-                  }}
-                >
-                  {renderCardContent(item, idx)}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <style>{`
-          @keyframes photosSlowSlide {
-            0% {
-              transform: translate3d(0, 0, 0);
-            }
-            100% {
-              transform: translate3d(-50%, 0, 0);
-            }
-          }
-          .animate-photos-slow-slide {
-            animation: photosSlowSlide 90s linear infinite;
-            will-change: transform;
-            transform: translate3d(0, 0, 0);
-            backface-visibility: hidden;
-          }
-        `}</style>
-      </div>
-    );
-  }
-
-  // -------------------------------------------------------------
-  // WIDE SCREEN VIEW: Uniform Full-Width Sliding Strip (Max 10 Cards)
-  // -------------------------------------------------------------
   return (
-    <div
-      className="w-full h-full flex items-center justify-start overflow-hidden relative select-none pl-6 sm:pl-10"
-      style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-    >
-      {/* High-Tech Loader */}
-      {!isPlaybackReady && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-transparent pointer-events-none select-none px-4">
-          <InitializingArchiveLoader progress={displayProgress} scheme="blue" />
+    <div className="fixed inset-0 z-[1] pointer-events-none select-none overflow-hidden bg-[#030407]">
+      {/* 1. Sliding 9:16 Media Cards Marquee (Widescreen + Portrait) */}
+      {marqueePhotos.length > 0 && (
+        <div
+          className={`fixed inset-0 z-[1] flex items-center overflow-hidden pointer-events-none ${
+            isPortrait ? 'opacity-[0.38]' : 'opacity-[0.85]'
+          }`}
+        >
+          <div className="sv-home-track flex items-center gap-[18px] w-max">
+            {marqueePhotos.map((item, idx) => {
+              const src =
+                item.thumbnail || item.poster || getMediaUrl(item.url || item.path || '');
+              return (
+                <img
+                  key={`${item.id || item.url || idx}-${idx}`}
+                  src={src}
+                  alt=""
+                  loading="eager"
+                  decoding="async"
+                  draggable={false}
+                  className="h-[64dvh] aspect-[9/16] w-auto max-w-none object-cover block bg-[#080b12]"
+                />
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {displayList.length === 0 ? (
+      {/* 2. Portrait Hero Card (Portrait ONLY) */}
+      {isPortrait && (
         <div
-          className="w-full h-full flex items-center justify-center text-center text-[#64748b] text-xs font-mono tracking-widest uppercase select-none"
-        >
-          // NO MEDIA CACHED
-        </div>
-      ) : (
-        /* Infinite Horizontal Sliding Strip of Text-Free Cached Media (Max 10 Unique Cards) */
-        <div
-          className={`flex gap-4 sm:gap-6 w-max transition-opacity duration-700 ${
-            isPlaybackReady
-              ? 'opacity-100 animate-photos-slow-slide hover:[animation-play-state:paused]'
-              : 'opacity-0 pointer-events-none'
-          }`}
-          style={{
-            borderRadius: 0,
-            outline: 'none',
-            border: 'none',
-            willChange: 'transform',
-            transform: 'translate3d(0, 0, 0)',
+          onClick={() => {
+            if (portraitHero) onOpenPhoto(portraitHero, photosPlaylist, 0);
           }}
+          className="sv-home-portrait-bg fixed left-1/2 top-1/2 z-[2] flex items-center justify-center w-fit h-fit max-w-[calc(100vw-48px)] max-h-[68dvh] rounded-[18px] overflow-hidden opacity-[0.78] border border-white/[0.18] shadow-[0_24px_60px_rgba(0,0,0,0.72)] pointer-events-auto cursor-pointer"
         >
-          {displayList.map((item, idx) => (
-            <div
-              key={`${item.id || item.url || item.name}-${idx}`}
-              onClick={() => handleCardClick(item)}
-              className="w-[200px] sm:w-[240px] md:w-[260px] h-[356px] sm:h-[426px] md:h-[462px] aspect-[9/16] bg-[#080b12] flex-shrink-0 cursor-pointer overflow-hidden transition-transform duration-300 hover:scale-[1.04] hover:z-20 relative select-none"
-              style={{
-                borderRadius: 0,
-                outline: 'none',
-                border: 'none',
-                willChange: 'transform',
-                transform: 'translateZ(0)',
-                backfaceVisibility: 'hidden',
-              }}
-            >
-              {renderCardContent(item, idx)}
-            </div>
-          ))}
+          <img
+            src={portraitSrc}
+            alt=""
+            decoding="async"
+            draggable={false}
+            className="block w-auto h-auto max-w-[calc(100vw-48px)] max-h-[68dvh] pointer-events-none"
+          />
         </div>
       )}
+
+      {/* 3. 3D Theater: Left 46.8% Short + Right Scrolling Video Reel (Widescreen ONLY) */}
+      {!isPortrait && (
+        <div
+          className="fixed inset-0 z-[2] w-screen h-[100dvh] px-[1.5vw] pr-[2vw] grid grid-cols-2 items-center gap-[4vw] pointer-events-none"
+          style={{ perspective: '950px', perspectiveOrigin: '50% 50%' }}
+        >
+          <section
+            className="relative w-full h-[96dvh] flex items-center justify-start pl-[7vw] pointer-events-none"
+            style={{
+              transform: 'rotateY(38deg) translateZ(10px)',
+              transformOrigin: 'left center',
+              transformStyle: 'preserve-3d',
+            }}
+          >
+            <div
+              onClick={() => {
+                if (heroShort) onOpenShort(heroShort, shortsPlaylist, 0, 'Cached');
+              }}
+              className="relative w-[46.8%] h-[92dvh] overflow-hidden pointer-events-auto cursor-pointer"
+            >
+              <video
+                src={heroShortSrc}
+                autoPlay
+                muted
+                loop
+                playsInline
+                disablePictureInPicture
+                disableRemotePlayback
+                tabIndex={-1}
+                className="block w-full h-full object-fill pointer-events-none"
+              />
+            </div>
+          </section>
+
+          <section
+            className="fixed top-[-35dvh] bottom-[-35dvh] right-[2vw] w-[46vw] h-auto z-[2] overflow-hidden pointer-events-none"
+            style={{
+              transform: 'perspective(950px) rotateY(-38deg)',
+              transformOrigin: 'right center',
+            }}
+          >
+            <div className="sv-home-reel-track w-[78%] ml-auto flex flex-col gap-4">
+              {reelClips.map((clip, idx) => {
+                const clipSrc = getVideoStreamUrl(clip.url || clip.path || '');
+                return (
+                  <div
+                    key={`${clip.id || clip.url || idx}-${idx}`}
+                    className="relative w-full aspect-video bg-black overflow-hidden shrink-0"
+                  >
+                    <video
+                      src={clipSrc}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      disablePictureInPicture
+                      disableRemotePlayback
+                      tabIndex={-1}
+                      className="w-full h-full object-cover scale-[1.25] block pointer-events-none"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Top & Bottom Scrims so PillarBarGate navigation remains crisp */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 h-[130px] z-[8] pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(3,4,7,0.88) 0%, rgba(3,4,7,0.45) 60%, transparent 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="fixed bottom-0 left-0 right-0 h-[90px] z-[8] pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(0deg, rgba(3,4,7,0.92) 0%, rgba(3,4,7,0.45) 65%, transparent 100%)',
+        }}
+      />
 
       <style>{`
-        @keyframes photosSlowSlide {
-          0% {
-            transform: translate3d(0, 0, 0);
-          }
-          100% {
-            transform: translate3d(-50%, 0, 0);
-          }
+        @keyframes svHomeSlideRTL {
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
         }
-        .animate-photos-slow-slide {
-          animation: photosSlowSlide 90s linear infinite;
+        @keyframes svHomeReelUp {
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(0, -33.333333%, 0); }
+        }
+        @keyframes svHomePortraitBackForth {
+          0% { transform: translate3d(-50%, -50%, 0) scale(0.95); }
+          100% { transform: translate3d(-50%, -50%, 0) scale(1.06); }
+        }
+        .sv-home-track {
           will-change: transform;
-          transform: translate3d(0, 0, 0);
-          backface-visibility: hidden;
+          animation: svHomeSlideRTL 150s linear infinite;
+        }
+        .sv-home-reel-track {
+          will-change: transform;
+          animation: svHomeReelUp 34s linear infinite;
+        }
+        .sv-home-portrait-bg {
+          will-change: transform;
+          animation: svHomePortraitBackForth 8s ease-in-out infinite alternate;
         }
       `}</style>
     </div>
   );
 };
+
+export default HomepageCachedFeatured;
