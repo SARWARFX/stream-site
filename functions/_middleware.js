@@ -298,42 +298,52 @@ function buildOfflineHtml() {
   @keyframes rgbSpin{to{--rgb-angle:360deg}}
   #intro{
     position:fixed;inset:0;z-index:90;background:#000;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 20px;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    padding:92px 20px 84px;
     font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-    transition:opacity 0.65s ease;pointer-events:auto;cursor:pointer;overflow-y:auto;
+    transition:opacity 0.65s ease;pointer-events:auto;cursor:pointer;overflow-y:auto;overflow-x:hidden;
   }
-  #intro.has-results{justify-content:flex-start;padding-top:24px}
   #intro.done{opacity:0;pointer-events:none}
-  .veil-top-band{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;
-    transition:all 0.42s cubic-bezier(0.22,1,0.36,1);
-  }
   #intro .w{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:93;
     font-size:clamp(26px,5.5vw,52px);font-weight:700;
-    letter-spacing:0.32em;padding-left:0.32em;
+    letter-spacing:0.32em;padding-left:0.32em;white-space:nowrap;pointer-events:none;
     background:linear-gradient(110deg,rgba(255,255,255,0.12) 0%,rgba(255,255,255,0.12) 38%,#fff 50%,#7dd3fc 54%,rgba(255,255,255,0.18) 65%,rgba(255,255,255,0.9) 100%);
     background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
     animation:introSweep 2.4s cubic-bezier(.2,.8,.2,1) forwards,introFade 0.9s ease forwards,livingSweep 6.5s 2.5s ease-in-out infinite alternate;
-    transition:all 0.42s cubic-bezier(0.22,1,0.36,1);
+    transition:letter-spacing .28s cubic-bezier(.7,0,.3,1),transform .28s cubic-bezier(.7,0,.3,1),opacity .22s ease;
   }
-  @keyframes introSweep{0%{background-position:120% 0;transform:scale(0.95)}100%{background-position:0% 0;transform:scale(1)}}
+  #intro.search-open .w,#intro.has-results .w{
+    letter-spacing:-0.05em;transform:translate(-50%,-50%) scaleX(0.22) scaleY(0.4);opacity:0;
+  }
+  .veil-brand-corner{
+    position:fixed;right:24px;bottom:18px;z-index:94;
+    font-size:clamp(26px,5.5vw,52px);font-weight:700;
+    letter-spacing:0.32em;padding-left:0.32em;white-space:nowrap;
+    background:linear-gradient(110deg,rgba(255,255,255,0.12) 0%,rgba(255,255,255,0.12) 38%,#fff 50%,#7dd3fc 54%,rgba(255,255,255,0.18) 65%,rgba(255,255,255,0.9) 100%);
+    background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:livingSweep 6.5s ease-in-out infinite alternate;
+    transform:translateX(130%);opacity:0;pointer-events:none;
+    transition:transform .62s cubic-bezier(.22,1,.36,1),opacity .45s ease;
+  }
+  #intro.has-results .veil-brand-corner{
+    transform:translateX(0);opacity:1;pointer-events:auto;cursor:pointer;
+  }
+  @keyframes introSweep{0%{background-position:120% 0;transform:translate(-50%,-50%) scale(0.95)}100%{background-position:0% 0;transform:translate(-50%,-50%) scale(1)}}
   @keyframes introFade{0%{opacity:0}100%{opacity:1}}
   @keyframes livingSweep{0%{background-position:0% 0;filter:drop-shadow(0 0 0 rgba(56,189,248,0))}100%{background-position:55% 0;filter:drop-shadow(0 0 14px rgba(56,189,248,0.45))}}
   .veil-search-wrap{
-    width:min(420px,92vw);opacity:0;transform:translateY(8px);pointer-events:none;
-    transition:opacity 0.28s ease,transform 0.42s cubic-bezier(0.22,1,0.36,1),width 0.42s cubic-bezier(0.22,1,0.36,1);
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scaleX(0.18) scaleY(0.35);
+    width:min(440px,92vw);opacity:0;pointer-events:none;z-index:95;
+    transition:transform .38s cubic-bezier(.22,1,.36,1) .14s,opacity .22s ease .14s,top .52s cubic-bezier(.22,1,.36,1),width .52s cubic-bezier(.22,1,.36,1);
   }
-  #intro.search-open .veil-search-wrap{opacity:1;transform:translateY(0);pointer-events:auto}
-  /* Wide screen scrolled dock: title -> top-left, search -> top-right (portrait never moves) */
-  @media (min-width:769px) and (orientation:landscape){
-    #intro.is-scrolled .w{
-      position:fixed;top:22px;left:28px;z-index:95;
-      font-size:20px;letter-spacing:0.22em;padding-left:0.22em;
-    }
-    #intro.is-scrolled .veil-search-wrap{
-      position:fixed;top:16px;right:28px;z-index:95;width:300px;
-      opacity:1;transform:translateY(0);pointer-events:auto;
-    }
+  #intro.search-open .veil-search-wrap{
+    opacity:1;transform:translate(-50%,-50%) scaleX(1) scaleY(1);pointer-events:auto;
+  }
+  #intro.has-results .veil-search-wrap{
+    top:20px;left:50%;transform:translate(-50%,0) scale(1);
+    width:min(480px,88vw);opacity:1;pointer-events:auto;
+    transition:top .52s cubic-bezier(.22,1,.36,1),width .52s cubic-bezier(.22,1,.36,1),transform .52s cubic-bezier(.22,1,.36,1),opacity .22s ease;
   }
   .veil-search-box{
     display:flex;align-items:center;gap:8px;padding:9px 13px;
@@ -362,8 +372,16 @@ function buildOfflineHtml() {
   @media (min-width:640px){.veil-results{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
   @media (min-width:768px){.veil-results{grid-template-columns:repeat(4,minmax(0,1fr))}}
   @media (min-width:1024px){.veil-results{grid-template-columns:repeat(5,minmax(0,1fr))}}
-  .veil-card{position:relative;aspect-ratio:9/16;width:100%;overflow:hidden;background:#080b12;cursor:pointer}
-  .veil-card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.45s cubic-bezier(0.22,1,0.36,1)}
+  @keyframes scanDown{0%{top:-25%}100%{top:125%}}
+  .veil-card{position:relative;aspect-ratio:9/16;width:100%;overflow:hidden;background:#060910;cursor:pointer}
+  .veil-card.is-loading{border:1px solid rgba(56,189,248,0.12)}
+  .veil-card.is-loading::after{
+    content:"";position:absolute;left:0;right:0;height:28%;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(56,189,248,0.28),transparent);
+    animation:scanDown 1.1s linear infinite;
+  }
+  .veil-card img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity 0.35s ease,transform 0.45s cubic-bezier(0.22,1,0.36,1)}
+  .veil-card.loaded img{opacity:1}
   .veil-card:hover img{transform:scale(1.05)}
   .veil-sweep{position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);box-shadow:0 0 12px rgba(168,85,247,0.85);transform:scaleX(0);transform-origin:left;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1)}
   .veil-card:hover .veil-sweep{transform:scaleX(1)}
@@ -399,7 +417,7 @@ function buildOfflineHtml() {
     .vv-grid img{width:100%;max-width:94vw;height:auto;max-height:78dvh}
   }
   .veil-btt{
-    position:fixed;bottom:20px;right:20px;z-index:98;width:38px;height:38px;
+    position:fixed;bottom:84px;right:24px;z-index:98;width:38px;height:38px;
     background:rgba(5,8,14,0.85);border:1px solid rgba(56,189,248,0.38);
     color:#38bdf8;font-size:16px;line-height:1;cursor:pointer;
     display:flex;align-items:center;justify-content:center;
@@ -412,15 +430,14 @@ function buildOfflineHtml() {
 </head>
 <body>
   <div id="intro">
-    <div class="veil-top-band" id="veil-top-band">
-      <div class="w">SARWARFX</div>
-      <div class="veil-search-wrap" id="veil-search-wrap">
-        <form class="veil-search-box" id="veil-search-form">
-          <span class="veil-search-ico">&#x2315;</span>
-          <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="Search..." autocomplete="off">
-          <button class="veil-search-go" type="submit">&#x2192;</button>
-        </form>
-      </div>
+    <div class="w">SARWARFX</div>
+    <div class="veil-brand-corner" id="veil-brand-corner">SARWARFX</div>
+    <div class="veil-search-wrap" id="veil-search-wrap">
+      <form class="veil-search-box" id="veil-search-form">
+        <span class="veil-search-ico">&#x2315;</span>
+        <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="Search..." autocomplete="off">
+        <button class="veil-search-go" type="submit">&#x2192;</button>
+      </form>
     </div>
     <div class="veil-results" id="veil-results"></div>
     <button type="button" class="veil-btt" id="veil-btt" title="Back to top" aria-label="Back to top">&#x2191;</button>
@@ -545,19 +562,29 @@ function buildOfflineHtml() {
 
       if(veilSearchWrap){veilSearchWrap.addEventListener("click",function(e){e.stopPropagation();});}
       if(intro){
-        // Clicking outside search box closes it; clicking blank screen when closed opens it
+        var veilBrandCorner=document.getElementById("veil-brand-corner");
+        if(veilBrandCorner){
+          veilBrandCorner.addEventListener("click",function(e){
+            e.stopPropagation();
+            intro.classList.remove("has-results","search-open");
+            if(veilResults)veilResults.innerHTML="";
+            if(veilSearchInp)veilSearchInp.value="";
+            intro.scrollTop=0;
+          });
+        }
+        // Clicking outside search box closes it (when no results); clicking blank screen opens it
         intro.addEventListener("click",function(e){
           if(document.body.classList.contains("login-open"))return;
           if(e.target&&e.target.closest&&e.target.closest(".veil-card"))return;
+          if(intro.classList.contains("has-results"))return;
           if(intro.classList.contains("search-open")){
             intro.classList.remove("search-open");
             if(veilSearchInp)veilSearchInp.blur();
           }else{
             intro.classList.add("search-open");
-            if(veilSearchInp)setTimeout(function(){veilSearchInp.focus();},50);
+            if(veilSearchInp)setTimeout(function(){veilSearchInp.focus();},140);
           }
         });
-        // Scroll header docking on wide/landscape screens ONLY (portrait stays fixed) + Back to Top button
         var veilBtt=document.getElementById("veil-btt");
         if(veilBtt){
           veilBtt.addEventListener("click",function(e){
@@ -570,9 +597,6 @@ function buildOfflineHtml() {
             if(intro.scrollTop>180)veilBtt.classList.add("show");
             else veilBtt.classList.remove("show");
           }
-          if(isPortrait)return;
-          if(intro.scrollTop>20)intro.classList.add("is-scrolled");
-          else intro.classList.remove("is-scrolled");
         });
       }
       if(veilSearchInp){
@@ -592,16 +616,24 @@ function buildOfflineHtml() {
           if(!q||!veilResults)return;
           var goBtn=veilSearchForm.querySelector(".veil-search-go");
           if(goBtn)goBtn.textContent="...";
+          // Show Scanline Matrix immediately while fetching
+          intro.classList.add("has-results");
+          var skels="";for(var s=0;s<10;s++){skels+='<div class="veil-card is-loading"></div>';}
+          veilResults.innerHTML=skels;
           function renderVeilImgs(list){
             vvImgs=list;
             if(vvImgs.length){
               veilResults.innerHTML=vvImgs.map(function(src,idx){
-                return '<div class="veil-card" data-vidx="'+idx+'"><img src="'+src+'" alt="" loading="lazy" decoding="async"><div class="veil-sweep"></div></div>';
+                return '<div class="veil-card is-loading" data-vidx="'+idx+'"><img src="'+src+'" alt="" loading="lazy" decoding="async"><div class="veil-sweep"></div></div>';
               }).join("");
-              veilResults.querySelectorAll("img").forEach(function(im){
-                im.addEventListener("error",function(){var c=im.closest(".veil-card");if(c)c.style.display="none";});
-              });
-              veilResults.querySelectorAll("[data-vidx]").forEach(function(card){
+              veilResults.querySelectorAll(".veil-card").forEach(function(card){
+                var im=card.querySelector("img");
+                if(im){
+                  var markDone=function(){card.classList.remove("is-loading");card.classList.add("loaded");};
+                  if(im.complete&&im.naturalWidth>0)markDone();
+                  else im.addEventListener("load",markDone);
+                  im.addEventListener("error",function(){card.style.display="none";});
+                }
                 card.addEventListener("click",function(ev){
                   ev.stopPropagation();
                   openVv(parseInt(card.getAttribute("data-vidx"),10)||0);
