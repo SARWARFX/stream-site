@@ -1,8 +1,6 @@
 import React, { useMemo } from 'react';
 import type { StageMediaItem } from '../../types';
 import { getMediaUrl, getVideoStreamUrl } from '../../utils/imageUrlResolver';
-import { isVideoExtension } from '../../utils/mediaTypeDetector';
-import { getCachedMediaRecords } from '../../utils/cachedMediaManager';
 
 export interface HomepageCachedFeaturedProps {
   allItems: StageMediaItem[];
@@ -15,107 +13,143 @@ export interface HomepageCachedFeaturedProps {
   randomSeed?: number;
 }
 
-const FALLBACK_SHORT_URL =
-  'https://huggingface.co/datasets/SARWARFX/stream-directory/resolve/main/Shorts/Older/INDEX_84.mp4';
-const FALLBACK_PORTRAIT_URL =
-  'https://huggingface.co/datasets/SARWARFX/stream-directory/resolve/main/Photographs/Favorite/webmedia-serial-33.jpg';
+const WALLPAPER_PATH = 'Shorts/Older/INDEX_84.mp4';
+const PORTRAIT_BG_PATH = 'Photographs/Favorite/webmedia-serial-33.jpg';
+
+const SLIDESHOW_PATHS = [
+  'Photographs/Favorite/webmedia-serial-36.jpg',
+  'Photographs/Favorite/webmedia-serial-31.jpg',
+  'Photographs/Favorite/Akhi1.jpeg',
+  'Photographs/2027/file- 24.jpg',
+  'Photographs/2027/file- 18.jpg',
+  'Photographs/2027/Kriti2.jpg',
+  'Photographs/2027/kar.jpg',
+  'Photographs/2027/jacq (9).jpg',
+  'Photographs/2027/jacq (1).jpg',
+  'Photographs/2027/TSMOU (2).jpg',
+  'Photographs/2027/TSMOU (1).jpg',
+  'Photographs/2026/Priyanka Chopra.jpg',
+  'Photographs/2026/webmedia-serial-242.jpeg',
+  'Photographs/2026/webmedia-serial-215.png',
+  'Photographs/2026/webmedia-serial-205.jpg',
+  'Photographs/2026/webmedia-serial-200.jpg',
+  'Photographs/2026/webmedia-serial-189.jpg',
+  'Photographs/2026/webmedia-serial-188.jpg',
+  'Photographs/2026/webmedia-serial-179.jpg',
+  'Photographs/2025/images.webp',
+  'Photographs/2026/article.jpg',
+  'Photographs/2025/webmedia-serial-162.jpeg',
+  'Photographs/2025/webmedia-serial-160.jpeg',
+  'Photographs/2025/webmedia-serial-152.webp',
+  'Photographs/2025/webmedia-serial-134.jpg',
+  'Photographs/2025/webmedia-serial-119.jpg',
+  'Photographs/2025/webmedia-serial-88.jpg',
+  'Photographs/2025/webmedia-serial-83.jpeg',
+  'Photographs/2025/webmedia-serial-78.jpeg',
+  'Photographs/Older/Capturey.PNG',
+];
+
+const VIDEO_PATHS = [
+  'Video Clips/Favorite/webmedia-serial-496.mp4',
+  'Video Clips/Favorite/webmedia-serial-476.mp4',
+  'Video Clips/Favorite/webmedia-serial-467.mp4',
+  'Video Clips/Favorite/webmedia-serial-462.mp4',
+  'Video Clips/Favorite/webmedia-serial-458.mp4',
+  'Video Clips/Favorite/webmedia-serial-463.mp4',
+  'Video Clips/Favorite/webmedia-serial-450.mp4',
+  'Video Clips/Favorite/webmedia-serial-449.mp4',
+  'Video Clips/Favorite/webmedia-serial-445.mp4',
+  'Video Clips/Favorite/webmedia-serial-443.mp4',
+  'Video Clips/Favorite/webmedia-serial-442.mp4',
+  'Video Clips/Favorite/webmedia-serial-437.mp4',
+  'Video Clips/Favorite/Neela Mami4.mp4',
+  'Video Clips/Favorite/Konika anty.mp4',
+  'Video Clips/Favorite/beauty& Sarwar 2.mp4',
+  'Video Clips/Favorite/batch_progress_converter2.mp4',
+  'Video Clips/2027/Sarwar&Tanzila.mp4',
+  'Video Clips/2027/webmedia-serial-426.mp4',
+  'Video Clips/2025/file- 10.mp4',
+  'Video Clips/Older/Clip (23).mp4',
+  'Video Clips/Older/Sarwar&Neela mami.mp4',
+  'Video Clips/Older/webmedia-serial-357.mp4',
+  'Video Clips/Older/satals.mp4',
+  'Video Clips/Older/webmedia-serial-359.mp4',
+];
+
+function toItem(relPath: string, kind: 'image' | 'short' | 'clip'): StageMediaItem {
+  const name = relPath.split('/').pop() || relPath;
+  return {
+    id: `home-fixed-${relPath}`,
+    name,
+    title: name,
+    path: relPath,
+    url: `/media/${relPath}`,
+    thumbnail: `/media/${relPath}`,
+    type: kind === 'image' ? 'image' : 'video',
+    mediaType: kind === 'image' ? 'photo' : kind,
+    category: relPath.split('/')[0] || 'Photographs',
+  };
+}
 
 export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   allItems,
   onOpenPhoto,
   onOpenShort,
   isPortrait,
+  randomSeed,
 }) => {
-  const { marqueePhotos, portraitHero, heroShort, reelClips, photosPlaylist, shortsPlaylist } =
-    useMemo(() => {
-      const cached = getCachedMediaRecords()
-        .map((r) => r?.item)
-        .filter((it): it is StageMediaItem => Boolean(it));
+  const marqueeLoop = useMemo(() => [...SLIDESHOW_PATHS, ...SLIDESHOW_PATHS], []);
 
-      const sourcePool = cached.length > 0 ? [...cached, ...(allItems || [])] : allItems || [];
-      const seen = new Set<string>();
-      const photos: StageMediaItem[] = [];
-      const shorts: StageMediaItem[] = [];
-      const clips: StageMediaItem[] = [];
+  const reelLoop = useMemo(() => {
+    const picks: string[] = [];
+    const target = Math.min(5, VIDEO_PATHS.length);
+    const pool = [...VIDEO_PATHS];
+    while (picks.length < target && pool.length > 0) {
+      const idx = Math.floor(Math.random() * pool.length);
+      picks.push(pool.splice(idx, 1)[0]);
+    }
+    return [...picks, ...picks, ...picks];
+  }, [randomSeed]);
 
-      for (const item of sourcePool) {
-        const key = item.path || item.url || item.id || item.name || '';
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
+  const heroShortSrc = getVideoStreamUrl(`/media/${WALLPAPER_PATH}`);
+  const portraitSrc = getMediaUrl(`/media/${PORTRAIT_BG_PATH}`);
 
-        const lower = key.toLowerCase();
-        const isShort = item.mediaType === 'short' || lower.includes('/shorts/');
-        const isClip =
-          !isShort &&
-          (item.type === 'video' || item.mediaType === 'clip' || isVideoExtension(key));
-
-        if (isShort) shorts.push(item);
-        else if (isClip) clips.push(item);
-        else photos.push(item);
-      }
-
-      const basePhotos = photos.slice(0, 10);
-      const favPortrait =
-        photos.find((p) => (p.path || p.url || '').includes('webmedia-serial-33')) ||
-        basePhotos[0] ||
-        null;
-
-      const baseClips = clips.slice(0, 4);
-      const loopedClips =
-        baseClips.length > 0 ? [...baseClips, ...baseClips, ...baseClips] : [];
-
-      return {
-        marqueePhotos: basePhotos.length > 0 ? [...basePhotos, ...basePhotos] : [],
-        portraitHero: favPortrait,
-        heroShort: shorts[0] || null,
-        reelClips: loopedClips,
-        photosPlaylist: photos,
-        shortsPlaylist: shorts,
-      };
-    }, [allItems]);
-
-  const heroShortSrc = heroShort
-    ? getVideoStreamUrl(heroShort.url || heroShort.path || '')
-    : FALLBACK_SHORT_URL;
-
-  const portraitSrc = portraitHero
-    ? portraitHero.thumbnail || portraitHero.poster || getMediaUrl(portraitHero.url || portraitHero.path || '')
-    : FALLBACK_PORTRAIT_URL;
+  const findOrMakeItem = (relPath: string, kind: 'image' | 'short' | 'clip'): StageMediaItem => {
+    const match = (allItems || []).find(
+      (it) => it.path === relPath || (it.url && it.url.endsWith(relPath))
+    );
+    return match || toItem(relPath, kind);
+  };
 
   return (
-    <div className="fixed inset-0 z-[1] pointer-events-none select-none overflow-hidden bg-[#030407]">
-      {/* 1. Sliding 9:16 Media Cards Marquee (Widescreen + Portrait) */}
-      {marqueePhotos.length > 0 && (
-        <div
-          className={`fixed inset-0 z-[1] flex items-center overflow-hidden pointer-events-none ${
-            isPortrait ? 'opacity-[0.38]' : 'opacity-[0.85]'
-          }`}
-        >
-          <div className="sv-home-track flex items-center gap-[18px] w-max">
-            {marqueePhotos.map((item, idx) => {
-              const src =
-                item.thumbnail || item.poster || getMediaUrl(item.url || item.path || '');
-              return (
-                <img
-                  key={`${item.id || item.url || idx}-${idx}`}
-                  src={src}
-                  alt=""
-                  loading="eager"
-                  decoding="async"
-                  draggable={false}
-                  className="h-[64dvh] aspect-[9/16] w-auto max-w-none object-cover block bg-[#080b12]"
-                />
-              );
-            })}
-          </div>
+    <div className="fixed inset-0 z-[1] pointer-events-none select-none overflow-hidden bg-transparent">
+      {/* 1. Sliding 9:16 Media Cards Marquee (Exact SLIDESHOW_PATHS) */}
+      <div
+        className={`fixed inset-0 z-[1] flex items-center overflow-hidden pointer-events-none ${
+          isPortrait ? 'opacity-[0.38]' : 'opacity-[0.85]'
+        }`}
+      >
+        <div className="sv-home-track flex items-center gap-[18px] w-max">
+          {marqueeLoop.map((relPath, idx) => (
+            <img
+              key={`${relPath}-${idx}`}
+              src={getMediaUrl(`/media/${relPath}`)}
+              alt=""
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              className="h-[64dvh] aspect-[9/16] w-auto max-w-none object-cover block bg-transparent"
+            />
+          ))}
         </div>
-      )}
+      </div>
 
-      {/* 2. Portrait Hero Card (Portrait ONLY) */}
+      {/* 2. Portrait Hero Card (Exact PORTRAIT_BG_PATH, Portrait ONLY) */}
       {isPortrait && (
         <div
           onClick={() => {
-            if (portraitHero) onOpenPhoto(portraitHero, photosPlaylist, 0);
+            const item = findOrMakeItem(PORTRAIT_BG_PATH, 'image');
+            onOpenPhoto(item, [item], 0);
           }}
           className="sv-home-portrait-bg fixed left-1/2 top-1/2 z-[2] flex items-center justify-center w-fit h-fit max-w-[calc(100vw-48px)] max-h-[68dvh] rounded-[18px] overflow-hidden opacity-[0.78] border border-white/[0.18] shadow-[0_24px_60px_rgba(0,0,0,0.72)] pointer-events-auto cursor-pointer"
         >
@@ -129,7 +163,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
         </div>
       )}
 
-      {/* 3. 3D Theater: Left 46.8% Short + Right Scrolling Video Reel (Widescreen ONLY) */}
+      {/* 3. 3D Theater: Left 46.8% Short (WALLPAPER_PATH) + Right Scrolling Video Reel (VIDEO_PATHS, Widescreen ONLY) */}
       {!isPortrait && (
         <div
           className="fixed inset-0 z-[2] w-screen h-[100dvh] px-[1.5vw] pr-[2vw] grid grid-cols-2 items-center gap-[4vw] pointer-events-none"
@@ -145,7 +179,8 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
           >
             <div
               onClick={() => {
-                if (heroShort) onOpenShort(heroShort, shortsPlaylist, 0, 'Cached');
+                const item = findOrMakeItem(WALLPAPER_PATH, 'short');
+                onOpenShort(item, [item], 0, 'Shorts');
               }}
               className="relative w-[46.8%] h-[92dvh] overflow-hidden pointer-events-auto cursor-pointer"
             >
@@ -171,49 +206,28 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
             }}
           >
             <div className="sv-home-reel-track w-[78%] ml-auto flex flex-col gap-4">
-              {reelClips.map((clip, idx) => {
-                const clipSrc = getVideoStreamUrl(clip.url || clip.path || '');
-                return (
-                  <div
-                    key={`${clip.id || clip.url || idx}-${idx}`}
-                    className="relative w-full aspect-video bg-black overflow-hidden shrink-0"
-                  >
-                    <video
-                      src={clipSrc}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      disablePictureInPicture
-                      disableRemotePlayback
-                      tabIndex={-1}
-                      className="w-full h-full object-cover scale-[1.25] block pointer-events-none"
-                    />
-                  </div>
-                );
-              })}
+              {reelLoop.map((relPath, idx) => (
+                <div
+                  key={`${relPath}-${idx}`}
+                  className="relative w-full aspect-video bg-transparent overflow-hidden shrink-0"
+                >
+                  <video
+                    src={getVideoStreamUrl(`/media/${relPath}`)}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    disablePictureInPicture
+                    disableRemotePlayback
+                    tabIndex={-1}
+                    className="w-full h-full object-cover scale-[1.25] block pointer-events-none"
+                  />
+                </div>
+              ))}
             </div>
           </section>
         </div>
       )}
-
-      {/* Top & Bottom Scrims so PillarBarGate navigation remains crisp */}
-      <div
-        aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[130px] z-[8] pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(3,4,7,0.88) 0%, rgba(3,4,7,0.45) 60%, transparent 100%)',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="fixed bottom-0 left-0 right-0 h-[90px] z-[8] pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(0deg, rgba(3,4,7,0.92) 0%, rgba(3,4,7,0.45) 65%, transparent 100%)',
-        }}
-      />
 
       <style>{`
         @keyframes svHomeSlideRTL {
