@@ -353,25 +353,33 @@ function buildOfflineHtml() {
     transition:top .52s cubic-bezier(.22,1,.36,1),width .52s cubic-bezier(.22,1,.36,1),transform .52s cubic-bezier(.22,1,.36,1),opacity .22s ease;
   }
   .veil-search-box{
-    display:flex;align-items:center;gap:8px;padding:9px 13px;
-    background:#05070c;border:1.5px solid transparent;border-radius:0;
-    background-image:linear-gradient(#05070c,#05070c),conic-gradient(from var(--rgb-angle),#ff004c,#ff8a00,#ffe600,#00f59b,#00d4ff,#7c3aed,#ff00c8,#ff004c);
-    background-origin:border-box;background-clip:padding-box,border-box;
-    animation:rgbSpin 4s linear infinite;
+    position:relative;display:flex;align-items:center;gap:8px;padding:9px 13px;
+    background:transparent;border-radius:0;
     box-shadow:0 0 20px rgba(56,189,248,0.22),0 0 32px rgba(168,85,247,0.16);
   }
-  .veil-search-ico{color:rgba(255,255,255,0.55);font-size:14px;flex-shrink:0}
+  .veil-search-box::before{
+    content:"";position:absolute;inset:0;padding:1.5px;pointer-events:none;
+    background:conic-gradient(from var(--rgb-angle),#ff004c,#ff8a00,#ffe600,#00f59b,#00d4ff,#7c3aed,#ff00c8,#ff004c);
+    animation:rgbSpin 4s linear infinite;
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    mask-composite:exclude;
+  }
+  .veil-search-ico{color:rgba(255,255,255,0.7);font-size:14px;flex-shrink:0}
   .veil-search-inp{
     flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;
+    text-shadow:0 1px 4px rgba(0,0,0,0.85);
     font-family:'Firjar','Science Gothic',sans-serif;font-size:13px;font-weight:500;letter-spacing:0.06em;
   }
-  .veil-search-inp::placeholder{color:rgba(255,255,255,0.35);font-family:'Firjar','Science Gothic',sans-serif}
+  .veil-search-inp::placeholder{color:rgba(255,255,255,0.45);font-family:'Firjar','Science Gothic',sans-serif}
   .veil-search-go{
     background:none;border:none;color:#38bdf8;font-family:'Firjar','Science Gothic',sans-serif;
     font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer;
   }
   .veil-search-go:hover{color:#fff}
-  .veil-search-box.fast{animation:rgbSpin 1.1s linear infinite;box-shadow:0 0 30px rgba(56,189,248,0.45)}
+  .veil-search-box.fast::before{animation:rgbSpin 1.1s linear infinite}
+  .veil-search-box.fast{box-shadow:0 0 30px rgba(56,189,248,0.45)}
   .veil-loader{
     width:100%;min-height:56dvh;display:none;align-items:center;justify-content:center;
   }
