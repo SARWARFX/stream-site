@@ -372,7 +372,7 @@ function buildOfflineHtml() {
     text-shadow:0 1px 4px rgba(0,0,0,0.85);position:relative;z-index:2;
     font-family:'Science Gothic',sans-serif;font-size:14px;font-weight:500;letter-spacing:0.1em;
   }
-  .veil-search-inp::placeholder{color:rgba(255,255,255,0.42);font-family:'Science Gothic',sans-serif}
+  .veil-search-inp::placeholder{color:#38bdf8;opacity:0.85;font-family:'Science Gothic',sans-serif}
   .veil-search-go{
     background:none;border:none;color:#38bdf8;font-family:'Firjar','Science Gothic',sans-serif;
     font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer;position:relative;z-index:2;display:flex;align-items:center;
