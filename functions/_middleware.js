@@ -194,12 +194,6 @@ function buildSlidesHtml() {
     .join("");
 }
 
-const SWEEP_FAVICON_DATA_URI =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="s" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><path d="M18 10.5C18 7.8 21 6.1 23.3 7.5L53.7 29C55.8 30.2 55.8 33.8 53.7 35L23.3 56.5C21 57.9 18 56.2 18 53.5V10.5Z" fill="url(#s)"/></svg>'
-  );
-
 function buildOfflineHtml() {
   const slidesHtml = buildSlidesHtml();
 
@@ -209,7 +203,7 @@ function buildOfflineHtml() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sarwar's Archive</title>
-<link id="sv-fav" rel="icon" type="image/svg+xml" href="${SWEEP_FAVICON_DATA_URI}">
+<link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@400..800&family=Firjar:wdth,wght@75..125,400..800&display=swap">
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -612,22 +606,6 @@ function buildOfflineHtml() {
   <script>
     (function(){
       var intro=document.getElementById("intro"),wpVid=document.getElementById("wp-vid"),pImg=document.getElementById("portrait-bg-img");
-      (function animateFavicon(){
-        var fav=document.getElementById("sv-fav");
-        if(!fav)return;
-        function lerp(a,b,t){return Math.round(a+(b-a)*t);}
-        function rgb(c1,c2,t){return "rgb("+lerp(c1[0],c2[0],t)+","+lerp(c1[1],c2[1],t)+","+lerp(c1[2],c2[2],t)+")";}
-        var slate=[148,163,184],white=[255,255,255],cyan=[56,189,248];
-        var phase=0;
-        setInterval(function(){
-          if(document.hidden)return;
-          phase=(phase+0.06)%(Math.PI*2);
-          var t=(Math.sin(phase)+1)*0.5;
-          var cA=rgb(slate,white,t),cB=rgb(white,cyan,t),cC=rgb(cyan,slate,t);
-          var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="s" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="'+cA+'"/><stop offset="50%" stop-color="'+cB+'"/><stop offset="100%" stop-color="'+cC+'"/></linearGradient></defs><path d="M18 10.5C18 7.8 21 6.1 23.3 7.5L53.7 29C55.8 30.2 55.8 33.8 53.7 35L23.3 56.5C21 57.9 18 56.2 18 53.5V10.5Z" fill="url(#s)"/></svg>';
-          fav.href="data:image/svg+xml,"+encodeURIComponent(svg);
-        },250);
-      })();
       var isPortrait=window.matchMedia("(orientation:portrait),(max-width:768px)").matches;
       var isMobileData=(function(){
         var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
