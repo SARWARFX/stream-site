@@ -490,22 +490,22 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     }
 
     if (isVertical) {
-      /* PORTRAIT SCREEN: EXACTLY 5 CARDS VERTICAL 3D AUDITORIUM (All 5 full opacity & focus) */
+      /* PORTRAIT SCREEN: D1 PURE TIGHT IMAX VERTICAL CASCADE */
       const W_main = Math.min(
-        540,
-        Math.max(270, Math.min(W_box * 0.90, H_box * 0.40 * (16 / 9)))
+        560,
+        Math.max(280, Math.min(W_box * 0.94, H_box * 0.42 * (16 / 9)))
       );
       const H_main = W_main * (9 / 16);
 
-      // Tier 1 card (adjacent Top & Bottom): 88% scale, full opacity
-      const H1 = H_main * 0.88;
-      const W1 = W_main * 0.88;
-      const E1 = H_main / 2 + 0.50 * H1;
+      // Tier 1 card (adjacent Top & Bottom): 82% scale
+      const H1 = H_main * 0.82;
+      const W1 = W_main * 0.82;
+      const E1 = H_main / 2 + 0.48 * H1;
 
-      // Tier 2 card (outer Top & Bottom wings): 76% scale, full opacity
-      const H2 = H_main * 0.76;
-      const W2 = W_main * 0.76;
-      const E2 = E1 + 0.50 * H2;
+      // Tier 2 card (outer Top & Bottom wings): 64% scale
+      const H2 = H_main * 0.64;
+      const W2 = W_main * 0.64;
+      const E2 = E1 + 0.48 * H2;
 
       const tiers: TierConfig[] = [
         {
@@ -515,7 +515,7 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           centerPos: E1 - H1 / 2,
           rotDeg: 24,
           zPos: -110,
-          opacity: 1,
+          opacity: 0.70,
           zIndex: 40,
           shadowClass: 'shadow-[0_14px_48px_rgba(0,0,0,0.88)]',
           exposurePct: 0.50,
@@ -525,9 +525,9 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           cardW: W2,
           cardH: H2,
           centerPos: E2 - H2 / 2,
-          rotDeg: 38,
+          rotDeg: 36,
           zPos: -230,
-          opacity: 1,
+          opacity: 0.34,
           zIndex: 30,
           shadowClass: 'shadow-[0_10px_36px_rgba(0,0,0,0.88)]',
           exposurePct: 0.50,
@@ -536,21 +536,21 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
 
       return { isVertical: true, W_main, H_main, tiers };
     } else {
-      /* WIDE SCREEN: VARIATION D AMBIENT BACKLIGHT 3D COVERFLOW (Larger bounded cards, all 5 full opacity) */
+      /* WIDE SCREEN: D1 PURE TIGHT IMAX HORIZONTAL FAN */
       const W_main = Math.min(
-        670,
-        Math.max(320, Math.min(W_box * 0.46, H_box * 0.66 * (16 / 9)))
+        740,
+        Math.max(340, Math.min(W_box * 0.56, H_box * 0.70 * (16 / 9)))
       );
       const H_main = W_main * (9 / 16);
 
-      const spread = Math.min(W_box * 0.28, W_main * 0.60);
+      const spread = Math.min(W_box * 0.27, W_main * 0.50);
 
-      // Tier 1 card (adjacent Left & Right): 86% scale, full opacity & sharp focus
-      const W1 = W_main * 0.86;
+      // Tier 1 card (adjacent Left & Right): 80% scale, steep 32deg wing
+      const W1 = W_main * 0.80;
       const H1 = W1 * (9 / 16);
 
-      // Tier 2 card (outer Left & Right wings): 74% scale, full opacity & sharp focus
-      const W2 = W_main * 0.74;
+      // Tier 2 card (outer Left & Right wings): 62% scale, steep 44deg wing
+      const W2 = W_main * 0.62;
       const H2 = W2 * (9 / 16);
 
       const tiers: TierConfig[] = [
@@ -559,9 +559,9 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           cardW: W1,
           cardH: H1,
           centerPos: spread,
-          rotDeg: 24,
+          rotDeg: 32,
           zPos: -150,
-          opacity: 1,
+          opacity: 0.74,
           zIndex: 40,
           shadowClass: 'shadow-[0_22px_64px_rgba(0,0,0,0.9)]',
           exposurePct: 0.50,
@@ -570,10 +570,10 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           k: 2,
           cardW: W2,
           cardH: H2,
-          centerPos: spread * 1.92,
-          rotDeg: 40,
+          centerPos: spread * 1.60,
+          rotDeg: 44,
           zPos: -310,
-          opacity: 1,
+          opacity: 0.40,
           zIndex: 30,
           shadowClass: 'shadow-[0_18px_52px_rgba(0,0,0,0.9)]',
           exposurePct: 0.50,
@@ -652,21 +652,6 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-transparent pointer-events-none select-none px-4">
           <InitializingArchiveLoader progress={displayProgress} scheme="blue" />
         </div>
-      )}
-
-      {/* Variation D: Soft Cinema Ambient Backlight behind Active Hero Clip */}
-      {isPlaybackReady && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute z-0"
-          style={{
-            width: `${Math.round(W_main * 1.15)}px`,
-            height: `${Math.round(H_main * 1.15)}px`,
-            background:
-              'radial-gradient(circle, rgba(92, 134, 255, 0.24) 0%, rgba(155, 92, 246, 0.10) 46%, transparent 72%)',
-            filter: 'blur(46px)',
-          }}
-        />
       )}
 
       {/* DYNAMIC 3D AUDITORIUM STAGE (Horizontal on wide, Vertical on portrait) */}
