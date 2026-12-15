@@ -304,17 +304,24 @@ function buildOfflineHtml() {
     transition:opacity 0.65s ease;pointer-events:auto;cursor:pointer;overflow-y:auto;overflow-x:hidden;
   }
   #intro.done{opacity:0;pointer-events:none}
-  #intro .w{
+  .w-wrap{
     position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:93;
+    pointer-events:none;
+    transition:transform .28s cubic-bezier(.7,0,.3,1),opacity .22s ease;
+  }
+  #intro.search-open .w-wrap,#intro.has-results .w-wrap{
+    transform:translate(-50%,-50%) scaleX(0.22) scaleY(0.4);opacity:0;
+  }
+  #intro .w{
     font-size:clamp(26px,5.5vw,52px);font-weight:700;
-    letter-spacing:0.32em;padding-left:0.32em;white-space:nowrap;pointer-events:none;
+    letter-spacing:0.32em;padding-left:0.32em;white-space:nowrap;
     background:linear-gradient(110deg,rgba(255,255,255,0.12) 0%,rgba(255,255,255,0.12) 38%,#fff 50%,#7dd3fc 54%,rgba(255,255,255,0.18) 65%,rgba(255,255,255,0.9) 100%);
     background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
     animation:introSweep 2.4s cubic-bezier(.2,.8,.2,1) forwards,introFade 0.9s ease forwards,livingSweep 6.5s 2.5s ease-in-out infinite alternate;
-    transition:letter-spacing .28s cubic-bezier(.7,0,.3,1),transform .28s cubic-bezier(.7,0,.3,1),opacity .22s ease;
+    transition:letter-spacing .28s cubic-bezier(.7,0,.3,1);
   }
   #intro.search-open .w,#intro.has-results .w{
-    letter-spacing:-0.05em;transform:translate(-50%,-50%) scaleX(0.22) scaleY(0.4);opacity:0;
+    letter-spacing:-0.05em;
   }
   .veil-brand-corner{
     position:fixed;right:24px;bottom:18px;z-index:94;
@@ -329,7 +336,7 @@ function buildOfflineHtml() {
   #intro.has-results .veil-brand-corner{
     transform:translateX(0);opacity:1;pointer-events:auto;cursor:pointer;
   }
-  @keyframes introSweep{0%{background-position:120% 0;transform:translate(-50%,-50%) scale(0.95)}100%{background-position:0% 0;transform:translate(-50%,-50%) scale(1)}}
+  @keyframes introSweep{0%{background-position:120% 0;transform:scale(0.95)}100%{background-position:0% 0;transform:scale(1)}}
   @keyframes introFade{0%{opacity:0}100%{opacity:1}}
   @keyframes livingSweep{0%{background-position:0% 0;filter:drop-shadow(0 0 0 rgba(56,189,248,0))}100%{background-position:55% 0;filter:drop-shadow(0 0 14px rgba(56,189,248,0.45))}}
   .veil-search-wrap{
@@ -430,7 +437,7 @@ function buildOfflineHtml() {
 </head>
 <body>
   <div id="intro">
-    <div class="w">SARWARFX</div>
+    <div class="w-wrap"><div class="w">SARWARFX</div></div>
     <div class="veil-brand-corner" id="veil-brand-corner">SARWARFX</div>
     <div class="veil-search-wrap" id="veil-search-wrap">
       <form class="veil-search-box" id="veil-search-form">
