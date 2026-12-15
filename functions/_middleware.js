@@ -311,7 +311,7 @@ function buildOfflineHtml() {
   .login-overlay{
     position:fixed;inset:0;z-index:120;padding:16px;
     display:flex;align-items:center;justify-content:center;
-    background:rgba(0,0,0,0.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    background:rgba(0,0,0,0.45);
     opacity:0;pointer-events:none;transition:opacity 0.2s ease;
   }
   body.login-open .login-overlay{opacity:1;pointer-events:auto}
@@ -476,27 +476,33 @@ function buildOfflineHtml() {
   .veil-card:hover img{transform:scale(1.05)}
   .veil-sweep{position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);box-shadow:0 0 12px rgba(168,85,247,0.85);transform:scaleX(0);transform-origin:left;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1)}
   .veil-card:hover .veil-sweep{transform:scaleX(1)}
-  /* Real-style ImageViewer overlay for decoy search results */
+  /* 3-up side-by-side viewer for decoy search results */
   .vv-overlay{
-    position:fixed;inset:0;z-index:110;background:#020408;display:none;
-    align-items:center;justify-content:center;overflow:hidden;user-select:none;
+    position:fixed;inset:0;z-index:110;background:rgba(2,4,8,0.94);display:none;
+    align-items:center;justify-content:center;padding:24px;overflow:hidden;user-select:none;
   }
   .vv-overlay.open{display:flex}
-  .vv-img{
-    max-width:94vw;max-height:88dvh;object-fit:contain;display:block;
-    transition:transform 0.22s cubic-bezier(0.16,1,0.3,1);pointer-events:none;
+  .vv-close-top{
+    position:fixed;top:16px;right:16px;z-index:116;width:38px;height:38px;
+    background:rgba(10,14,23,0.78);border:1px solid rgba(255,255,255,0.18);
+    color:#e2e8f0;font-size:18px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:color .15s,border-color .15s;
   }
-  .vv-tray{
-    position:fixed;bottom:20px;left:20px;z-index:115;display:flex;align-items:center;gap:6px;padding:7px 9px;
-    background:rgba(0,0,0,0.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-    box-shadow:0 12px 45px rgba(0,0,0,0.55);
+  .vv-close-top:hover{color:#fff;border-color:rgba(56,189,248,0.65)}
+  .vv-grid{
+    display:flex;flex-direction:row;align-items:center;justify-content:center;gap:14px;
+    width:100%;max-width:1400px;height:100%;max-height:86dvh;pointer-events:none;
   }
-  .vv-btn{
-    width:34px;height:34px;background:transparent;border:none;color:#cbd5e1;
-    font-family:ui-monospace,monospace;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  .vv-grid img{
+    flex:1 1 0;min-width:0;min-height:0;max-height:84dvh;max-width:100%;
+    width:auto;height:auto;object-fit:contain;display:block;pointer-events:auto;
+    box-shadow:0 16px 48px rgba(0,0,0,0.7);
   }
-  .vv-btn:hover{color:#fff}
-  .vv-cnt{color:rgba(255,255,255,0.85);font-family:ui-monospace,monospace;font-size:11px;padding:0 6px}
+  @media (orientation:portrait),(max-width:768px){
+    .vv-overlay{padding:16px}
+    .vv-grid{flex-direction:column;gap:10px;max-height:88dvh}
+    .vv-grid img{max-height:27dvh;max-width:92vw}
+  }
 </style>
 </head>
 <body>
@@ -514,17 +520,8 @@ function buildOfflineHtml() {
     <div class="veil-results" id="veil-results"></div>
   </div>
   <div class="vv-overlay" id="vv-overlay">
-    <img class="vv-img" id="vv-img" alt="">
-    <div class="vv-tray" id="vv-tray">
-      <button type="button" class="vv-btn" id="vv-prev" title="Previous">&#x2039;</button>
-      <span class="vv-cnt" id="vv-cnt">1 / 1</span>
-      <button type="button" class="vv-btn" id="vv-next" title="Next">&#x203A;</button>
-      <button type="button" class="vv-btn" id="vv-zout" title="Zoom Out (-)">&#x2212;</button>
-      <button type="button" class="vv-btn" id="vv-zin" title="Zoom In (+)">+</button>
-      <button type="button" class="vv-btn" id="vv-fs" title="Fullscreen (F)">&#x26F6;</button>
-      <button type="button" class="vv-btn" id="vv-dl" title="Download">&#x2193;</button>
-      <button type="button" class="vv-btn" id="vv-close" title="Close (Esc)">&#x2715;</button>
-    </div>
+    <button type="button" class="vv-close-top" id="vv-close" title="Close (Esc)" aria-label="Close">&#x2715;</button>
+    <div class="vv-grid" id="vv-grid"></div>
   </div>
   <div class="marquee" aria-hidden="true">
     <div class="track">${slidesHtml}</div>
@@ -756,43 +753,27 @@ function buildOfflineHtml() {
       var veilSearchInp=document.getElementById("veil-search-inp");
       var veilResults=document.getElementById("veil-results");
       var vvOverlay=document.getElementById("vv-overlay");
-      var vvImg=document.getElementById("vv-img");
-      var vvCnt=document.getElementById("vv-cnt");
-      var vvImgs=[],vvIdx=0,vvScale=1;
+      var vvOverlay=document.getElementById("vv-overlay"),vvGrid=document.getElementById("vv-grid"),vvClose=document.getElementById("vv-close");
+      var vvImgs=[];
 
-      function updateVv(){
-        if(!vvImgs.length)return;
-        if(vvImg){vvImg.src=vvImgs[vvIdx];vvImg.style.transform="scale("+vvScale+")";}
-        if(vvCnt)vvCnt.textContent=(vvIdx+1)+" / "+vvImgs.length;
-      }
       function openVv(idx){
-        if(!vvOverlay||!vvImgs.length)return;
-        vvIdx=idx;vvScale=1;
+        if(!vvOverlay||!vvGrid||!vvImgs.length)return;
+        var count=Math.min(3,vvImgs.length),picks=[];
+        for(var i=0;i<count;i++){picks.push(vvImgs[(idx+i)%vvImgs.length]);}
+        vvGrid.innerHTML=picks.map(function(src){
+          return '<img src="'+src+'" alt="" decoding="async">';
+        }).join("");
         vvOverlay.classList.add("open");
-        updateVv();
       }
       function closeVv(){
         if(!vvOverlay)return;
         vvOverlay.classList.remove("open");
-        vvScale=1;
-        if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
+        if(vvGrid)vvGrid.innerHTML="";
       }
-      var vvPrev=document.getElementById("vv-prev"),vvNext=document.getElementById("vv-next"),vvZin=document.getElementById("vv-zin"),vvZout=document.getElementById("vv-zout"),vvFs=document.getElementById("vv-fs"),vvDl=document.getElementById("vv-dl"),vvClose=document.getElementById("vv-close"),vvTray=document.getElementById("vv-tray");
-      if(vvTray)vvTray.addEventListener("click",function(e){e.stopPropagation();});
-      if(vvOverlay)vvOverlay.addEventListener("click",function(e){if(e.target===vvOverlay)closeVv();});
-      if(vvClose)vvClose.addEventListener("click",closeVv);
-      if(vvPrev)vvPrev.addEventListener("click",function(){if(vvIdx>0){vvIdx--;vvScale=1;updateVv();}});
-      if(vvNext)vvNext.addEventListener("click",function(){if(vvIdx<vvImgs.length-1){vvIdx++;vvScale=1;updateVv();}});
-      if(vvZin)vvZin.addEventListener("click",function(){vvScale=Math.min(4.5,vvScale+0.35);updateVv();});
-      if(vvZout)vvZout.addEventListener("click",function(){vvScale=Math.max(1,vvScale-0.35);updateVv();});
-      if(vvFs)vvFs.addEventListener("click",function(){
-        if(!document.fullscreenElement&&vvOverlay&&vvOverlay.requestFullscreen)vvOverlay.requestFullscreen().catch(function(){});
-        else if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
+      if(vvOverlay)vvOverlay.addEventListener("click",function(e){
+        if(!e.target||e.target.tagName!=="IMG")closeVv();
       });
-      if(vvDl)vvDl.addEventListener("click",function(){
-        if(!vvImgs[vvIdx])return;
-        var a=document.createElement("a");a.href=vvImgs[vvIdx];a.target="_blank";a.download="image.jpg";a.click();
-      });
+      if(vvClose)vvClose.addEventListener("click",function(e){e.stopPropagation();closeVv();});
 
       if(veilSearchWrap){veilSearchWrap.addEventListener("click",function(e){e.stopPropagation();});}
       if(intro){
@@ -858,15 +839,26 @@ function buildOfflineHtml() {
                 return res.map(function(it){return it.thumbnail||it.url;}).filter(Boolean).slice(0,30);
               }).catch(function(){return [];});
           }
-          fetch("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(q)+"&gsrlimit=30&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*")
-            .then(function(r){return r.json();})
-            .then(function(data){
-              var pages=data&&data.query&&data.query.pages?Object.keys(data.query.pages).map(function(k){return data.query.pages[k];}):[];
-              var list=pages.map(function(p){return p.imageinfo&&p.imageinfo[0]&&(p.imageinfo[0].thumburl||p.imageinfo[0].url);}).filter(Boolean).slice(0,30);
+          function fetchFallbackSearch(){
+            return fetch("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(q)+"&gsrlimit=30&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*")
+              .then(function(r){return r.json();})
+              .then(function(data){
+                var pages=data&&data.query&&data.query.pages?Object.keys(data.query.pages).map(function(k){return data.query.pages[k];}):[];
+                var list=pages.map(function(p){return p.imageinfo&&p.imageinfo[0]&&(p.imageinfo[0].thumburl||p.imageinfo[0].url);}).filter(Boolean).slice(0,30);
+                if(list.length)return list;
+                return fetchOpenverse();
+              })
+              .catch(function(){return fetchOpenverse();});
+          }
+          fetch("/api/search?q="+encodeURIComponent(q)+"&v=30d",{headers:{"Accept":"application/json"}})
+            .then(function(r){return r.ok?r.json():null;})
+            .then(function(d){
+              var res=d&&Array.isArray(d.results)?d.results:[];
+              var list=res.map(function(it){return it.image||it.thumbnail;}).filter(Boolean);
               if(list.length)return list;
-              return fetchOpenverse();
+              return fetchFallbackSearch();
             })
-            .catch(function(){return fetchOpenverse();})
+            .catch(function(){return fetchFallbackSearch();})
             .then(function(finalList){
               renderVeilImgs(finalList||[]);
               if(goBtn)goBtn.innerHTML="&#x2192;";
@@ -877,11 +869,6 @@ function buildOfflineHtml() {
       document.addEventListener("keydown",function(e){
         if(vvOverlay&&vvOverlay.classList.contains("open")){
           if(e.key==="Escape"){e.preventDefault();closeVv();}
-          else if(e.key==="ArrowRight"&&vvIdx<vvImgs.length-1){vvIdx++;vvScale=1;updateVv();}
-          else if(e.key==="ArrowLeft"&&vvIdx>0){vvIdx--;vvScale=1;updateVv();}
-          else if(e.key==="+"||e.key==="="){e.preventDefault();vvScale=Math.min(4.5,vvScale+0.35);updateVv();}
-          else if(e.key==="-"||e.key==="_"){e.preventDefault();vvScale=Math.max(1,vvScale-0.35);updateVv();}
-          else if(e.key==="f"||e.key==="F"){e.preventDefault();if(vvFs)vvFs.click();}
           return;
         }
         if(e.key==="Escape"&&document.body.classList.contains("login-open")){
@@ -1577,7 +1564,7 @@ export async function onRequest(context) {
     "/favicon.svg",
     "/favicon-emblem.png",
   ]);
-  if (PUBLIC_PWA_PATHS.has(url.pathname)) {
+  if (PUBLIC_PWA_PATHS.has(url.pathname) || url.pathname === "/api/search") {
     return withSecurityHeaders(await context.next());
   }
 
