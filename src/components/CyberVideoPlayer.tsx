@@ -7,6 +7,7 @@ import {
   Check,
   Loader2,
   PictureInPicture2,
+  Camera,
 } from 'lucide-react';
 import type { StageMediaItem, MediaFolderEntry } from '../types';
 import { downloadBrandedVideo } from '../utils/downloadMedia';
@@ -88,6 +89,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const [repeatMode, setRepeatMode] = useState<VideoRepeatMode>('off');
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [captureSuccess, setCaptureSuccess] = useState(false);
   const [showTelemetry, setShowTelemetry] = useState(false);
   const [videoResolution, setVideoResolution] = useState<{ width: number; height: number } | null>(null);
 
@@ -1109,6 +1111,52 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     };
   }, [isOpen, togglePlay, goToNextItem, goToPrevItem, handleFullscreenToggle, handleToggleMute, handleClose]);
 
+  // Capture exact current video frame and save to browser's cached Photographs
+  const handleCaptureFrame = useCallback(() => {
+    const v = activeVideoElRef.current || videoRef.current;
+    if (!v || !item || v.videoWidth === 0 || v.videoHeight === 0) return;
+
+    try {
+      const maxDim = 1920;
+      const scaleFactor = Math.min(1, maxDim / Math.max(v.videoWidth, v.videoHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(v.videoWidth * scaleFactor);
+      canvas.height = Math.round(v.videoHeight * scaleFactor);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      if (!dataUrl || dataUrl === 'data:,') return;
+
+      const tsLabel = formatTime(v.currentTime);
+      const baseTitle = (item.title || item.name || 'Frame').replace(/\.[^.]+$/, '');
+      const frameTitle = `${baseTitle} @ ${tsLabel}`;
+      const approxBytes = Math.round((dataUrl.length * 3) / 4);
+
+      const capturedPhoto: StageMediaItem = {
+        id: `captured-${item.id || item.url || 'vid'}-${Math.floor(v.currentTime * 1000)}-${Date.now()}`,
+        title: frameTitle,
+        name: `${frameTitle}.jpg`,
+        url: dataUrl,
+        thumbnail: dataUrl,
+        poster: dataUrl,
+        type: 'image',
+        mediaType: 'photo',
+        category: 'Captured Frames',
+        parentAlbum: 'Captured Frames',
+      };
+
+      addCachedMediaItem(capturedPhoto, approxBytes);
+      hapticLight();
+      setCaptureSuccess(true);
+      window.setTimeout(() => setCaptureSuccess(false), 2000);
+      resetHudTimer();
+    } catch (err) {
+      if (import.meta.env.DEV) console.warn('Frame capture failed (CORS or canvas error):', err);
+    }
+  }, [item, resetHudTimer]);
+
   // Handle Download
   const handleDownload = async () => {
     if (!item || isDownloading) return;
@@ -2040,6 +2088,24 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             aria-label={isMuted ? 'Unmute' : 'Mute'}
           >
             <LaserVolumeIcon size={24} isMuted={isMuted} />
+          </button>
+
+          {/* Capture Exact Frame to Cached Photographs */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleCaptureFrame();
+            }}
+            className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0"
+            title="Save Current Frame to Cached Photographs"
+            aria-label="Save Current Frame to Cached Photographs"
+          >
+            {captureSuccess ? (
+              <Check className="w-4 h-4 text-emerald-400" />
+            ) : (
+              <Camera className="w-4 h-4" />
+            )}
           </button>
 
           {/* Download Button inside Control Tray (All screens including portrait) */}
