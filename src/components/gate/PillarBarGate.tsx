@@ -991,6 +991,12 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         return;
       }
 
+      if (e.key === '+') {
+        e.preventDefault();
+        setIsInstallDialogOpen(true);
+        return;
+      }
+
       if (e.shiftKey) return;
 
       const tabKeyMap: Record<string, number> = {

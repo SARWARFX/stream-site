@@ -332,25 +332,6 @@ export const MediaModal: React.FC<MediaModalProps> = ({
   // Strict background scroll-lock
   useLockBodyScroll(isOpen);
 
-  // Keyboard navigation
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'ArrowRight') {
-        goToNext();
-      } else if (e.key === 'ArrowLeft') {
-        goToPrev();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose, goToNext, goToPrev]);
-
   // Smart Adjacent Pre-Fetching: pre-decode i - 1 and i + 1 images in memory
   useEffect(() => {
     if (!isOpen || !items || items.length === 0) return;
@@ -435,6 +416,33 @@ export const MediaModal: React.FC<MediaModalProps> = ({
       }
     }
   }, [calculatePanLimits]);
+
+  // Keyboard navigation & +/- zoom
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      } else if (e.key === 'ArrowRight') {
+        goToNext();
+      } else if (e.key === 'ArrowLeft') {
+        goToPrev();
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        e.stopPropagation();
+        setZoomLevel(scaleRef.current + 0.35);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        e.stopPropagation();
+        setZoomLevel(scaleRef.current - 0.35);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose, goToNext, goToPrev, setZoomLevel]);
 
   // Vertical Zoom Slider handlers (matching Video Player's vertical time slider styling)
   const isVerticalZoomDraggingRef = useRef(false);
