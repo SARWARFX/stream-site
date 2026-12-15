@@ -2484,6 +2484,57 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
   animation: calmEndGlow 1.1s ease-in-out 1;
 }
 
+/* Living Photo Media Cards — Option 1: Balanced Noticeable Mix (6–7.5s) */
+@keyframes livingCardM1 {
+  0%   { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.13) translate3d(-3.5%, -2.5%, 0); }
+}
+@keyframes livingCardM2 {
+  0%   { transform: scale(1.12) translate3d(3%, 2%, 0); }
+  100% { transform: scale(1.02) translate3d(-3%, -1%, 0); }
+}
+@keyframes livingCardM3 {
+  0%   { transform: scale(1.06) translate3d(0, 3.5%, 0); }
+  100% { transform: scale(1.12) translate3d(0, -3.5%, 0); }
+}
+@keyframes livingCardM4 {
+  0%   { transform: scale(1.1) translate3d(-4%, 0, 0); }
+  100% { transform: scale(1.1) translate3d(4%, 0, 0); }
+}
+@keyframes livingCardM5 {
+  0%   { transform: scale(1.02) rotate(-0.8deg); }
+  100% { transform: scale(1.13) rotate(0.8deg); }
+}
+
+.living-photo-card:nth-child(5n+1) img {
+  will-change: transform;
+  animation: livingCardM1 6.5s ease-in-out infinite alternate;
+}
+.living-photo-card:nth-child(5n+2) img {
+  will-change: transform;
+  animation: livingCardM2 7.2s ease-in-out -1.5s infinite alternate;
+}
+.living-photo-card:nth-child(5n+3) img {
+  will-change: transform;
+  animation: livingCardM3 6s ease-in-out -3s infinite alternate;
+}
+.living-photo-card:nth-child(5n+4) img {
+  will-change: transform;
+  animation: livingCardM4 7.5s ease-in-out -2s infinite alternate;
+}
+.living-photo-card:nth-child(5n+5) img {
+  will-change: transform;
+  animation: livingCardM5 6.8s ease-in-out -4s infinite alternate;
+}
+.living-photo-card:hover img {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .living-photo-card img {
+    animation: none !important;
+  }
+}
+
 
 
 
