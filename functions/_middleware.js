@@ -425,11 +425,11 @@ function buildOfflineHtml() {
   .vv-overlay.open{display:flex}
   .vv-close-top{
     position:fixed;top:16px;right:16px;z-index:116;width:38px;height:38px;
-    background:rgba(10,14,23,0.78);border:1px solid rgba(255,255,255,0.18);
-    color:#e2e8f0;font-size:18px;line-height:1;cursor:pointer;
-    display:flex;align-items:center;justify-content:center;transition:color .15s,border-color .15s;
+    background:transparent;border:none;outline:none;
+    color:#cbd5e1;font-size:20px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:color .15s;
   }
-  .vv-close-top:hover{color:#fff;border-color:rgba(56,189,248,0.65)}
+  .vv-close-top:hover{color:#fff}
   .vv-grid{
     display:flex;flex-direction:row;align-items:center;gap:16px;
     width:max-content;height:86dvh;pointer-events:none;
