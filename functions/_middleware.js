@@ -354,7 +354,7 @@ function buildOfflineHtml() {
   }
   .veil-search-box{
     position:relative;display:flex;align-items:center;gap:8px;padding:9px 13px;
-    background:transparent;border-radius:0;
+    background:transparent;border-radius:0;overflow:hidden;
     box-shadow:0 0 20px rgba(56,189,248,0.22),0 0 32px rgba(168,85,247,0.16);
   }
   .veil-search-box::before{
@@ -366,32 +366,41 @@ function buildOfflineHtml() {
     mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
     mask-composite:exclude;
   }
-  .veil-search-ico{color:rgba(255,255,255,0.7);font-size:14px;flex-shrink:0}
+  .veil-search-ico{color:rgba(255,255,255,0.7);font-size:14px;flex-shrink:0;position:relative;z-index:2}
   .veil-search-inp{
     flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;
-    text-shadow:0 1px 4px rgba(0,0,0,0.85);
+    text-shadow:0 1px 4px rgba(0,0,0,0.85);position:relative;z-index:2;
     font-family:'Firjar','Science Gothic',sans-serif;font-size:13px;font-weight:500;letter-spacing:0.06em;
   }
   .veil-search-inp::placeholder{color:rgba(255,255,255,0.45);font-family:'Firjar','Science Gothic',sans-serif}
   .veil-search-go{
     background:none;border:none;color:#38bdf8;font-family:'Firjar','Science Gothic',sans-serif;
-    font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer;
+    font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer;position:relative;z-index:2;display:flex;align-items:center;
   }
   .veil-search-go:hover{color:#fff}
-  .veil-search-box.fast::before{animation:rgbSpin 1.1s linear infinite}
-  .veil-search-box.fast{box-shadow:0 0 30px rgba(56,189,248,0.45)}
-  .veil-loader{
-    width:100%;min-height:56dvh;display:none;align-items:center;justify-content:center;
+  @keyframes s1Aura{0%{box-shadow:0 0 18px rgba(56,189,248,0.28)}100%{box-shadow:0 0 36px rgba(56,189,248,0.75),0 0 54px rgba(168,85,247,0.45)}}
+  .veil-search-box.s1.searching::before{animation:rgbSpin 0.65s linear infinite}
+  .veil-search-box.s1.searching{animation:s1Aura 0.7s ease-in-out infinite alternate}
+  @keyframes s2Sweep{0%{transform:translateX(-110%)}100%{transform:translateX(120%)}}
+  .veil-search-box.s2.searching::after{
+    content:"";position:absolute;inset:1.5px;z-index:1;pointer-events:none;
+    background:linear-gradient(90deg,transparent 0%,rgba(56,189,248,0.3) 45%,rgba(168,85,247,0.25) 60%,transparent 100%);
+    animation:s2Sweep 1.05s ease-in-out infinite;
   }
-  #intro.is-searching .veil-loader{display:flex}
-  .l1-track{width:min(320px,78vw);height:2px;background:rgba(255,255,255,0.08);position:relative;overflow:hidden}
-  .l1-beam{
-    position:absolute;top:0;bottom:0;width:38%;
-    background:linear-gradient(90deg,transparent,#38bdf8,#a855f7,transparent);
-    box-shadow:0 0 18px rgba(56,189,248,0.85);
-    animation:l1Slide 1.15s ease-in-out infinite alternate;
+  .veil-search-box.s2.searching::before{animation:rgbSpin 1.1s linear infinite}
+  @keyframes s3Edge{0%{left:-35%}100%{left:100%}}
+  .veil-search-box.s3.searching::after{
+    content:"";position:absolute;bottom:0;height:2.5px;width:40%;z-index:3;pointer-events:none;
+    background:linear-gradient(90deg,transparent,#38bdf8,#fff,#a855f7,transparent);
+    box-shadow:0 0 14px #38bdf8;animation:s3Edge 0.95s ease-in-out infinite alternate;
   }
-  @keyframes l1Slide{0%{left:-20%}100%{left:82%}}
+  .veil-eq{display:inline-flex;align-items:center;gap:2.5px;height:14px}
+  .veil-eq i{display:block;width:2.5px;height:5px;background:#38bdf8;animation:veilEqP 0.6s ease-in-out infinite alternate}
+  .veil-eq i:nth-child(2){animation-delay:.15s}
+  .veil-eq i:nth-child(3){animation-delay:.3s}
+  @keyframes veilEqP{0%{height:4px;opacity:0.45}100%{height:14px;opacity:1}}
+  .veil-search-box.s4.searching::before{animation:rgbSpin 1.2s linear infinite}
+  .veil-search-box.s4.searching{box-shadow:0 0 30px rgba(56,189,248,0.5)}
   .veil-results{
     width:100%;max-width:1280px;display:none;
     grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 4px 36px;
@@ -451,7 +460,6 @@ function buildOfflineHtml() {
         <button class="veil-search-go" type="submit">&#x2192;</button>
       </form>
     </div>
-    <div class="veil-loader" id="veil-loader"><div class="l1-track"><div class="l1-beam"></div></div></div>
     <div class="veil-results" id="veil-results"></div>
   </div>
   <div class="vv-overlay" id="vv-overlay">
@@ -616,13 +624,18 @@ function buildOfflineHtml() {
           if(!q||!veilResults)return;
           var goBtn=veilSearchForm.querySelector(".veil-search-go");
           var sBoxEl=veilSearchForm;
-          if(goBtn)goBtn.textContent="...";
-          sBoxEl.classList.add("fast");
-          intro.classList.add("has-results","is-searching");
+          var loaderStyles=["s1","s2","s3","s4"];
+          var chosenStyle=loaderStyles[Math.floor(Math.random()*loaderStyles.length)];
+          sBoxEl.classList.remove("s1","s2","s3","s4");
+          sBoxEl.classList.add("searching",chosenStyle);
+          if(goBtn){
+            if(chosenStyle==="s4")goBtn.innerHTML='<span class="veil-eq"><i></i><i></i><i></i></span>';
+            else goBtn.textContent="...";
+          }
+          intro.classList.add("has-results");
           veilResults.innerHTML="";
           function renderVeilImgs(list){
-            intro.classList.remove("is-searching");
-            sBoxEl.classList.remove("fast");
+            sBoxEl.classList.remove("searching","s1","s2","s3","s4");
             vvImgs=list;
             if(vvImgs.length){
               veilResults.innerHTML=vvImgs.map(function(src,idx){
