@@ -26,6 +26,7 @@ import {
   LaserDownloadIcon,
   LaserZoomInIcon,
   LaserZoomOutIcon,
+  LaserFullscreenIcon,
 } from './brand/LaserIcons';
 import type { StageMediaItem, MediaFolderEntry } from '../types';
 
@@ -146,32 +147,44 @@ export const MediaModal: React.FC<MediaModalProps> = ({
   const mediaBoxRef = useRef<HTMLDivElement>(null);
   const enteredFullscreenRef = useRef<boolean>(false);
 
-  // Enter browser fullscreen when ImageViewer opens, exit when closed
-  useEffect(() => {
-    if (!isOpen || type !== 'image') return;
-
+  const handleFullscreenToggle = useCallback(async () => {
     const target = (mediaBoxRef.current || document.documentElement) as HTMLElement & {
       webkitRequestFullscreen?: () => Promise<void> | void;
     };
-
-    const enter = async () => {
-      try {
-        if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
-          if (target.requestFullscreen) {
-            await target.requestFullscreen();
-            enteredFullscreenRef.current = true;
-          } else if (target.webkitRequestFullscreen) {
-            await target.webkitRequestFullscreen();
-            enteredFullscreenRef.current = true;
-          }
+    try {
+      if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) {
+        if (target.requestFullscreen) {
+          await target.requestFullscreen();
+          enteredFullscreenRef.current = true;
+        } else if (target.webkitRequestFullscreen) {
+          await target.webkitRequestFullscreen();
+          enteredFullscreenRef.current = true;
         }
-      } catch {
-        // Ignore if browser blocks fullscreen without direct user gesture
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen();
+        }
+        enteredFullscreenRef.current = false;
       }
-    };
+    } catch {
+      // Ignore if browser blocks fullscreen
+    }
+  }, []);
 
-    enter();
-
+  // Exit fullscreen when ImageViewer closes if it was entered here
+  useEffect(() => {
+    if (!isOpen && enteredFullscreenRef.current) {
+      enteredFullscreenRef.current = false;
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if ((document as any).webkitFullscreenElement && (document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen();
+        }
+      } catch {}
+    }
     return () => {
       if (!enteredFullscreenRef.current) return;
       enteredFullscreenRef.current = false;
@@ -183,7 +196,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
         }
       } catch {}
     };
-  }, [isOpen, type]);
+  }, [isOpen]);
   const imageContainerRef = useRef<HTMLDivElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const baseDimensionsRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
@@ -435,6 +448,9 @@ export const MediaModal: React.FC<MediaModalProps> = ({
         e.preventDefault();
         e.stopPropagation();
         setZoomLevel(scaleRef.current - 0.35);
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        handleFullscreenToggle();
       }
     };
 
@@ -442,7 +458,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose, goToNext, goToPrev, setZoomLevel]);
+  }, [isOpen, onClose, goToNext, goToPrev, setZoomLevel, handleFullscreenToggle]);
 
   // Vertical Zoom Slider handlers (matching Video Player's vertical time slider styling)
   const isVerticalZoomDraggingRef = useRef(false);
@@ -1138,6 +1154,20 @@ export const MediaModal: React.FC<MediaModalProps> = ({
           ) : (
             <LaserDownloadIcon size={22} />
           )}
+        </button>
+
+        {/* Fullscreen Toggle */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleFullscreenToggle();
+          }}
+          className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0"
+          title="Fullscreen (F)"
+          aria-label="Toggle Fullscreen"
+        >
+          <LaserFullscreenIcon size={22} />
         </button>
 
         {/* Close Button */}
