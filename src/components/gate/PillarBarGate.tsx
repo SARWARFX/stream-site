@@ -1271,10 +1271,10 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         randomSeed={shuffleTrigger}
         showTheater={!searchState.isActive && currentSubfolder === 'Featured'}
         isStaticMode={isPortrait || tabIndex === 2 || tabIndex === 3}
-        theaterZIndexClass={
+        theaterZIndex={
           !isPortrait && !searchState.isActive && currentSubfolder === 'Featured' && (tabIndex === 1 || tabIndex === 2 || tabIndex === 4)
-            ? 'z-[15]'
-            : 'z-[2]'
+            ? 15
+            : 2
         }
         isPaused={isModalOpen}
       />

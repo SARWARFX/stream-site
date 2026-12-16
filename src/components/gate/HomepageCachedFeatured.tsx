@@ -13,7 +13,7 @@ export interface HomepageCachedFeaturedProps {
   randomSeed?: number;
   showTheater?: boolean;
   isStaticMode?: boolean;
-  theaterZIndexClass?: string;
+  theaterZIndex?: number;
   isPaused?: boolean;
 }
 
@@ -88,7 +88,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   randomSeed,
   showTheater = true,
   isStaticMode,
-  theaterZIndexClass = 'z-[2]',
+  theaterZIndex = 2,
   isPaused = false,
 }) => {
   const effectiveStatic = isStaticMode ?? isPortrait;
@@ -172,12 +172,13 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   }, [showTheater, effectiveStatic, isPaused, reelLoop]);
 
   return (
-    <div className="fixed inset-0 pointer-events-none select-none overflow-hidden bg-transparent">
+    <>
       {/* 1. Global Full-Screen Sliding Background Wallpaper (Everywhere, Option A lazy/async) */}
       <div
-        className={`fixed inset-0 z-[1] flex items-center overflow-hidden pointer-events-none ${
+        className={`fixed inset-0 flex items-center overflow-hidden pointer-events-none select-none ${
           isPortrait ? 'opacity-[0.48]' : 'opacity-[0.58]'
         }`}
+        style={{ zIndex: 1 }}
       >
         <div className="sv-home-track flex items-center gap-0 w-max">
           {marqueeLoop.map((relPath, idx) => (
@@ -197,8 +198,8 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
       {/* 2. Portrait Standing Wallpaper (Left-middle, 55% opacity, embedded SARWARFX bottom-left) */}
       {showTheater && isPortrait && (
         <div
-          className={`fixed inset-0 ${theaterZIndexClass} flex items-center justify-start pl-[5vw] pointer-events-none`}
-          style={{ perspective: '950px', perspectiveOrigin: '50% 50%' }}
+          className="fixed inset-0 flex items-center justify-start pl-[5vw] pointer-events-none select-none"
+          style={{ zIndex: theaterZIndex, perspective: '950px', perspectiveOrigin: '50% 50%' }}
         >
           <div
             className="relative w-[68vw] h-[68dvh] overflow-hidden opacity-55 pointer-events-none"
@@ -228,8 +229,8 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
       {/* 3. 3D Theater: Left Standing Short/Wallpaper (46.8%, embedded SARWARFX bottom-left) + Right Reel */}
       {showTheater && (
         <div
-          className={`fixed inset-0 ${theaterZIndexClass} w-screen h-[100dvh] px-[2vw] grid grid-cols-2 items-center gap-[4vw] pointer-events-none`}
-          style={{ perspective: '950px', perspectiveOrigin: '50% 50%' }}
+          className="fixed inset-0 w-screen h-[100dvh] px-[2vw] grid grid-cols-2 items-center gap-[4vw] pointer-events-none select-none"
+          style={{ zIndex: theaterZIndex, perspective: '950px', perspectiveOrigin: '50% 50%' }}
         >
           {!isPortrait && (
             <section
@@ -277,8 +278,9 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
             ref={reelContainerRef}
             className={`fixed top-[-35dvh] bottom-[-35dvh] ${
               isPortrait ? 'right-0 w-[54vw] opacity-45' : 'right-[2vw] w-[46vw]'
-            } h-auto ${theaterZIndexClass} overflow-hidden pointer-events-none`}
+            } h-auto overflow-hidden pointer-events-none`}
             style={{
+              zIndex: theaterZIndex,
               transform: 'perspective(950px) rotateY(-38deg)',
               transformOrigin: 'right center',
             }}
@@ -343,7 +345,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
           animation: svHomeReelUp 34s linear infinite;
         }
       `}</style>
-    </div>
+    </>
   );
 };
 
