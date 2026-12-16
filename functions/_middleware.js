@@ -926,6 +926,8 @@ function buildOfflineHtml() {
       if(upStartBtn)upStartBtn.addEventListener("click",function(){
         if(isUploading||!selectedFiles.length)return;
         var LIMIT_200MB=200*1024*1024;
+        var conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+        var isMobileData=!!(conn&&(conn.saveData===true||conn.type==="cellular"));
         var isVideoOrShortFolder=tabSel.value==="Video Clips"||tabSel.value==="Shorts";
         var largeVideo=selectedFiles.some(function(f){
           var isVid=(f.type&&f.type.indexOf("video/")===0)||/\\.(mp4|mov|mkv|webm|avi|m4v|3gp)$/i.test(f.name||"")||isVideoOrShortFolder;
