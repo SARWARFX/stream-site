@@ -15,6 +15,7 @@ import {
 } from '../../utils/urlRouter';
 import { MediaNotFoundDialog } from '../common/MediaNotFoundDialog';
 import { BufferedMediaGrid } from './BufferedMediaGrid';
+import { LivingMediaCard } from './LivingMediaCard';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
 import { HomepageSlidingShorts } from './HomepageSlidingShorts';
 import { HomepageCachedFeatured } from './HomepageCachedFeatured';
@@ -204,6 +205,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const activeScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [barsHidden, setBarsHidden] = useState<boolean>(false);
   const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
+  const [portraitActiveDot, setPortraitActiveDot] = useState<number>(0);
+  const [portraitDotToast, setPortraitDotToast] = useState<string | null>(null);
+  const portraitSectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const portraitToastTimerRef = useRef<number | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const [showStoriesModal, setShowStoriesModal] = useState<boolean>(false);
   const [storyNoteText, setStoryNoteText] = useState<string>(() => {
     try {
@@ -375,7 +381,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     results: [],
   });
 
-  const canAutoHideBars = searchState.isActive || currentSubfolder !== 'Featured';
+  const canAutoHideBars = isPortrait || searchState.isActive || currentSubfolder !== 'Featured';
 
   const updateBarsVisibilityForScroll = useCallback(
     (top: number) => {
@@ -434,10 +440,17 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         pageScrollPositionsRef.current.set(pageId, top);
       }
       updateBarsVisibilityForScroll(top);
+      if (isPortrait && !searchState.isActive) {
+        let cur = 0;
+        portraitSectionRefs.current.forEach((el, idx) => {
+          if (el && el.getBoundingClientRect().top <= 140) cur = idx;
+        });
+        setPortraitActiveDot(cur);
+      }
     };
     window.addEventListener('scroll', onWindowScroll, { passive: true });
     return () => window.removeEventListener('scroll', onWindowScroll);
-  }, [canAutoHideBars, isModalOpen, searchState.isActive, tabIndex, currentSubfolder, updateBarsVisibilityForScroll]);
+  }, [canAutoHideBars, isModalOpen, isPortrait, searchState.isActive, tabIndex, currentSubfolder, updateBarsVisibilityForScroll]);
 
   // Restore exact scroll position when returning from modal or switching pages
   useLayoutEffect(() => {
@@ -1056,6 +1069,77 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     handleSelectSubfolder,
   ]);
 
+  const portraitSections = useMemo(() => {
+    if (!isPortrait) return [];
+    const getSubNode = (hubKey: string, subKey: string) => {
+      const rootNode = rootMap.get(hubKey);
+      if (!rootNode) return undefined;
+      if (rootNode.subfolders.has(subKey)) return rootNode.subfolders.get(subKey);
+      const subLower = subKey.toLowerCase();
+      for (const [k, v] of rootNode.subfolders.entries()) {
+        if (k.toLowerCase() === subLower) return v;
+      }
+      return undefined;
+    };
+
+    type PSection = { id: string; label: string; aspect: '9/16' | '16/9'; kind: 'photo' | 'short' | 'clip'; items: StageMediaItem[] };
+    const out: PSection[] = [];
+
+    if (tabIndex === 0) {
+      if (cachedPhotos.length > 0) out.push({ id: 'c-photos', label: 'Cached Photos', aspect: '9/16', kind: 'photo', items: cachedPhotos });
+      if (cachedShorts.length > 0) out.push({ id: 'c-shorts', label: 'Cached Shorts', aspect: '9/16', kind: 'short', items: cachedShorts });
+      if (cachedClips.length > 0) out.push({ id: 'c-clips', label: 'Cached Clips', aspect: '16/9', kind: 'clip', items: cachedClips });
+      return out;
+    }
+    if (tabIndex === 1) {
+      PHOTO_SUBFOLDERS.forEach((s) => {
+        const node = getSubNode('Photographs', s);
+        if (node && node.files.length > 0) out.push({ id: `p-${s}`, label: s, aspect: '9/16', kind: 'photo', items: node.files });
+      });
+      if (out.length === 0 && allPhotosFiles.length > 0) out.push({ id: 'p-all', label: 'All', aspect: '9/16', kind: 'photo', items: allPhotosFiles });
+      return out;
+    }
+    if (tabIndex === 2) {
+      SHORTS_SUBFOLDERS.forEach((s) => {
+        const node = getSubNode('Shorts', s);
+        if (node && node.files.length > 0) out.push({ id: `s-${s}`, label: s, aspect: '9/16', kind: 'short', items: node.files });
+      });
+      if (out.length === 0 && allShortsFiles.length > 0) out.push({ id: 's-all', label: 'All', aspect: '9/16', kind: 'short', items: allShortsFiles });
+      return out;
+    }
+    if (tabIndex === 3) {
+      CLIPS_SUBFOLDERS.forEach((s) => {
+        const node = getSubNode('Video Clips', s);
+        if (node && node.files.length > 0) out.push({ id: `v-${s}`, label: s, aspect: '16/9', kind: 'clip', items: node.files });
+      });
+      if (out.length === 0 && allClipsFiles.length > 0) out.push({ id: 'v-all', label: 'All', aspect: '16/9', kind: 'clip', items: allClipsFiles });
+      return out;
+    }
+    BANDHOBI_SUBFOLDERS.forEach((s) => {
+      const node = getSubNode('bandhobiz', s) || getSubNode('Bandhobi', s);
+      if (node && node.files.length > 0) {
+        out.push({
+          id: `b-${s}`,
+          label: s,
+          aspect: s === 'Video Clips' ? '16/9' : '9/16',
+          kind: s === 'Video Clips' ? 'clip' : s === 'Shorts' ? 'short' : 'photo',
+          items: node.files,
+        });
+      }
+    });
+    return out;
+  }, [isPortrait, tabIndex, rootMap, cachedPhotos, cachedShorts, cachedClips, allPhotosFiles, allShortsFiles, allClipsFiles]);
+
+  const handlePortraitDotClick = useCallback((idx: number, label: string) => {
+    hapticLight();
+    setPortraitActiveDot(idx);
+    const el = portraitSectionRefs.current[idx];
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setPortraitDotToast(label);
+    if (portraitToastTimerRef.current) clearTimeout(portraitToastTimerRef.current);
+    portraitToastTimerRef.current = window.setTimeout(() => setPortraitDotToast(null), 1000);
+  }, []);
+
   const renderViewContent = useCallback(
     (viewTab: number, viewSub: string) => {
       if (viewTab === 0) {
@@ -1249,6 +1333,31 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       className={`w-full flex flex-col bg-transparent relative select-none font-sans text-white ${
         canAutoHideBars ? 'min-h-[100dvh]' : 'h-[100dvh] max-h-[100dvh] overflow-hidden'
       }`}
+      onTouchStart={(e) => {
+        if (!isPortrait || searchState.isActive || isModalOpen) { swipeStartRef.current = null; return; }
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('nav')) { swipeStartRef.current = null; return; }
+        swipeStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }}
+      onTouchEnd={(e) => {
+        if (!swipeStartRef.current || !isPortrait || searchState.isActive || isModalOpen) return;
+        const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
+        const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
+        swipeStartRef.current = null;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          const order = [0, 1, 3, 2, 4];
+          const cur = order.indexOf(tabIndex);
+          if (dx < 0 && cur < order.length - 1) {
+            hapticLight();
+            switchTab(order[cur + 1]);
+            setPortraitActiveDot(0);
+          } else if (dx > 0 && cur > 0) {
+            hapticLight();
+            switchTab(order[cur - 1]);
+            setPortraitActiveDot(0);
+          }
+        }
+      }}
       style={{
         isolation: 'isolate',
         borderRadius: 0,
@@ -1300,17 +1409,23 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }}
       />
 
-      {/* TOP HEADER: CENTERED FLOATING PILL (SEARCH + TOOLS + TABS) */}
+      {/* TOP HEADER: PORTRAIT TOP-LEFT MINIMALIST BAR vs WIDESCREEN CENTERED FLOATING PILL */}
       <header
-        className="fixed top-0 left-0 right-0 z-30 pt-3.5 sm:pt-5 px-4 sm:px-8 flex justify-center items-start bg-transparent pointer-events-none"
+        className={`fixed top-0 left-0 right-0 z-30 flex items-start pointer-events-none ${
+          isPortrait ? 'justify-start bg-transparent' : 'justify-center pt-3.5 sm:pt-5 px-4 sm:px-8 bg-transparent'
+        }`}
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
         <div
-          className={`flex flex-col items-center gap-2 sm:gap-2.5 max-w-full bg-black/58 backdrop-blur-md px-4 sm:px-6 py-2.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
+          className={`flex flex-col transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
+            isPortrait
+              ? 'w-full items-start gap-2 bg-[#030407]/88 backdrop-blur-md px-3.5 pt-3 pb-2.5'
+              : 'items-center gap-2 sm:gap-2.5 max-w-full bg-black/58 backdrop-blur-md px-4 sm:px-6 py-2.5'
+          } ${
             canAutoHideBars && barsHidden ? '-translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
           }`}
         >
-          <div className="flex items-center justify-center gap-3 sm:gap-4 max-w-full flex-wrap">
+          <div className={`flex items-center max-w-full flex-wrap ${isPortrait ? 'justify-start gap-3.5 w-full' : 'justify-center gap-3 sm:gap-4'}`}>
 
             {/* Network Status Icon (Left of Search Icon: shown only on Mobile Data or Offline) */}
             {networkType === 'cellular' && (
@@ -1448,12 +1563,29 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           </div>
 
           {/* Major Folders (Pure text, zero lines, zero outlines, zero borders) */}
-          <nav className="flex items-center justify-center gap-4 sm:gap-6 flex-wrap">
+          <nav className={`flex items-center ${isPortrait ? 'justify-start gap-3.5 overflow-x-auto max-w-full scrollbar-none' : 'justify-center gap-4 sm:gap-6 flex-wrap'}`}>
+            {isPortrait && (
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (tabIndex === 0) window.scrollTo({ top: 0, behavior: 'smooth' });
+                  else { setPortraitActiveDot(0); switchTab(0); }
+                }}
+                className={`text-[13px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline whitespace-nowrap ${
+                  tabIndex === 0 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
+                }`}
+                style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+              >
+                Home
+              </a>
+            )}
             <a
               href="/photographs"
               onClick={(e) => {
                 e.preventDefault();
-                switchTab(1);
+                if (isPortrait && tabIndex === 1) window.scrollTo({ top: 0, behavior: 'smooth' });
+                else { setPortraitActiveDot(0); switchTab(1); }
               }}
               className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
                 tabIndex === 1 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
@@ -1466,7 +1598,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               href="/clips"
               onClick={(e) => {
                 e.preventDefault();
-                switchTab(3);
+                if (isPortrait && tabIndex === 3) window.scrollTo({ top: 0, behavior: 'smooth' });
+                else { setPortraitActiveDot(0); switchTab(3); }
               }}
               className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
                 tabIndex === 3 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
@@ -1479,7 +1612,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               href="/shorts"
               onClick={(e) => {
                 e.preventDefault();
-                switchTab(2);
+                if (isPortrait && tabIndex === 2) window.scrollTo({ top: 0, behavior: 'smooth' });
+                else { setPortraitActiveDot(0); switchTab(2); }
               }}
               className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
                 tabIndex === 2 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
@@ -1492,7 +1626,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               href="/bandhobiz"
               onClick={(e) => {
                 e.preventDefault();
-                switchTab(4);
+                if (isPortrait && tabIndex === 4) window.scrollTo({ top: 0, behavior: 'smooth' });
+                else { setPortraitActiveDot(0); switchTab(4); }
               }}
               className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
                 tabIndex === 4 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
@@ -1547,20 +1682,119 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           <div
             ref={activeScrollContainerRef}
             onScroll={handleContainerScroll}
-            key={`view-${tabIndex}-${currentSubfolder}`}
-            className={`w-full flex flex-col px-6 sm:px-10 ${
-              canAutoHideBars
-                ? 'pt-[108px] sm:pt-[122px] pb-[64px] sm:pb-[74px]'
-                : 'h-full overflow-y-auto overflow-x-hidden scrollbar-none py-4'
+            key={`view-${tabIndex}-${currentSubfolder}-${isPortrait ? 'p' : 'w'}`}
+            className={`w-full flex flex-col ${
+              isPortrait
+                ? 'px-1.5 pt-[78px] pb-6 gap-3'
+                : canAutoHideBars
+                ? 'px-6 sm:px-10 pt-[108px] sm:pt-[122px] pb-[64px] sm:pb-[74px]'
+                : 'px-6 sm:px-10 h-full overflow-y-auto overflow-x-hidden scrollbar-none py-4'
             }`}
             style={{ borderRadius: 0, outline: 'none', border: 'none' }}
           >
-            {renderViewContent(tabIndex, currentSubfolder)}
+            {isPortrait ? (
+              <div className="w-full flex flex-col gap-3">
+                {portraitSections.length === 0 ? (
+                  <div className="w-full py-28 text-center text-[11px] tracking-[0.2em] uppercase text-[#64748b]">
+                    {tabIndex === 0 ? '// NO CACHED MEDIA YET' : '// NO MEDIA FOUND'}
+                  </div>
+                ) : (
+                  portraitSections.map((sec, sIdx) => (
+                    <section
+                      key={sec.id}
+                      ref={(el) => { portraitSectionRefs.current[sIdx] = el; }}
+                      className="scroll-mt-20 flex flex-col gap-1.5"
+                    >
+                      <div className="flex items-center justify-between px-0.5 text-[9.5px] tracking-[0.16em] uppercase text-[#64748b]">
+                        <span>{sec.label}</span>
+                        <span>{sec.items.length}</span>
+                      </div>
+                      <div className={`w-full grid gap-1 ${sec.aspect === '16/9' ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                        {sec.items.map((item, idx) => (
+                          <LivingMediaCard
+                            key={`${sec.id}-${item.id || item.url || item.name}-${idx}`}
+                            item={item}
+                            aspectRatio={sec.aspect}
+                            delayIdx={idx}
+                            onClick={() => {
+                              hapticMedium();
+                              trackActivityEvent(1);
+                              if (sec.kind === 'photo') onOpenPhoto(item, sec.items, idx);
+                              else if (sec.kind === 'short') onOpenShort(item, sec.items, idx, sec.label);
+                              else onOpenVideo(item, sec.items);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ))
+                )}
+
+                {/* Portrait Page-End Footer (Logo + Home-only + APP / CLEAR CACHE) */}
+                <footer className="w-full py-6 px-3 flex flex-wrap items-center justify-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => { setPortraitActiveDot(0); switchTab(0); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    className="bg-transparent border-0 outline-none p-0 cursor-pointer"
+                  >
+                    <span className="sarwarfx-logo-text text-[13px]">SARWARFX</span>
+                  </button>
+                  {tabIndex === 0 && !appStandalone && (
+                    <button
+                      type="button"
+                      onClick={() => { hapticLight(); setIsInstallDialogOpen(true); }}
+                      className="font-firjar text-[11px] text-[#38bdf8] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
+                    >
+                      + APP
+                    </button>
+                  )}
+                  {tabIndex === 0 && (cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => { hapticMedium(); setIsClearConfirmOpen(true); }}
+                      className="font-firjar text-[11px] text-[#ef4444] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
+                    >
+                      CLEAR CACHE
+                    </button>
+                  )}
+                </footer>
+              </div>
+            ) : (
+              renderViewContent(tabIndex, currentSubfolder)
+            )}
           </div>
         )}
       </main>
 
-      {/* BOTTOM NAVIGATION BAR: CENTERED FLOATING PILL (SUBFOLDERS + CONTROLS) */}
+      {/* PORTRAIT LEFT-MIDDLE VERTICAL DOT CONTROL BOX + 1S SECTION TOAST */}
+      {isPortrait && !searchState.isActive && portraitSections.length > 1 && (
+        <>
+          <div className="fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-black/70 backdrop-blur-md px-1.5 py-2.5 flex flex-col items-center gap-2.5">
+            {portraitSections.map((sec, idx) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => handlePortraitDotClick(idx, sec.label)}
+                title={sec.label}
+                aria-label={`Jump to ${sec.label}`}
+                className={`w-2 h-2 rounded-full border-0 p-0 cursor-pointer transition-all duration-200 ${
+                  idx === portraitActiveDot
+                    ? 'bg-[#38bdf8] scale-[1.35] shadow-[0_0_8px_rgba(56,189,248,0.85)]'
+                    : 'bg-slate-400/40 hover:bg-slate-200'
+                }`}
+              />
+            ))}
+          </div>
+          {portraitDotToast && (
+            <div className="fixed left-8 top-1/2 -translate-y-1/2 z-30 bg-black/80 backdrop-blur-md text-[#38bdf8] text-[10px] font-bold tracking-[0.16em] uppercase px-2.5 py-1 pointer-events-none">
+              {portraitDotToast}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* WIDESCREEN BOTTOM NAVIGATION BAR (Hidden on Portrait) */}
+      {!isPortrait && (
       <footer
         className="fixed bottom-0 left-0 right-0 z-30 px-4 sm:px-8 pb-3 sm:pb-4 flex items-end justify-center bg-transparent pointer-events-none"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
@@ -1682,6 +1916,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         </div>
         </div>
       </footer>
+      )}
 
       {/* Site Control & Direct Upload Modal */}
       <AdminControlModal

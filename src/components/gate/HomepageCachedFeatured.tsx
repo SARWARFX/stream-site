@@ -171,6 +171,9 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
     };
   }, [showTheater, effectiveStatic, isPaused, reelLoop]);
 
+  // Portrait mode is ultra-minimalist & showcase-free (zero marquee, zero standing wallpaper, zero reels)
+  if (isPortrait) return null;
+
   return (
     <>
       {/* 1. Global Full-Screen Sliding Background Wallpaper (Everywhere, Option A lazy/async) */}
