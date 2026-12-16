@@ -301,8 +301,8 @@ export const DeepDiurnalTelemetryView: React.FC<DeepDiurnalTelemetryViewProps> =
           </div>
         </div>
 
-        {/* Portrait/Mobile BOTTOM: Interactive 7-Day Graph (Tap any day to inspect) */}
-        <div className="flex md:hidden flex-col gap-2.5 pt-3 mt-1 border-t border-white/10">
+        {/* Interactive 7-Day Graph (Tap any day to inspect — Widescreen & Portrait) */}
+        <div className="flex flex-col gap-2.5 pt-3 mt-1 border-t border-white/10">
           <div className="text-[10px] tracking-[0.14em] uppercase text-[#64748b] text-center">
             TAP A DAY TO INSPECT (7-DAY HISTORY)
           </div>
