@@ -12,7 +12,6 @@ import {
 import type { StageMediaItem, MediaFolderEntry } from '../types';
 import { downloadBrandedVideo } from '../utils/downloadMedia';
 import { getMediaUrl, getDirectHfVideoUrl } from '../utils/imageUrlResolver';
-import { getThumbnailUrl } from '../utils/thumbnailResolver';
 import { addCachedMediaItem, getCachedAssetBlobUrl } from '../utils/cachedMediaManager';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { CyberMediaSidebar } from './CyberMediaSidebar';
@@ -71,8 +70,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   mediaType = 'clips',
   playlist = [],
   allFolders = [],
-  photoPool = [],
-  shortsPool = [],
+  photoPool: _photoPool = [],
+  shortsPool: _shortsPool = [],
   onSelectItem,
   onSelectFolder,
 }) => {
@@ -155,17 +154,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const [isTablet, setIsTablet] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024);
   const [isPortrait, setIsPortrait] = useState(() => typeof window !== 'undefined' && window.innerHeight > window.innerWidth);
   const [isFullscreen, setIsFullscreen] = useState(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement));
-
-  // Seamless clickable background stream of latest uploaded shorts (falls back to photoPool if none)
-  const backgroundShortsStream = useMemo(() => {
-    const source = shortsPool && shortsPool.length > 0 ? shortsPool : photoPool;
-    if (!source || source.length === 0) return [];
-    let list = [...source];
-    while (list.length < 24) {
-      list = [...list, ...source];
-    }
-    return [...list, ...list];
-  }, [shortsPool, photoPool]);
 
   const currentPlaylistIndex = useMemo(() => {
     if (!item || playlist.length === 0) return -1;
@@ -1276,41 +1264,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     >
       {/* 1. Ambient CSS Glow (Zero extra video decoders) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.06)_0%,_transparent_70%)]" />
-
-      {/* Clickable Latest Uploaded Shorts Background Stream (Hidden when in Fullscreen) */}
-      {!isFullscreen && backgroundShortsStream.length > 0 && (
-        <div
-          className="fixed inset-0 z-10 overflow-hidden select-none opacity-45 pointer-events-auto"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) handleClose();
-          }}
-        >
-          <div className="shorts-stream-track">
-            {backgroundShortsStream.map((bgItem, bgIdx) => {
-              const thumbUrl = getThumbnailUrl(bgItem) || bgItem.thumbnail || getMediaUrl(bgItem.url);
-              return (
-                <div
-                  key={`bg-short-${bgItem.id || bgItem.url}-${bgIdx}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    hapticLight();
-                    onSelectItem?.(bgItem);
-                  }}
-                  title={bgItem.title || 'Play Short'}
-                  className="shorts-stream-card aspect-[3/4] h-full overflow-hidden flex-shrink-0 cursor-pointer hover:brightness-110 transition-all"
-                >
-                  <img
-                    src={thumbUrl}
-                    alt={bgItem.title || ''}
-                    loading="lazy"
-                    className="w-full h-full object-cover filter brightness-75 contrast-110 pointer-events-none select-none"
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Retro Sci-Fi Video Stream Telemetry HUD Overlay */}
       {showTelemetry && (
