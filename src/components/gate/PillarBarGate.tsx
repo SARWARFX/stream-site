@@ -1361,9 +1361,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               isLoading={searchState.isLoading}
             />
 
-            {/* Homepage-only Stories Icon beside Search Bar (Desktop & Portrait) */}
-            {tabIndex === 0 && (
-              <button
+            {/* Stories Icon beside Search Bar (Always visible across all tabs) */}
+            <button
                 type="button"
                 onClick={() => {
                   hapticLight();
@@ -1390,11 +1389,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                   <line x1="8" y1="17" x2="13" y2="17" />
                 </svg>
               </button>
-            )}
 
-            {/* Activity Telemetry Graph Icon (Homepage — Widescreen & Portrait, unified 7D + 24H HoloModal) */}
-            {tabIndex === 0 && (
-              <button
+            {/* Activity Telemetry Graph Icon (Always visible across all tabs — Widescreen & Portrait, unified 7D + 24H HoloModal) */}
+            <button
                 type="button"
                 onClick={() => {
                   hapticLight();
@@ -1419,11 +1416,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                   <rect x="19.5" y="4" width="3" height="17" />
                 </svg>
               </button>
-            )}
 
-            {/* Upload Icon beside Search Box (Homepage only) */}
-            {tabIndex === 0 && (
-              <button
+            {/* Upload Icon beside Search Box (Always visible across all tabs) */}
+            <button
                 type="button"
                 onClick={() => {
                   hapticLight();
@@ -1449,7 +1444,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
               </button>
-            )}
 
           </div>
 
