@@ -110,12 +110,12 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   const heroShortSrc = getVideoStreamUrl(`/media/${WALLPAPER_PATH}`);
   const portraitSrc = getMediaUrl(`/media/${PORTRAIT_BG_PATH}`);
 
-  // Standing Short 50% speed + pause when hidden/paused
+  // Standing Short default 1.0x speed + pause when hidden/paused
   useEffect(() => {
     const v = heroVideoRef.current;
     if (!v) return;
-    v.defaultPlaybackRate = 0.5;
-    v.playbackRate = 0.5;
+    v.defaultPlaybackRate = 1.0;
+    v.playbackRate = 1.0;
     if (!showTheater || effectiveStatic || isPaused || document.hidden) {
       v.pause();
     } else {
@@ -172,7 +172,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   }, [showTheater, effectiveStatic, isPaused, reelLoop]);
 
   return (
-    <div className="fixed inset-0 z-[1] pointer-events-none select-none overflow-hidden bg-transparent">
+    <div className="fixed inset-0 pointer-events-none select-none overflow-hidden bg-transparent">
       {/* 1. Global Full-Screen Sliding Background Wallpaper (Everywhere, Option A lazy/async) */}
       <div
         className={`fixed inset-0 z-[1] flex items-center overflow-hidden pointer-events-none ${
