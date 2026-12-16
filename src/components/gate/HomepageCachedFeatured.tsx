@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import type { StageMediaItem } from '../../types';
 import { getMediaUrl, getVideoStreamUrl } from '../../utils/imageUrlResolver';
 
@@ -11,6 +11,10 @@ export interface HomepageCachedFeaturedProps {
   portraitSelectedDay: number;
   setPortraitSelectedDay: (dayIdx: number) => void;
   randomSeed?: number;
+  showTheater?: boolean;
+  isStaticMode?: boolean;
+  theaterZIndexClass?: string;
+  isPaused?: boolean;
 }
 
 const WALLPAPER_PATH = 'Shorts/Older/INDEX_84.mp4';
@@ -82,7 +86,14 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   onOpenShort: _onOpenShort,
   isPortrait,
   randomSeed,
+  showTheater = true,
+  isStaticMode,
+  theaterZIndexClass = 'z-[2]',
+  isPaused = false,
 }) => {
+  const effectiveStatic = isStaticMode ?? isPortrait;
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const reelContainerRef = useRef<HTMLDivElement | null>(null);
   const marqueeLoop = useMemo(() => [...SLIDESHOW_PATHS, ...SLIDESHOW_PATHS], []);
 
   const reelLoop = useMemo(() => {
@@ -99,37 +110,98 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   const heroShortSrc = getVideoStreamUrl(`/media/${WALLPAPER_PATH}`);
   const portraitSrc = getMediaUrl(`/media/${PORTRAIT_BG_PATH}`);
 
+  // Standing Short 50% speed + pause when hidden/paused
+  useEffect(() => {
+    const v = heroVideoRef.current;
+    if (!v) return;
+    v.defaultPlaybackRate = 0.5;
+    v.playbackRate = 0.5;
+    if (!showTheater || effectiveStatic || isPaused || document.hidden) {
+      v.pause();
+    } else {
+      v.play().catch(() => {});
+    }
+  }, [showTheater, effectiveStatic, isPaused]);
+
+  // Pause off-screen showcase reel videos & pause all videos when tab is hidden
+  useEffect(() => {
+    const container = reelContainerRef.current;
+    const videos = container ? Array.from(container.querySelectorAll('video')) : [];
+    const visibleSet = new Set<HTMLVideoElement>();
+
+    const io =
+      'IntersectionObserver' in window && showTheater && !effectiveStatic && !isPaused
+        ? new IntersectionObserver(
+            (entries) => {
+              for (const e of entries) {
+                const vid = e.target as HTMLVideoElement;
+                if (e.isIntersecting && !document.hidden) {
+                  visibleSet.add(vid);
+                  vid.play().catch(() => {});
+                } else {
+                  visibleSet.delete(vid);
+                  vid.pause();
+                }
+              }
+            },
+            { rootMargin: '80px' }
+          )
+        : null;
+
+    if (io) {
+      videos.forEach((v) => io.observe(v));
+    } else {
+      videos.forEach((v) => v.pause());
+    }
+
+    const handleVis = () => {
+      if (document.hidden) {
+        heroVideoRef.current?.pause();
+        videos.forEach((v) => v.pause());
+      } else if (showTheater && !isPaused) {
+        if (!effectiveStatic) heroVideoRef.current?.play().catch(() => {});
+        visibleSet.forEach((v) => v.play().catch(() => {}));
+      }
+    };
+    document.addEventListener('visibilitychange', handleVis);
+
+    return () => {
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', handleVis);
+    };
+  }, [showTheater, effectiveStatic, isPaused, reelLoop]);
+
   return (
     <div className="fixed inset-0 z-[1] pointer-events-none select-none overflow-hidden bg-transparent">
-      {/* 1. Sliding 9:16 Media Cards Marquee (Exact SLIDESHOW_PATHS) */}
+      {/* 1. Global Full-Screen Sliding Background Wallpaper (Everywhere, Option A lazy/async) */}
       <div
         className={`fixed inset-0 z-[1] flex items-center overflow-hidden pointer-events-none ${
-          isPortrait ? 'opacity-[0.38]' : 'opacity-[0.85]'
+          isPortrait ? 'opacity-[0.48]' : 'opacity-[0.58]'
         }`}
       >
-        <div className="sv-home-track flex items-center gap-[18px] w-max">
+        <div className="sv-home-track flex items-center gap-0 w-max">
           {marqueeLoop.map((relPath, idx) => (
             <img
               key={`${relPath}-${idx}`}
               src={getMediaUrl(`/media/${relPath}`)}
               alt=""
-              loading="eager"
+              loading={idx < 3 ? 'eager' : 'lazy'}
               decoding="async"
               draggable={false}
-              className="h-[64dvh] aspect-[9/16] w-auto max-w-none object-cover block bg-transparent"
+              className="h-[100dvh] w-auto max-w-none object-cover block bg-transparent"
             />
           ))}
         </div>
       </div>
 
-      {/* 2. Portrait Standing Wallpaper (Left-middle, 75% opacity, 3D angled frame) */}
-      {isPortrait && (
+      {/* 2. Portrait Standing Wallpaper (Left-middle, 55% opacity, embedded SARWARFX bottom-left) */}
+      {showTheater && isPortrait && (
         <div
-          className="fixed inset-0 z-[2] flex items-center justify-start pl-[5vw] pointer-events-none"
+          className={`fixed inset-0 ${theaterZIndexClass} flex items-center justify-start pl-[5vw] pointer-events-none`}
           style={{ perspective: '950px', perspectiveOrigin: '50% 50%' }}
         >
           <div
-            className="relative w-[68vw] h-[68dvh] overflow-hidden opacity-75 pointer-events-none"
+            className="relative w-[68vw] h-[68dvh] overflow-hidden opacity-55 pointer-events-none"
             style={{
               transform: 'rotateY(28deg) translateZ(10px)',
               transformOrigin: 'left center',
@@ -141,56 +213,46 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
               alt=""
               decoding="async"
               draggable={false}
-              className="block w-full h-full object-cover pointer-events-none"
+              className="block w-full h-full object-fill pointer-events-none"
             />
+            <span
+              className="sarwarfx-logo-text absolute left-[14px] bottom-[12px] z-[4] whitespace-nowrap pointer-events-none select-none"
+              style={{ fontSize: 'clamp(15px, 4.2vw, 22px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
+            >
+              SARWARFX
+            </span>
           </div>
         </div>
       )}
 
-      {/* 3. 3D Theater: Left 46.8% Short (WALLPAPER_PATH) + Right Scrolling Video Reel (VIDEO_PATHS, Widescreen ONLY) */}
-      {!isPortrait && (
+      {/* 3. 3D Theater: Left Standing Short/Wallpaper (46.8%, embedded SARWARFX bottom-left) + Right Reel */}
+      {showTheater && (
         <div
-          className="fixed inset-0 z-[2] w-screen h-[100dvh] px-[1.5vw] pr-[2vw] grid grid-cols-2 items-center gap-[4vw] pointer-events-none"
+          className={`fixed inset-0 ${theaterZIndexClass} w-screen h-[100dvh] px-[2vw] grid grid-cols-2 items-center gap-[4vw] pointer-events-none`}
           style={{ perspective: '950px', perspectiveOrigin: '50% 50%' }}
         >
-          <section
-            className="relative w-full h-[96dvh] flex items-center justify-start pl-[7vw] pointer-events-none"
-            style={{
-              transform: 'rotateY(38deg) translateZ(10px)',
-              transformOrigin: 'left center',
-              transformStyle: 'preserve-3d',
-            }}
-          >
-            <div className="relative w-[46.8%] h-[92dvh] overflow-hidden pointer-events-none">
-              <video
-                src={heroShortSrc}
-                autoPlay
-                muted
-                loop
-                playsInline
-                disablePictureInPicture
-                disableRemotePlayback
-                tabIndex={-1}
-                className="block w-full h-full object-fill pointer-events-none"
-              />
-            </div>
-          </section>
-
-          <section
-            className="fixed top-[-35dvh] bottom-[-35dvh] right-[2vw] w-[46vw] h-auto z-[2] overflow-hidden pointer-events-none"
-            style={{
-              transform: 'perspective(950px) rotateY(-38deg)',
-              transformOrigin: 'right center',
-            }}
-          >
-            <div className="sv-home-reel-track w-[78%] ml-auto flex flex-col gap-4">
-              {reelLoop.map((relPath, idx) => (
-                <div
-                  key={`${relPath}-${idx}`}
-                  className="relative w-full aspect-video bg-transparent overflow-hidden shrink-0"
-                >
+          {!isPortrait && (
+            <section
+              className="relative w-full h-[96dvh] flex items-center justify-start pl-0 pointer-events-none"
+              style={{
+                transform: 'rotateY(38deg) translateZ(10px)',
+                transformOrigin: 'left center',
+                transformStyle: 'preserve-3d',
+              }}
+            >
+              <div className="relative w-[46.8%] h-[92dvh] overflow-hidden pointer-events-none">
+                {effectiveStatic ? (
+                  <img
+                    src={portraitSrc}
+                    alt=""
+                    decoding="async"
+                    draggable={false}
+                    className="block w-full h-full object-fill pointer-events-none"
+                  />
+                ) : (
                   <video
-                    src={getVideoStreamUrl(`/media/${relPath}`)}
+                    ref={heroVideoRef}
+                    src={heroShortSrc}
                     autoPlay
                     muted
                     loop
@@ -198,10 +260,62 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
                     disablePictureInPicture
                     disableRemotePlayback
                     tabIndex={-1}
-                    className="w-full h-full object-cover scale-[1.25] block pointer-events-none"
+                    className="block w-full h-full object-fill pointer-events-none"
                   />
-                </div>
-              ))}
+                )}
+                <span
+                  className="sarwarfx-logo-text absolute left-[14px] bottom-[14px] z-[4] whitespace-nowrap pointer-events-none select-none"
+                  style={{ fontSize: 'clamp(14px, 1.55vw, 22px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
+                >
+                  SARWARFX
+                </span>
+              </div>
+            </section>
+          )}
+
+          <section
+            ref={reelContainerRef}
+            className={`fixed top-[-35dvh] bottom-[-35dvh] ${
+              isPortrait ? 'right-0 w-[54vw] opacity-45' : 'right-[2vw] w-[46vw]'
+            } h-auto ${theaterZIndexClass} overflow-hidden pointer-events-none`}
+            style={{
+              transform: 'perspective(950px) rotateY(-38deg)',
+              transformOrigin: 'right center',
+            }}
+          >
+            <div className="sv-home-reel-track w-[78%] ml-auto flex flex-col gap-4">
+              {reelLoop.map((relPath, idx) => {
+                const thumbPath = `Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`;
+                return (
+                  <div
+                    key={`${relPath}-${idx}`}
+                    className="relative w-full aspect-video bg-transparent overflow-hidden shrink-0"
+                  >
+                    {effectiveStatic ? (
+                      <img
+                        src={getMediaUrl(`/media/${thumbPath}`)}
+                        alt=""
+                        decoding="async"
+                        loading="lazy"
+                        draggable={false}
+                        className="w-full h-full object-cover scale-[1.25] block pointer-events-none"
+                      />
+                    ) : (
+                      <video
+                        src={getVideoStreamUrl(`/media/${relPath}`)}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        disablePictureInPicture
+                        disableRemotePlayback
+                        tabIndex={-1}
+                        className="w-full h-full object-cover scale-[1.25] block pointer-events-none"
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         </div>

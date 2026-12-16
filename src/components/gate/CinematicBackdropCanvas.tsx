@@ -478,6 +478,10 @@ export const CinematicBackdropCanvas: React.FC<{
     initCurrentEngine();
 
     const render = (time: number) => {
+      if (document.hidden || isPaused) {
+        animId = 0;
+        return;
+      }
       if (animationType === 'CONSTELLATION') renderConstellation(time);
       else if (animationType === 'PLASMA_EMBERS') renderPlasmaEmbers(time);
       else if (animationType === 'COSMIC_NEBULA') renderCosmicNebula(time);
@@ -485,15 +489,25 @@ export const CinematicBackdropCanvas: React.FC<{
       else if (animationType === 'HYPERSPACE_TUNNEL') renderHyperspaceTunnel();
       else if (animationType === 'SILICON_TRACES') renderCircuitTraces();
 
-      if (!isPaused) {
+      animId = requestAnimationFrame(render);
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        if (animId) { cancelAnimationFrame(animId); animId = 0; }
+      } else if (!isPaused && !animId) {
         animId = requestAnimationFrame(render);
       }
     };
+    document.addEventListener('visibilitychange', handleVisibility);
 
-    animId = requestAnimationFrame(render);
+    if (!isPaused && !document.hidden) {
+      animId = requestAnimationFrame(render);
+    }
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', handleResize);
     };
   }, [animationType, isPaused]);

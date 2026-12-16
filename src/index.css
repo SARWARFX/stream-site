@@ -2526,7 +2526,8 @@ html.theme-white aside[aria-label="Tactical Navigation Dock"] button.bg-white {
   will-change: transform;
   animation: livingCardM5 6.8s ease-in-out -4s infinite alternate;
 }
-.living-photo-card:hover img {
+.living-photo-card:hover img,
+.living-photo-card.offscreen img {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {

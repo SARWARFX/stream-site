@@ -74,10 +74,10 @@ export const CyberSearchBar: React.FC<CyberSearchBarProps> = ({
     <form
       onSubmit={handleSubmit}
       onClick={() => inputRef.current?.focus()}
-      className={`group font-firjar shrink-0 relative flex items-center gap-1.5 sm:gap-2 h-[32px] bg-transparent transition-all duration-200 cursor-text select-none border-0 outline-none ring-0 ${
+      className={`group font-firjar shrink-0 relative flex items-center h-[32px] bg-transparent transition-all duration-200 select-none border-0 outline-none ring-0 ${
         isFocused || query
-          ? 'w-36 xs:w-44 sm:w-64 max-w-[calc(100vw-215px)]'
-          : 'w-20 xs:w-28 sm:w-36'
+          ? 'w-36 xs:w-44 sm:w-64 max-w-[calc(100vw-215px)] gap-1.5 sm:gap-2 cursor-text'
+          : 'w-5 gap-0 cursor-pointer'
       } ${className}`}
       style={{
         borderRadius: 0,
@@ -123,7 +123,9 @@ export const CyberSearchBar: React.FC<CyberSearchBarProps> = ({
         placeholder="Search"
         autoComplete="off"
         spellCheck="false"
-        className="font-firjar w-full bg-transparent text-[14px] sm:text-[15.5px] font-medium text-white placeholder:text-[#64748b] group-hover:placeholder:text-white/60 tracking-normal outline-none border-none p-0 focus:ring-0 transition-colors"
+        className={`font-firjar bg-transparent text-[14px] sm:text-[15.5px] font-medium text-white placeholder:text-[#64748b] group-hover:placeholder:text-white/60 tracking-normal outline-none border-none p-0 focus:ring-0 transition-all duration-200 ${
+          isFocused || query ? 'w-full opacity-100 pointer-events-auto' : 'w-0 opacity-0 pointer-events-none'
+        }`}
         style={{
           borderRadius: 0,
           fontFamily: "'Firjar', 'Science Gothic', sans-serif !important",

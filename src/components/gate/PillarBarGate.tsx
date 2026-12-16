@@ -16,7 +16,6 @@ import {
 import { MediaNotFoundDialog } from '../common/MediaNotFoundDialog';
 import { BufferedMediaGrid } from './BufferedMediaGrid';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
-import { TacticalTelemetryGraph } from '../navigation/TacticalTelemetryGraph';
 import { HomepageSlidingShorts } from './HomepageSlidingShorts';
 import { HomepageCachedFeatured } from './HomepageCachedFeatured';
 import { PhotographsSlidingFeatured } from './PhotographsSlidingFeatured';
@@ -204,6 +203,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const pageScrollPositionsRef = useRef<Map<string, number>>(new Map());
   const activeScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [barsHidden, setBarsHidden] = useState<boolean>(false);
+  const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
   const [showStoriesModal, setShowStoriesModal] = useState<boolean>(false);
   const [storyNoteText, setStoryNoteText] = useState<string>(() => {
     try {
@@ -381,9 +381,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     (top: number) => {
       if (!canAutoHideBars) {
         setBarsHidden(false);
+        setShowBackToTop(false);
         lastScrollTopRef.current = top;
         return;
       }
+      setShowBackToTop(top > 80);
       if (isRestoringScrollRef.current) {
         lastScrollTopRef.current = top;
         return;
@@ -1058,24 +1060,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     (viewTab: number, viewSub: string) => {
       if (viewTab === 0) {
         if (viewSub === 'Featured') {
-          return (
-            <HomepageCachedFeatured
-              allItems={items}
-              onOpenPhoto={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
-                onOpenPhoto(item, playlist, idx)
-              }
-              onOpenShort={(item: StageMediaItem, playlist: StageMediaItem[], idx: number, folder?: string) =>
-                onOpenShort(item, playlist, idx, folder || 'Cached')
-              }
-              onOpenVideo={(item: StageMediaItem, playlist: StageMediaItem[]) =>
-                onOpenVideo(item, playlist)
-              }
-              isPortrait={isPortrait}
-              portraitSelectedDay={portraitSelectedDay}
-              setPortraitSelectedDay={setPortraitSelectedDay}
-              randomSeed={shuffleTrigger}
-            />
-          );
+          return null;
         }
 
         // Homepage Cached Subfolder Pages: Photographs, Shorts, Video Clips
@@ -1274,6 +1259,26 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       {/* Permanent Midnight Obsidian Backdrop Canvas */}
       <CinematicBackdropCanvas theme={MIDNIGHT_OBSIDIAN_THEME} isPaused={isModalOpen} />
 
+      {/* Global Sliding Background Wallpaper + Conditional 3D Theater / Standing Wallpaper */}
+      <HomepageCachedFeatured
+        allItems={items}
+        onOpenPhoto={onOpenPhoto}
+        onOpenShort={(item, playlist, idx, folder) => onOpenShort(item, playlist, idx, folder || 'Cached')}
+        onOpenVideo={onOpenVideo}
+        isPortrait={isPortrait}
+        portraitSelectedDay={portraitSelectedDay}
+        setPortraitSelectedDay={setPortraitSelectedDay}
+        randomSeed={shuffleTrigger}
+        showTheater={!searchState.isActive && currentSubfolder === 'Featured'}
+        isStaticMode={isPortrait || tabIndex === 2 || tabIndex === 3}
+        theaterZIndexClass={
+          !isPortrait && !searchState.isActive && currentSubfolder === 'Featured' && (tabIndex === 1 || tabIndex === 2 || tabIndex === 4)
+            ? 'z-[15]'
+            : 'z-[2]'
+        }
+        isPaused={isModalOpen}
+      />
+
       {/* 404 Route Not Found Dialog (Centered with 20px blur) */}
       <MediaNotFoundDialog
         isOpen={notFoundInfo.isOpen}
@@ -1295,35 +1300,17 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }}
       />
 
-      {/* TOP HEADER: LOGO + SEARCH (LEFT) + TABS + GRAPH (RIGHT) */}
+      {/* TOP HEADER: CENTERED FLOATING PILL (SEARCH + TOOLS + TABS) */}
       <header
-        className={`w-full flex justify-between items-start pt-5 sm:pt-7 pb-3 px-4 sm:px-10 shrink-0 z-30 gap-2 sm:gap-4 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          canAutoHideBars
-            ? `fixed top-0 left-0 right-0 bg-gradient-to-b from-black/95 via-black/75 to-transparent ${
-                barsHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
-              }`
-            : 'bg-transparent'
-        }`}
+        className="fixed top-0 left-0 right-0 z-30 pt-3.5 sm:pt-5 px-4 sm:px-8 flex justify-center items-start bg-transparent pointer-events-none"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
-        {/* Left: SARWAR // FX Logo + Search Bar + Tools */}
-        <div className="flex flex-col gap-2.5 sm:gap-4 shrink-0 max-w-full">
-          <div className="flex items-center gap-2 sm:gap-5 max-w-full">
-            {/* Top-Left Brand Logo (Unified Global Living Light-Sweep) */}
-            <button
-              type="button"
-              onClick={() => {
-                hapticLight();
-                if (searchState.isActive) handleClearSearch();
-                switchTab(0);
-              }}
-              className="relative inline-flex items-center shrink-0 py-[4px] bg-transparent text-[13px] sm:text-[15px] leading-none select-none cursor-pointer border-0 outline-none transition-transform duration-200 hover:scale-[1.02]"
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-              title="SARWARFX Home"
-              aria-label="SARWARFX Home"
-            >
-              <span className="sarwarfx-logo-text">SARWARFX</span>
-            </button>
+        <div
+          className={`flex flex-col items-center gap-2 sm:gap-2.5 max-w-full bg-black/58 backdrop-blur-md px-4 sm:px-6 py-2.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
+            canAutoHideBars && barsHidden ? '-translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+          }`}
+        >
+          <div className="flex items-center justify-center gap-3 sm:gap-4 max-w-full flex-wrap">
 
             {/* Network Status Icon (Left of Search Icon: shown only on Mobile Data or Offline) */}
             {networkType === 'cellular' && (
@@ -1405,8 +1392,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               </button>
             )}
 
-            {/* Homepage-only Portrait Graph Icon beside Search Bar */}
-            {isPortrait && tabIndex === 0 && (
+            {/* Activity Telemetry Graph Icon (Homepage — Widescreen & Portrait, unified 7D + 24H HoloModal) */}
+            {tabIndex === 0 && (
               <button
                 type="button"
                 onClick={() => {
@@ -1467,7 +1454,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           </div>
 
           {/* Major Folders (Pure text, zero lines, zero outlines, zero borders) */}
-          <nav className="flex items-center gap-5 sm:gap-6">
+          <nav className="flex items-center justify-center gap-4 sm:gap-6 flex-wrap">
             <a
               href="/photographs"
               onClick={(e) => {
@@ -1522,19 +1509,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             </a>
           </nav>
         </div>
-
-        {/* Center: Spacer */}
-        <div className="flex-1" />
-
-        {/* Right: Clean Tactical Telemetry Graph (Desktop/Tablet Homepage only) */}
-        {!isPortrait && tabIndex === 0 && (
-          <div className="shrink-0 flex items-center justify-end">
-            <TacticalTelemetryGraph
-              onSelectDay={handleOpenTelemetryWithDay}
-              onClick={handleOpenTelemetry}
-            />
-          </div>
-        )}
       </header>
 
       {/* MIDDLE PAGE SPACE: FULL-SCREEN DOCUMENT SCROLL ON MEDIA PAGES */}
@@ -1592,18 +1566,17 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         )}
       </main>
 
-      {/* BOTTOM NAVIGATION BAR: DYNAMIC SUBFOLDERS (Pure text, zero borders, zero outlines) */}
+      {/* BOTTOM NAVIGATION BAR: CENTERED FLOATING PILL (SUBFOLDERS + CONTROLS) */}
       <footer
-        className={`w-full px-6 sm:px-10 py-3 sm:py-4 shrink-0 z-20 flex items-center justify-between min-h-[44px] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          canAutoHideBars
-            ? `fixed bottom-0 left-0 right-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent ${
-                barsHidden ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
-              }`
-            : 'bg-transparent'
-        }`}
+        className="fixed bottom-0 left-0 right-0 z-30 px-4 sm:px-8 pb-3 sm:pb-4 flex items-end justify-center bg-transparent pointer-events-none"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
-        <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto scrollbar-none">
+        <div
+          className={`flex items-center justify-center gap-4 sm:gap-5 max-w-[94vw] sm:max-w-[75vw] bg-black/58 backdrop-blur-md px-4 sm:px-5 py-2 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
+            canAutoHideBars && barsHidden ? 'translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+          }`}
+        >
+        <div className="flex items-center gap-4 sm:gap-5 overflow-x-auto scrollbar-none">
           {searchState.isActive ? (
             <button
               onClick={handleClearSearch}
@@ -1654,34 +1627,65 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             </button>
           )}
 
-          {/* BACK HOME on other tabs/pages, or CLEAR CACHE on Homepage when cached items exist */}
+          {/* BACK HOME on other tabs/pages (with BACK TO TOP beside it when scrolled), or CLEAR CACHE on Homepage */}
           {tabIndex !== 0 ? (
-            <button
-              onClick={() => {
-                hapticMedium();
-                goToHome();
-              }}
-              className="font-firjar text-[13px] sm:text-[14px] text-[#38bdf8] hover:text-white tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
-              style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-              title="Return to Homepage"
-            >
-              BACK HOME
-            </button>
-          ) : (
-            (cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0) &&
-            !searchState.isActive && (
+            <div className="flex items-center gap-4">
               <button
                 onClick={() => {
                   hapticMedium();
-                  setIsClearConfirmOpen(true);
+                  goToHome();
                 }}
-                className="font-firjar text-[13px] sm:text-[14px] text-[#ef4444] hover:text-[#f87171] tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
+                className="font-firjar text-[13px] sm:text-[14px] text-[#38bdf8] hover:text-white tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
                 style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
+                title="Return to Homepage"
               >
-                CLEAR CACHE
+                BACK HOME
               </button>
-            )
+              {canAutoHideBars && showBackToTop && (
+                <button
+                  onClick={() => {
+                    hapticLight();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="font-firjar text-[13px] sm:text-[14px] text-[#38bdf8] hover:text-white tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
+                  style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
+                  title="Scroll Back to Top"
+                >
+                  BACK TO TOP
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-4">
+              {canAutoHideBars && showBackToTop && (
+                <button
+                  onClick={() => {
+                    hapticLight();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="font-firjar text-[13px] sm:text-[14px] text-[#38bdf8] hover:text-white tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
+                  style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
+                  title="Scroll Back to Top"
+                >
+                  BACK TO TOP
+                </button>
+              )}
+              {(cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0) &&
+                !searchState.isActive && (
+                  <button
+                    onClick={() => {
+                      hapticMedium();
+                      setIsClearConfirmOpen(true);
+                    }}
+                    className="font-firjar text-[13px] sm:text-[14px] text-[#ef4444] hover:text-[#f87171] tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
+                    style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
+                  >
+                    CLEAR CACHE
+                  </button>
+                )}
+            </div>
           )}
+        </div>
         </div>
       </footer>
 

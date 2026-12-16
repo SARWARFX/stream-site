@@ -284,6 +284,21 @@ function App() {
     return () => window.removeEventListener('keydown', onGlobalKeyDown, true);
   }, [handleCloseModal]);
 
+  // Pause all active video/audio playback (including Video Player & Shorts Player) when tab is switched or minimized
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        document.querySelectorAll<HTMLMediaElement>('video, audio').forEach((media) => {
+          try {
+            if (!media.paused) media.pause();
+          } catch {}
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
   // Universal Media Player / Lightbox Dispatcher with strict mutual exclusivity
   const openMediaItem = useCallback(
     (

@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react'
 import type { StageMediaItem } from '../../types';
 import { getVideoStreamUrl, getMediaUrl } from '../../utils/imageUrlResolver';
 import { resolveStaticVideoThumbnail } from '../../utils/thumbnailResolver';
+import { useNetworkType } from '../common/NetworkStatusDialog';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
 
 export interface HomepageSlidingShortsProps {
@@ -28,6 +29,8 @@ export const HomepageSlidingShorts: React.FC<HomepageSlidingShortsProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const networkType = useNetworkType();
+  const isMobileData = networkType === 'cellular';
 
   // 6 randomly selected shorts (the optimal 6-stream hardware decoder threshold)
   const selected6 = useMemo(() => {
@@ -242,7 +245,7 @@ export const HomepageSlidingShorts: React.FC<HomepageSlidingShortsProps> = ({
                   v.play().catch(() => {});
                 }
               }}
-              className="w-[200px] sm:w-[240px] md:w-[260px] h-[356px] sm:h-[426px] md:h-[462px] aspect-[9/16] bg-[#080b12] flex-shrink-0 cursor-pointer overflow-hidden transition-transform duration-300 hover:scale-[1.04] hover:z-20 relative select-none"
+              className="living-photo-card w-[200px] sm:w-[240px] md:w-[260px] h-[356px] sm:h-[426px] md:h-[462px] aspect-[9/16] bg-[#080b12] flex-shrink-0 cursor-pointer overflow-hidden transition-transform duration-300 hover:scale-[1.04] hover:z-20 relative select-none"
               style={{
                 borderRadius: 0,
                 outline: 'none',
@@ -252,30 +255,47 @@ export const HomepageSlidingShorts: React.FC<HomepageSlidingShortsProps> = ({
                 backfaceVisibility: 'hidden',
               }}
             >
-              <video
-                ref={(el) => handleVideoRef(el, idx)}
-                src={videoSrc}
-                poster={imageSrc}
-                loop
-                muted
-                playsInline
-                preload={isPrimaryVisibleCard ? 'auto' : isPlaybackReady ? 'auto' : 'none'}
-                onCanPlayThrough={() => handleMediaReady(actualIndex)}
-                onProgress={(e) => verifyBufferDepth(e.currentTarget, actualIndex)}
-                onLoadedData={(e) => {
-                  if (e.currentTarget.readyState >= 4) {
-                    handleMediaReady(actualIndex);
-                  }
-                }}
-                onError={() => handleMediaReady(actualIndex)}
-                className="w-full h-full object-cover block filter saturate-[0.95] contrast-[1.05]"
-                style={{
-                  borderRadius: 0,
-                  outline: 'none',
-                  border: 'none',
-                  transform: 'translateZ(0)',
-                }}
-              />
+              {isMobileData ? (
+                <img
+                  src={imageSrc}
+                  alt={item.name || ''}
+                  loading={isPrimaryVisibleCard ? 'eager' : 'lazy'}
+                  onLoad={() => handleMediaReady(actualIndex)}
+                  onError={() => handleMediaReady(actualIndex)}
+                  className="w-full h-full object-cover block filter saturate-[0.95] contrast-[1.05]"
+                  style={{
+                    borderRadius: 0,
+                    outline: 'none',
+                    border: 'none',
+                    transform: 'translateZ(0)',
+                  }}
+                />
+              ) : (
+                <video
+                  ref={(el) => handleVideoRef(el, idx)}
+                  src={videoSrc}
+                  poster={imageSrc}
+                  loop
+                  muted
+                  playsInline
+                  preload={isPrimaryVisibleCard ? 'auto' : isPlaybackReady ? 'auto' : 'none'}
+                  onCanPlayThrough={() => handleMediaReady(actualIndex)}
+                  onProgress={(e) => verifyBufferDepth(e.currentTarget, actualIndex)}
+                  onLoadedData={(e) => {
+                    if (e.currentTarget.readyState >= 4) {
+                      handleMediaReady(actualIndex);
+                    }
+                  }}
+                  onError={() => handleMediaReady(actualIndex)}
+                  className="w-full h-full object-cover block filter saturate-[0.95] contrast-[1.05]"
+                  style={{
+                    borderRadius: 0,
+                    outline: 'none',
+                    border: 'none',
+                    transform: 'translateZ(0)',
+                  }}
+                />
+              )}
             </div>
           );
         })}

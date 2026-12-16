@@ -438,12 +438,13 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     videoRefs.current[slotIdx] = el;
   }, []);
 
-  // Mobile data thumbnail readiness: pre-buffers the 5 thumbnails so buffer gate completes quickly
+  // Thumbnail readiness: pre-buffers thumbnails for side slots (and center on mobile data)
   useEffect(() => {
-    if (!isMobileData || clipPool.length === 0) return;
+    if (clipPool.length === 0) return;
 
     const visibleOffsets = [0, -1, 1, -2, 2];
     visibleOffsets.forEach((slotOffset) => {
+      if (!isMobileData && slotOffset === 0) return;
       const itemIdx = (centerIndex + slotOffset + clipPool.length * 100) % clipPool.length;
       const item = clipPool[itemIdx];
       if (!item) return;
@@ -703,7 +704,7 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
               item={item}
               slotIdx={slotOffset}
               isCenter={isCenter}
-              enableVideo={!isMobileData}
+              enableVideo={!isMobileData && isCenter}
               isPlaybackReady={isPlaybackReady}
               onReady={handleVideoReady}
               onClick={() => handleCardClick(itemIdx)}

@@ -27,6 +27,7 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
   const [isPreviewActive, setIsPreviewActive] = useState(false);
   const [previewProgress, setPreviewProgress] = useState(0);
   const hoverTimerRef = useRef<number | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const isPhoto =
@@ -57,9 +58,23 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
       ? 'aspect-video'
       : 'aspect-[3/4]';
 
-  // Clean up hover timer on unmount
+  // Pause living animation when off-screen + clean up hover timer on unmount
   useEffect(() => {
+    const el = cardRef.current;
+    const io =
+      el && 'IntersectionObserver' in window
+        ? new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                entry.target.classList.toggle('offscreen', !entry.isIntersecting);
+              }
+            },
+            { rootMargin: '40px' }
+          )
+        : null;
+    if (io && el) io.observe(el);
     return () => {
+      io?.disconnect();
       if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
     };
   }, []);
@@ -126,6 +141,7 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
 
   return (
     <div
+      ref={cardRef}
       onClick={onClick}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -134,9 +150,7 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
         outline: 'none',
         border: 'none',
       }}
-      className={`relative group cursor-pointer ${aspectClass} select-none bg-[#080b12] overflow-hidden w-full ${
-        !isVideo ? 'living-photo-card' : ''
-      }`}
+      className={`relative group cursor-pointer ${aspectClass} select-none bg-[#080b12] overflow-hidden w-full living-photo-card`}
     >
       {/* Main Image: Bufferless instant display with smooth 1.05x hover zoom */}
       <img
