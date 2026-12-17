@@ -178,11 +178,9 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
 
   return (
     <>
-      {/* 1. Global Full-Screen Sliding Background Wallpaper (Everywhere, Option A lazy/async) */}
+      {/* 1. Global Full-Screen Sliding Background Wallpaper (Zero transparency, no filtering) */}
       <div
-        className={`fixed inset-0 flex items-center overflow-hidden pointer-events-none select-none ${
-          isPortrait ? 'opacity-[0.48]' : 'opacity-[0.58]'
-        }`}
+        className="fixed inset-0 flex items-center overflow-hidden pointer-events-none select-none opacity-100"
         style={{ zIndex: 1 }}
       >
         <div className="sv-home-track flex items-center gap-0 w-max">

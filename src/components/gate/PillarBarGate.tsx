@@ -1,7 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import type { StageMediaItem } from '../../types';
-import { MIDNIGHT_OBSIDIAN_THEME } from './themeManager';
-import { CinematicBackdropCanvas } from './CinematicBackdropCanvas';
 import { isPhotoExtension, isVideoExtension } from '../../utils/mediaTypeDetector';
 import { sortMediaItemsDescending } from '../../utils/albumExtractor';
 import { hapticMedium, hapticLight } from '../../utils/hapticsManager';
@@ -412,6 +410,38 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     },
     [canAutoHideBars]
   );
+
+  // Auto-hide top tab container & bottom page container on widescreen/tablet after 3.5s idle; reveal on mouse/touch
+  useEffect(() => {
+    if (isPortrait) return;
+    if (searchState.isActive || isModalOpen) {
+      setBarsHidden(false);
+      return;
+    }
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    const armTimer = () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => setBarsHidden(true), 3500);
+    };
+    const wake = () => {
+      setBarsHidden(false);
+      armTimer();
+    };
+    armTimer();
+    window.addEventListener('mousemove', wake, { passive: true });
+    window.addEventListener('pointermove', wake, { passive: true });
+    window.addEventListener('touchstart', wake, { passive: true });
+    window.addEventListener('mousedown', wake, { passive: true });
+    window.addEventListener('keydown', wake);
+    return () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      window.removeEventListener('mousemove', wake);
+      window.removeEventListener('pointermove', wake);
+      window.removeEventListener('touchstart', wake);
+      window.removeEventListener('mousedown', wake);
+      window.removeEventListener('keydown', wake);
+    };
+  }, [isPortrait, searchState.isActive, isModalOpen, tabIndex, currentSubfolder]);
 
   const handleContainerScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     const top = e.currentTarget.scrollTop;
@@ -1369,8 +1399,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         border: 'none',
       }}
     >
-      {/* Permanent Midnight Obsidian Backdrop Canvas */}
-      <CinematicBackdropCanvas theme={MIDNIGHT_OBSIDIAN_THEME} isPaused={isModalOpen} />
+      {/* Clean Midnight Obsidian Backdrop (No artificial particle animation) */}
 
       {/* Global Sliding Background Wallpaper + Conditional 3D Theater / Standing Wallpaper */}
       <HomepageCachedFeatured
@@ -1423,7 +1452,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               ? 'w-full items-start gap-2 bg-[#030407]/88 backdrop-blur-md px-3.5 pt-3 pb-2.5'
               : 'items-center gap-2 sm:gap-2.5 max-w-full bg-black/58 backdrop-blur-md px-4 sm:px-6 py-2.5'
           } ${
-            (isPortrait || canAutoHideBars) && barsHidden ? '-translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+            barsHidden ? '-translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
           }`}
         >
           <div className={`flex items-center max-w-full flex-wrap ${isPortrait ? 'justify-start gap-3.5 w-full' : 'justify-center gap-3 sm:gap-4'}`}>
@@ -1887,7 +1916,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       >
         <div
           className={`flex items-center justify-center gap-4 sm:gap-5 max-w-[94vw] sm:max-w-[75vw] bg-black/58 backdrop-blur-md px-4 sm:px-5 py-2 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
-            canAutoHideBars && barsHidden ? 'translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+            barsHidden ? 'translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
           }`}
         >
         <div className="flex items-center gap-4 sm:gap-5 overflow-x-auto scrollbar-none">
