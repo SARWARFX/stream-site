@@ -156,6 +156,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const [isPortrait, setIsPortrait] = useState(() => typeof window !== 'undefined' && window.innerHeight > window.innerWidth);
 
   const playerWallpaperUrl = useMemo(() => getMediaUrl(`/media/${PORTRAIT_BG_PATH}`), []);
+  const vCtrlRef = useRef<HTMLDivElement | null>(null);
+  const hCtrlRef = useRef<HTMLDivElement | null>(null);
 
   const playerReelThumbs = useMemo(() => {
     const arr = [...VIDEO_PATHS];
@@ -1277,39 +1279,61 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {/* 1. Ambient CSS Glow (Zero extra video decoders) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.06)_0%,_transparent_70%)]" />
 
-      {/* 1b. Standing Wallpaper (Left: 19deg) & Video Reel Thumbnails (Right: -43deg) behind Video (z-20) on all screens */}
+      {/* 1b. Standing Wallpaper & Video Reel Thumbnails behind Video (z-20) on all screens */}
       {!isFullscreen && (
         <>
-          <div
-            className={`fixed ${
-              isPortrait
-                ? 'left-[10px] top-[12px] w-[min(460px,62vw)]'
-                : 'left-[18px] top-1/2 w-[min(328px,24vw)]'
-            } aspect-[9/16] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]`}
-            style={{
-              transform: isPortrait
-                ? 'perspective(950px) rotateY(19deg)'
-                : 'translateY(-50%) perspective(950px) rotateY(19deg)',
-              transformOrigin: 'left center',
-            }}
-          >
-            <img
-              src={playerWallpaperUrl}
-              alt=""
-              decoding="async"
-              draggable={false}
-              className="w-full h-full object-fill block pointer-events-none"
-            />
-            <span
-              className="sarwarfx-logo-text absolute left-[12px] bottom-[10px] z-[4] whitespace-nowrap pointer-events-none select-none"
-              style={{ fontSize: 'clamp(12px, 1.3vw, 18px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
+          <style>{`@keyframes svWallDown{0%{transform:translateY(-50%)}100%{transform:translateY(0%)}}`}</style>
+          {isPortrait ? (
+            <div
+              className="fixed left-[10px] top-0 bottom-0 w-[67vw] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
             >
-              SARWARFX
-            </span>
-          </div>
+              <div className="w-full flex flex-col" style={{ animation: 'svWallDown 10s linear infinite' }}>
+                {[0, 1, 2, 3].map((k) => (
+                  <img
+                    key={k}
+                    src={playerWallpaperUrl}
+                    alt=""
+                    decoding="async"
+                    draggable={false}
+                    className="w-full aspect-[9/16] object-fill block shrink-0 pointer-events-none"
+                  />
+                ))}
+              </div>
+              <span
+                className="sarwarfx-logo-text absolute left-[12px] bottom-[10px] z-[4] whitespace-nowrap pointer-events-none select-none"
+                style={{ fontSize: 'clamp(12px, 3vw, 18px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
+              >
+                SARWARFX
+              </span>
+            </div>
+          ) : (
+            <div
+              className="fixed left-[18px] top-1/2 w-[min(328px,24vw)] aspect-[9/16] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
+              style={{
+                transform: 'translateY(-50%) perspective(950px) rotateY(19deg)',
+                transformOrigin: 'left center',
+              }}
+            >
+              <img
+                src={playerWallpaperUrl}
+                alt=""
+                decoding="async"
+                draggable={false}
+                className="w-full h-full object-fill block pointer-events-none"
+              />
+              <span
+                className="sarwarfx-logo-text absolute left-[12px] bottom-[10px] z-[4] whitespace-nowrap pointer-events-none select-none"
+                style={{ fontSize: 'clamp(12px, 1.3vw, 18px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
+              >
+                SARWARFX
+              </span>
+            </div>
+          )}
 
           <div
-            className="fixed right-[10px] sm:right-[18px] top-[-25dvh] bottom-[-25dvh] w-[min(480px,46vw)] sm:w-[min(480px,34vw)] overflow-hidden opacity-100 pointer-events-none select-none z-[5]"
+            className={`fixed right-[10px] sm:right-[18px] top-[-25dvh] bottom-[-25dvh] ${
+              isPortrait ? 'w-[57vw]' : 'w-[min(480px,34vw)]'
+            } overflow-hidden opacity-100 pointer-events-none select-none z-[5]`}
             style={{
               transform: 'perspective(950px) rotateY(-43deg)',
               transformOrigin: 'right center',
@@ -1797,17 +1821,22 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
       {/* Separate vertical time sliders removed — the control box itself is now the live Blue Fill time slider */}
 
-      {/* 5. Universal Floating Control Tray (Horizontal on Desktop/Landscape/Fullscreen, Vertical Bottom-Right on Portrait — IS the live Blue Fill time slider) */}
+      {/* 5. Universal Floating Control Tray (Horizontal Bottom-Left; unified L-shaped Blue Fill progress with Portrait Vertical Box) */}
       <div
+        ref={hCtrlRef}
         onPointerDown={(e) => {
           e.stopPropagation();
           if ((e.target as HTMLElement).closest('button') || !duration) return;
           isDraggingProgress.current = true;
           const rect = e.currentTarget.getBoundingClientRect();
-          const isVert = isPortrait && !isFullscreen;
-          const pct = isVert
-            ? Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
-            : Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          let pct = frac;
+          if (isPortrait && !isFullscreen) {
+            const hv = vCtrlRef.current?.offsetHeight || 190;
+            const wh = rect.width || 320;
+            const vSplit = hv / (hv + wh);
+            pct = vSplit + frac * (1 - vSplit);
+          }
           const seekTime = pct * duration;
           if (videoRef.current) videoRef.current.currentTime = seekTime;
           setCurrentTime(seekTime);
@@ -1820,10 +1849,14 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           if (!isDraggingProgress.current || !duration) return;
           e.stopPropagation();
           const rect = e.currentTarget.getBoundingClientRect();
-          const isVert = isPortrait && !isFullscreen;
-          const pct = isVert
-            ? Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
-            : Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          let pct = frac;
+          if (isPortrait && !isFullscreen) {
+            const hv = vCtrlRef.current?.offsetHeight || 190;
+            const wh = rect.width || 320;
+            const vSplit = hv / (hv + wh);
+            pct = vSplit + frac * (1 - vSplit);
+          }
           const seekTime = pct * duration;
           if (videoRef.current) videoRef.current.currentTime = seekTime;
           setCurrentTime(seekTime);
@@ -1860,23 +1893,39 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           showHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
-          {/* Live Blue Fill progress layer behind horizontal controls */}
-          <div
-            className="ctrl-progress-layer absolute top-0 bottom-0 left-0 pointer-events-none z-0"
-            style={{
-              width: `${duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0}%`,
-              background: 'linear-gradient(90deg, rgba(14, 165, 233, 0.36) 0%, rgba(37, 99, 235, 0.62) 100%)',
-              transition: isDraggingProgress.current || gestureSeek.isActive ? 'none' : 'width 0.1s linear',
-            }}
-          >
-            <div
-              className="absolute top-0 bottom-0 right-0 w-[2px]"
-              style={{
-                background: '#38bdf8',
-                boxShadow: '0 0 10px rgba(56, 189, 248, 0.95)',
-              }}
-            />
-          </div>
+          {/* Live Blue Fill progress layer behind horizontal controls (continues from vertical box on portrait) */}
+          {(() => {
+            const p = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
+            let hPct = p * 100;
+            let showEdge = p > 0;
+            if (isPortrait && !isFullscreen) {
+              const hv = vCtrlRef.current?.offsetHeight || 190;
+              const wh = hCtrlRef.current?.offsetWidth || 320;
+              const vSplit = hv / (hv + wh);
+              hPct = p <= vSplit ? 0 : ((p - vSplit) / (1 - vSplit)) * 100;
+              showEdge = p > vSplit;
+            }
+            return (
+              <div
+                className="ctrl-progress-layer absolute top-0 bottom-0 left-0 pointer-events-none z-0"
+                style={{
+                  width: `${hPct}%`,
+                  background: 'linear-gradient(90deg, rgba(14, 165, 233, 0.36) 0%, rgba(37, 99, 235, 0.62) 100%)',
+                  transition: isDraggingProgress.current || gestureSeek.isActive ? 'none' : 'width 0.1s linear',
+                }}
+              >
+                {showEdge && (
+                  <div
+                    className="absolute top-0 bottom-0 right-0 w-[2px]"
+                    style={{
+                      background: '#38bdf8',
+                      boxShadow: '0 0 10px rgba(56, 189, 248, 0.95)',
+                    }}
+                  />
+                )}
+              </div>
+            );
+          })()}
           {/* Play / Pause Toggle (Laser Shimmer Outline) */}
           <button
             type="button"
@@ -2172,15 +2221,82 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             </button>
         </div>
 
-        {/* 4b. Portrait Secondary Vertical Control Box (Bottom-Left above Horizontal Tray) */}
+        {/* 4b. Portrait Secondary Vertical Control Box (Progress starts at top and flows down into horizontal box) */}
         {isPortrait && !isFullscreen && (
           <div
+            ref={vCtrlRef}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              if ((e.target as HTMLElement).closest('button') || !duration) return;
+              isDraggingProgress.current = true;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const hv = rect.height || 190;
+              const wh = hCtrlRef.current?.offsetWidth || 320;
+              const vSplit = hv / (hv + wh);
+              const frac = Math.max(0, Math.min(1, (e.clientY - rect.top) / hv));
+              const seekTime = frac * vSplit * duration;
+              if (videoRef.current) videoRef.current.currentTime = seekTime;
+              setCurrentTime(seekTime);
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {}
+              resetHudTimer();
+            }}
+            onPointerMove={(e) => {
+              if (!isDraggingProgress.current || !duration) return;
+              e.stopPropagation();
+              const rect = e.currentTarget.getBoundingClientRect();
+              const hv = rect.height || 190;
+              const wh = hCtrlRef.current?.offsetWidth || 320;
+              const vSplit = hv / (hv + wh);
+              const frac = Math.max(0, Math.min(1, (e.clientY - rect.top) / hv));
+              const seekTime = frac * vSplit * duration;
+              if (videoRef.current) videoRef.current.currentTime = seekTime;
+              setCurrentTime(seekTime);
+              resetHudTimer();
+            }}
+            onPointerUp={(e) => {
+              if (!isDraggingProgress.current) return;
+              e.stopPropagation();
+              isDraggingProgress.current = false;
+              try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+              hapticLight();
+              resetHudTimer();
+            }}
             onClick={(e) => e.stopPropagation()}
             style={{ borderRadius: 0, outline: 'none' }}
-            className={`fixed bottom-[70px] left-3.5 z-50 flex flex-col items-center gap-1 p-1.5 rounded-none bg-black/70 backdrop-blur-md border border-white/10 shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 select-none ${
+            className={`fixed bottom-[70px] left-3.5 z-50 flex flex-col items-center gap-1 p-1.5 rounded-none bg-black/70 backdrop-blur-md border border-white/10 shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 overflow-hidden cursor-ns-resize select-none [&>*:not(.ctrl-progress-layer)]:relative [&>*:not(.ctrl-progress-layer)]:z-10 ${
               showHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
             }`}
           >
+            {(() => {
+              const p = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
+              const hv = vCtrlRef.current?.offsetHeight || 190;
+              const wh = hCtrlRef.current?.offsetWidth || 320;
+              const vSplit = hv / (hv + wh);
+              const vPct = p <= vSplit ? (p / vSplit) * 100 : 100;
+              const showEdge = p > 0 && p <= vSplit;
+              return (
+                <div
+                  className="ctrl-progress-layer absolute top-0 left-0 right-0 pointer-events-none z-0"
+                  style={{
+                    height: `${vPct}%`,
+                    background: 'linear-gradient(180deg, rgba(14, 165, 233, 0.36) 0%, rgba(37, 99, 235, 0.62) 100%)',
+                    transition: isDraggingProgress.current || gestureSeek.isActive ? 'none' : 'height 0.1s linear',
+                  }}
+                >
+                  {showEdge && (
+                    <div
+                      className="absolute bottom-0 left-0 right-0 h-[2px]"
+                      style={{
+                        background: '#38bdf8',
+                        boxShadow: '0 0 10px rgba(56, 189, 248, 0.95)',
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })()}
             <button
               type="button"
               onClick={handleToggleLoop}
