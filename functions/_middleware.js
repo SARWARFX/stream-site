@@ -419,7 +419,7 @@ function buildOfflineHtml() {
   .ai-tabs::-webkit-scrollbar{display:none}
   .ai-tab{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.82);border:1px solid rgba(0,0,0,0.08);border-radius:0;color:#6e6e73;font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer;white-space:nowrap}
   .ai-tab.active{color:#1d1d1f;border-color:#0071e3;background:#fff;box-shadow:0 4px 12px rgba(0,113,227,0.12)}
-  .ai-arena{width:100%;max-width:1460px;flex:1;min-height:0;display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .ai-arena{width:100%;max-width:1620px;flex:1;min-height:0;display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
   #intro.has-results .ai-arena{display:grid}
   .arena-side-brand{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:96;display:none;flex-direction:column;align-items:center;gap:14px;pointer-events:none;user-select:none}
   #intro.has-results .arena-side-brand{display:flex;animation:introFade .6s ease forwards}
@@ -432,7 +432,7 @@ function buildOfflineHtml() {
     .arena-side-brand .asb-dot{width:6px;height:6px}
     .arena-side-brand .asb-txt{font-size:26px;letter-spacing:0.36em;padding-top:0.36em}
   }
-  @media (orientation:portrait),(max-width:860px){
+  @media (orientation:portrait),(max-width:1099px){
     #intro.has-results .ai-tabs{display:flex}
     #intro.has-results .ai-arena{grid-template-columns:1fr}
     .arena-side-brand{right:5px;gap:8px}
@@ -448,7 +448,7 @@ function buildOfflineHtml() {
   .creator-logo{display:inline-flex;align-items:center;justify-content:center;opacity:0.88;flex-shrink:0}
   .model-pick{display:inline-flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:600;color:#1d1d1f;padding:3px 6px;border-radius:0;transition:background .15s}
   .model-pick:hover{background:rgba(0,0,0,0.04)}
-  .model-menu{position:absolute;top:46px;left:10px;right:10px;z-index:60;background:rgba(255,255,255,0.98);backdrop-filter:blur(24px);border:1px solid rgba(0,0,0,0.08);border-radius:0;padding:6px;box-shadow:0 18px 45px rgba(0,0,0,0.14);display:none;flex-direction:column;gap:2px}
+  .model-menu{position:absolute;top:46px;left:10px;right:10px;z-index:60;background:rgba(255,255,255,0.98);backdrop-filter:blur(24px);border:1px solid rgba(0,0,0,0.08);border-radius:0;padding:6px;box-shadow:0 18px 45px rgba(0,0,0,0.14);display:none;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto}
   .model-menu.open{display:flex;animation:msgPop .16s ease forwards}
   .m-opt{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:none;background:transparent;border-radius:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:500;color:#1d1d1f;text-align:left;transition:background .12s}
   .m-opt:hover{background:rgba(0,113,227,0.08)}
@@ -571,18 +571,39 @@ function buildOfflineHtml() {
       var veilSearchForm=document.getElementById("veil-search-form");
       var veilSearchInp=document.getElementById("veil-search-inp");
       var veilResults=document.getElementById("veil-results");
+      var OPENAI_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10a37f" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg>';
+      var DEEPSEEK_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 13c2.5-4.5 7-6 11.5-4.5 2.5.8 4.2 2.5 4.5 4.5-1.8-1-4-.8-5.5.5-2 1.8-5.5 2.2-8.5.5L4 13z" fill="#4f46e5"/><circle cx="15" cy="11" r="1.3" fill="#fff"/></svg>';
+      var GOOGLE_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.4 7.5 16.5 11.6 22 12C16.5 12.4 12.4 16.5 12 22C11.6 16.5 7.5 12.4 2 12C7.5 11.6 11.6 7.5 12 2Z" fill="#1a73e8"/></svg>';
       var META_LOGO='<svg width="20" height="14" viewBox="0 0 28 18" fill="none"><path d="M8.5 3.5C5.2 3.5 2.5 6.8 2.5 10.2C2.5 12.8 4.1 14.5 6.2 14.5C8.5 14.5 10.4 12.1 14 7.6C17.6 12.1 19.5 14.5 21.8 14.5C23.9 14.5 25.5 12.8 25.5 10.2C25.5 6.8 22.8 3.5 19.5 3.5C17.2 3.5 15.5 5.4 14 7.6C12.5 5.4 10.8 3.5 8.5 3.5Z" stroke="#0668E1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       var MISTRAL_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="4" height="4" fill="#FA520F"/><rect x="17" y="4" width="4" height="4" fill="#FA520F"/><rect x="3" y="10" width="8" height="4" fill="#F24E1E"/><rect x="13" y="10" width="8" height="4" fill="#F24E1E"/><rect x="3" y="16" width="18" height="4" fill="#D93814"/></svg>';
       var IBM_LOGO='<svg width="26" height="12" viewBox="0 0 52 22" fill="#0F62FE"><rect x="1" y="2" width="10" height="2.2"/><rect x="1" y="6" width="10" height="2.2"/><rect x="3.5" y="10" width="5" height="2.2"/><rect x="3.5" y="14" width="5" height="2.2"/><rect x="1" y="18" width="10" height="2.2"/><rect x="14" y="2" width="14" height="2.2"/><rect x="14" y="6" width="14" height="2.2"/><rect x="16" y="10" width="11" height="2.2"/><rect x="16" y="14" width="11" height="2.2"/><rect x="14" y="18" width="14" height="2.2"/><rect x="31" y="2" width="6" height="2.2"/><rect x="44" y="2" width="6" height="2.2"/><rect x="31" y="6" width="8" height="2.2"/><rect x="42" y="6" width="8" height="2.2"/><rect x="33" y="10" width="15" height="2.2"/><rect x="33" y="14" width="15" height="2.2"/><rect x="31" y="18" width="6" height="2.2"/><rect x="44" y="18" width="6" height="2.2"/></svg>';
+      var QWEN_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,3 21,8 21,16 12,21 3,16 3,8" stroke="#7c3aed" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="2.5" fill="#7c3aed"/></svg>';
+      var ZAI_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 6h14L5 18h14" stroke="#0ea5e9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var LAB_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" stroke="#64748b" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#64748b"/></svg>';
       var MODELS=[
-        {id:"llama33",name:"Llama 3.3",maker:"Meta",makerLogo:META_LOGO,logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.5 18H7a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.3 9a3.5 3.5 0 0 1 .2 9z" fill="#f59e0b"/></svg>'},
-        {id:"mistral",name:"Mistral Small",maker:"Mistral AI",makerLogo:MISTRAL_LOGO,logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="4" height="4" fill="#f97316"/><rect x="17" y="4" width="4" height="4" fill="#f97316"/><rect x="3" y="10" width="8" height="4" fill="#ea580c"/><rect x="13" y="10" width="8" height="4" fill="#ea580c"/><rect x="3" y="16" width="18" height="4" fill="#c2410c"/></svg>'},
-        {id:"llama4",name:"Llama 4 Scout",maker:"Meta",makerLogo:META_LOGO,logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#0071e3" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="#0071e3"/></svg>'},
-        {id:"granite4",name:"Granite 4.0",maker:"IBM",makerLogo:IBM_LOGO,logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.4 7.5 16.5 11.6 22 12C16.5 12.4 12.4 16.5 12 22C11.6 16.5 7.5 12.4 2 12C7.5 11.6 11.6 7.5 12 2Z" fill="#4f46e5"/></svg>'}
+        {id:"gptoss120",name:"GPT-OSS 120B",maker:"OpenAI",makerLogo:OPENAI_LOGO,logo:OPENAI_LOGO},
+        {id:"deepseekv4",name:"DeepSeek V4.1",maker:"DeepSeek",makerLogo:DEEPSEEK_LOGO,logo:DEEPSEEK_LOGO},
+        {id:"gemma4",name:"Gemma 4 26B",maker:"Google",makerLogo:GOOGLE_LOGO,logo:GOOGLE_LOGO},
+        {id:"granite4",name:"Granite 4.0",maker:"IBM",makerLogo:IBM_LOGO,logo:IBM_LOGO},
+        {id:"llama33",name:"Llama 3.3",maker:"Meta",makerLogo:META_LOGO,logo:META_LOGO},
+        {id:"gptoss20",name:"GPT-OSS 20B",maker:"OpenAI",makerLogo:OPENAI_LOGO,logo:OPENAI_LOGO},
+        {id:"deepseekv4_1017",name:"DeepSeek (1017)",maker:"DeepSeek",makerLogo:DEEPSEEK_LOGO,logo:DEEPSEEK_LOGO},
+        {id:"llama4",name:"Llama 4 Scout",maker:"Meta",makerLogo:META_LOGO,logo:META_LOGO},
+        {id:"llama32v",name:"Llama 3.2 Vision",maker:"Meta",makerLogo:META_LOGO,logo:META_LOGO},
+        {id:"mistral",name:"Mistral Small",maker:"Mistral AI",makerLogo:MISTRAL_LOGO,logo:MISTRAL_LOGO},
+        {id:"mistral7b",name:"Mistral 7B LoRA",maker:"Mistral AI",makerLogo:MISTRAL_LOGO,logo:MISTRAL_LOGO},
+        {id:"qwen38",name:"Qwen 3.8 27B",maker:"Alibaba",makerLogo:QWEN_LOGO,logo:QWEN_LOGO},
+        {id:"qwencoder",name:"Qwen 2.5 Coder",maker:"Alibaba",makerLogo:QWEN_LOGO,logo:QWEN_LOGO},
+        {id:"glm53",name:"GLM 5.3",maker:"Z.ai",makerLogo:ZAI_LOGO,logo:ZAI_LOGO},
+        {id:"glm47",name:"GLM 4.7 Flash",maker:"Z.ai",makerLogo:ZAI_LOGO,logo:ZAI_LOGO},
+        {id:"sealion4",name:"SEA-LION v4",maker:"AI Singapore",makerLogo:LAB_LOGO,logo:LAB_LOGO},
+        {id:"eurollm",name:"EuroLLM 9B",maker:"Utter Project",makerLogo:LAB_LOGO,logo:LAB_LOGO},
+        {id:"apertus",name:"Apertus 8B",maker:"Swiss AI",makerLogo:LAB_LOGO,logo:LAB_LOGO},
+        {id:"inkling2",name:"Inkling 2",maker:"Thinking Machines",makerLogo:LAB_LOGO,logo:LAB_LOGO}
       ];
-      var slots=["llama33","mistral","llama4","granite4"];
-      var aiHistories=[[],[],[],[]];
-      var aiAtts={master:null,0:null,1:null,2:null,3:null};
+      var slots=["gptoss120","deepseekv4","gemma4","granite4","llama33"];
+      var aiHistories=[[],[],[],[],[]];
+      var aiAtts={master:null,0:null,1:null,2:null,3:null,4:null};
       var activeMobAi=0,activeRec=null,vvOverlay=null;
       var tsToken="",tsWidgetId=null,tsWaiters=[];
       window.onTsLoad=function(){
@@ -696,8 +717,30 @@ function buildOfflineHtml() {
         var hdr=document.getElementById("hdr-"+sIdx);
         if(!hdr)return;
         var m=getM(slots[sIdx]);
-        hdr.innerHTML='<div class="model-pick" style="cursor:default">'+m.logo+'<span>'+m.name+'</span></div><span class="creator-logo" title="Created by '+m.maker+'">'+m.makerLogo+'</span>';
+        var avail=MODELS.filter(function(opt){return slots.indexOf(opt.id)===-1;});
+        hdr.innerHTML='<button type="button" class="model-pick" data-pick="'+sIdx+'"><span>'+m.name+'</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#86868b" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>'+
+          '<span class="creator-logo" title="Created by '+m.maker+'">'+m.makerLogo+'</span>'+
+          '<div class="model-menu" id="menu-'+sIdx+'">'+
+            avail.map(function(opt){return '<button type="button" class="m-opt" data-slot="'+sIdx+'" data-mid="'+opt.id+'">'+opt.logo+'<span>'+opt.name+'</span></button>';}).join("")+
+          '</div>';
+        hdr.querySelector("[data-pick]").addEventListener("click",function(ev){
+          ev.stopPropagation();
+          var menu=document.getElementById("menu-"+sIdx);
+          var wasOpen=menu.classList.contains("open");
+          document.querySelectorAll(".model-menu").forEach(function(x){x.classList.remove("open");});
+          if(!wasOpen)menu.classList.add("open");
+        });
+        hdr.querySelectorAll(".m-opt").forEach(function(btn){
+          btn.addEventListener("click",function(ev){
+            ev.stopPropagation();
+            slots[sIdx]=btn.getAttribute("data-mid");
+            document.querySelectorAll(".model-menu").forEach(function(x){x.classList.remove("open");});
+            slots.forEach(function(_,k){renderColHdr(k);});
+            renderTabs();
+          });
+        });
       }
+      document.addEventListener("click",function(){document.querySelectorAll(".model-menu").forEach(function(x){x.classList.remove("open");});});
 
       if(aiTabsEl&&aiArenaEl){
         aiArenaEl.innerHTML=slots.map(function(_,i){
@@ -821,7 +864,7 @@ function buildOfflineHtml() {
           if(!q&&!att)return;
           if(veilSearchInp)veilSearchInp.value="";
           aiAtts.master=null;renderAiAtt("master");
-          sendToSlots([0,1,2,3],q,att);
+          sendToSlots([0,1,2,3,4],q,att);
         });
       }
 
