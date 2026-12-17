@@ -171,7 +171,7 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
 
   return (
     <div
-      className={`absolute bg-transparent overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-events-none select-none ${shadowClass}`}
+      className={`absolute bg-transparent overflow-visible transition-all duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-events-none select-none ${shadowClass}`}
       style={{
         width: `${width}px`,
         height: `${height}px`,
@@ -571,15 +571,22 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
       const pw2 = wingW * Math.cos((ang2 * Math.PI) / 180);
       const x1Dist = lockedBase / 2 + cardGap + pw1 / 2;
       const x2Dist = x1Dist + pw1 / 2 + cardGap + pw2 / 2 + outerExtra;
+      // Keep entire rotated card strictly behind Z=0 (prevent Windows/Chromium video Z=0 plane clipping)
+      // while preserving exact pixel-for-pixel projected size & position at perspective=740px
+      const P = 740;
+      const z1 = -210;
+      const z2 = -230;
+      const f1 = (P - z1) / P;
+      const f2 = (P - z2) / P;
 
       const tiers: TierConfig[] = [
         {
           k: 1,
-          cardW: wingW,
-          cardH: wingH,
-          centerPos: x1Dist,
+          cardW: wingW * f1,
+          cardH: wingH * f1,
+          centerPos: x1Dist * f1,
           rotDeg: ang1,
-          zPos: -18,
+          zPos: z1,
           opacity: 1,
           zIndex: 40,
           shadowClass: 'shadow-[0_24px_64px_rgba(0,0,0,0.92)]',
@@ -587,11 +594,11 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
         },
         {
           k: 2,
-          cardW: wingW,
-          cardH: wingH,
-          centerPos: x2Dist,
+          cardW: wingW * f2,
+          cardH: wingH * f2,
+          centerPos: x2Dist * f2,
           rotDeg: ang2,
-          zPos: -48,
+          zPos: z2,
           opacity: 1,
           zIndex: 30,
           shadowClass: 'shadow-[0_24px_64px_rgba(0,0,0,0.92)]',
