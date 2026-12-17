@@ -19,6 +19,38 @@ export async function onRequestPost(context) {
   const imageMime = body.imageMime ? String(body.imageMime) : "image/png";
   if (!prompt && !imageBase64) return json({ error: "Empty prompt" }, 400);
 
+  // Server-side Cloudflare Turnstile Verification (Fail-Closed)
+  const tsToken = body.turnstileToken;
+  const expectedHostnames = new Set(
+    String(env.TURNSTILE_HOSTNAMES || "streaming-site.pages.dev,sarwarfx.cfd")
+      .split(",")
+      .map((h) => h.trim())
+      .filter(Boolean)
+  );
+  if (typeof tsToken !== "string" || tsToken.length === 0 || tsToken.length > 2048 || !env.TURNSTILE_SECRET || expectedHostnames.size === 0) {
+    return json({ error: "Security verification required. Please refresh and try again." }, 403);
+  }
+  let tsRes;
+  try {
+    const vr = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      signal: AbortSignal.timeout(10000),
+      body: new URLSearchParams({
+        secret: env.TURNSTILE_SECRET,
+        response: tsToken,
+        remoteip: request.headers.get("CF-Connecting-IP") || "",
+      }),
+    });
+    if (!vr.ok) throw new Error("siteverify_http_" + vr.status);
+    tsRes = await vr.json();
+  } catch {
+    return json({ error: "Security verification failed. Please retry." }, 403);
+  }
+  if (!tsRes?.success || tsRes.action !== "ai_chat" || !expectedHostnames.has(tsRes.hostname)) {
+    return json({ error: "Security verification rejected. Please refresh and try again." }, 403);
+  }
+
   // Lightweight Per-IP Rate Limit via KV (45 req / hour)
   try {
     if (env.SITE_KV) {

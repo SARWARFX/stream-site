@@ -496,6 +496,8 @@ function buildOfflineHtml() {
       </form>
     </div>
   </div>
+  <div id="cf-turnstile-box" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:12000;"></div>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTsLoad" async defer></script>
   <div class="vv-overlay" id="vv-overlay">
     <button type="button" class="vv-close-top" id="vv-close" title="Close (Esc)" aria-label="Close">&#x2715;</button>
     <div class="vv-grid" id="vv-grid"></div>
@@ -562,6 +564,44 @@ function buildOfflineHtml() {
       var aiHistories=[[],[],[],[]];
       var aiAtts={master:null,0:null,1:null,2:null,3:null};
       var activeMobAi=0,activeRec=null,vvOverlay=null;
+      var tsToken="",tsWidgetId=null,tsWaiters=[];
+      window.onTsLoad=function(){
+        if(!window.turnstile||tsWidgetId!==null)return;
+        tsWidgetId=window.turnstile.render("#cf-turnstile-box",{
+          sitekey:"0x4AAAAAAG0oEd7bDOWJCxod",
+          action:"ai_chat",
+          appearance:"interaction-only",
+          theme:"light",
+          callback:function(t){
+            tsToken=t;
+            var w=tsWaiters.splice(0);
+            w.forEach(function(fn){fn(t);});
+          },
+          "expired-callback":function(){
+            tsToken="";
+            if(window.turnstile&&tsWidgetId!==null)window.turnstile.reset(tsWidgetId);
+          },
+          "error-callback":function(){tsToken="";}
+        });
+      };
+      function getTsToken(cb){
+        if(tsToken){
+          var tok=tsToken;
+          tsToken="";
+          if(window.turnstile&&tsWidgetId!==null)setTimeout(function(){window.turnstile.reset(tsWidgetId);},50);
+          cb(tok);
+          return;
+        }
+        var done=false;
+        var timer=setTimeout(function(){if(!done){done=true;cb("");}},4500);
+        tsWaiters.push(function(t){
+          if(done)return;
+          done=true;clearTimeout(timer);
+          tsToken="";
+          if(window.turnstile&&tsWidgetId!==null)setTimeout(function(){window.turnstile.reset(tsWidgetId);},50);
+          cb(t);
+        });
+      }
       var aiTabsEl=document.getElementById("ai-tabs"),aiArenaEl=document.getElementById("ai-arena");
       function getM(id){return MODELS.find(function(m){return m.id===id;})||MODELS[0];}
 
@@ -694,36 +734,39 @@ function buildOfflineHtml() {
           appendAiMsg(sIdx,"user",txt||"(Screenshot)",att,false);
           loaders[sIdx]=appendAiMsg(sIdx,"bot","...",null,false);
         });
-        fetch("/api/ai",{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({
-            prompt:txt,
-            imageBase64:att?att.base64:"",
-            imageMime:att?att.mime:"image/png",
-            targets:targets,
-            histories:histSnap
-          })
-        }).then(function(r){return r.json();})
-          .then(function(d){
-            if(d&&d.error){
-              slotIndices.forEach(function(sIdx){if(loaders[sIdx]){loaders[sIdx].classList.add("err");loaders[sIdx].textContent=d.error;}});
-              return;
-            }
-            var res=(d&&d.results)||{};
-            slotIndices.forEach(function(sIdx){
-              var mid=slots[sIdx],r=res[mid],el=loaders[sIdx];
-              if(r&&r.ok){
-                aiHistories[sIdx].push({role:"user",content:txt||"Analyze image"});
-                aiHistories[sIdx].push({role:"assistant",content:r.text});
-                if(el)el.textContent=r.text;
-              }else{
-                if(el){el.classList.add("err");el.textContent=(r&&r.error)||"Limit reached";}
+        getTsToken(function(tok){
+          fetch("/api/ai",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+              prompt:txt,
+              imageBase64:att?att.base64:"",
+              imageMime:att?att.mime:"image/png",
+              targets:targets,
+              histories:histSnap,
+              turnstileToken:tok
+            })
+          }).then(function(r){return r.json();})
+            .then(function(d){
+              if(d&&d.error){
+                slotIndices.forEach(function(sIdx){if(loaders[sIdx]){loaders[sIdx].classList.add("err");loaders[sIdx].textContent=d.error;}});
+                return;
               }
+              var res=(d&&d.results)||{};
+              slotIndices.forEach(function(sIdx){
+                var mid=slots[sIdx],r=res[mid],el=loaders[sIdx];
+                if(r&&r.ok){
+                  aiHistories[sIdx].push({role:"user",content:txt||"Analyze image"});
+                  aiHistories[sIdx].push({role:"assistant",content:r.text});
+                  if(el)el.textContent=r.text;
+                }else{
+                  if(el){el.classList.add("err");el.textContent=(r&&r.error)||"Limit reached";}
+                }
+              });
+            }).catch(function(err){
+              slotIndices.forEach(function(sIdx){if(loaders[sIdx]){loaders[sIdx].classList.add("err");loaders[sIdx].textContent=(err&&err.message)||"Network error";}});
             });
-          }).catch(function(err){
-            slotIndices.forEach(function(sIdx){if(loaders[sIdx]){loaders[sIdx].classList.add("err");loaders[sIdx].textContent=(err&&err.message)||"Network error";}});
-          });
+        });
       }
 
       if(veilSearchWrap){veilSearchWrap.addEventListener("click",function(e){e.stopPropagation();});}
