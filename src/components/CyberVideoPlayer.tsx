@@ -1278,11 +1278,11 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {/* 1. Ambient CSS Glow (Zero extra video decoders) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.06)_0%,_transparent_70%)]" />
 
-      {/* 1b. Widescreen-Only Standing Wallpaper (Left: 328px, 19deg) & Video Reel Thumbnails (Right: 480px, -43deg) behind Video (z-20) */}
-      {!isPortrait && !isFullscreen && (
+      {/* 1b. Standing Wallpaper (Left: 19deg) & Video Reel Thumbnails (Right: -43deg) behind Video (z-20) on all screens */}
+      {!isFullscreen && (
         <>
           <div
-            className="fixed left-[18px] top-1/2 w-[min(328px,24vw)] aspect-[9/16] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
+            className="fixed left-[10px] sm:left-[18px] top-1/2 w-[min(328px,36vw)] sm:w-[min(328px,24vw)] aspect-[9/16] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
             style={{
               transform: 'translateY(-50%) perspective(950px) rotateY(19deg)',
               transformOrigin: 'left center',
@@ -1304,7 +1304,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           </div>
 
           <div
-            className="fixed right-[18px] top-[-25dvh] bottom-[-25dvh] w-[min(480px,34vw)] overflow-hidden opacity-100 pointer-events-none select-none z-[5]"
+            className="fixed right-[10px] sm:right-[18px] top-[-25dvh] bottom-[-25dvh] w-[min(480px,46vw)] sm:w-[min(480px,34vw)] overflow-hidden opacity-100 pointer-events-none select-none z-[5]"
             style={{
               transform: 'perspective(950px) rotateY(-43deg)',
               transformOrigin: 'right center',
