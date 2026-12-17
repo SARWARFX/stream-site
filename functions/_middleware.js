@@ -556,9 +556,9 @@ function buildOfflineHtml() {
         {id:"llama33",name:"Llama 3.3",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.5 18H7a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.3 9a3.5 3.5 0 0 1 .2 9z" fill="#f59e0b"/></svg>'},
         {id:"mistral",name:"Mistral Small",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="4" height="4" fill="#f97316"/><rect x="17" y="4" width="4" height="4" fill="#f97316"/><rect x="3" y="10" width="8" height="4" fill="#ea580c"/><rect x="13" y="10" width="8" height="4" fill="#ea580c"/><rect x="3" y="16" width="18" height="4" fill="#c2410c"/></svg>'},
         {id:"llama4",name:"Llama 4 Scout",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#0071e3" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="#0071e3"/></svg>'},
-        {id:"qwen3",name:"Qwen 3",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.4 7.5 16.5 11.6 22 12C16.5 12.4 12.4 16.5 12 22C11.6 16.5 7.5 12.4 2 12C7.5 11.6 11.6 7.5 12 2Z" fill="#4f46e5"/></svg>'}
+        {id:"granite4",name:"Granite 4.0",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.4 7.5 16.5 11.6 22 12C16.5 12.4 12.4 16.5 12 22C11.6 16.5 7.5 12.4 2 12C7.5 11.6 11.6 7.5 12 2Z" fill="#4f46e5"/></svg>'}
       ];
-      var slots=["llama33","mistral","llama4","qwen3"];
+      var slots=["llama33","mistral","llama4","granite4"];
       var aiHistories=[[],[],[],[]];
       var aiAtts={master:null,0:null,1:null,2:null,3:null};
       var activeMobAi=0,activeRec=null,vvOverlay=null;

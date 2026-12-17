@@ -31,7 +31,7 @@ export async function onRequestPost(context) {
     }
   } catch {}
 
-  const ALL_IDS = ["llama33", "mistral", "llama4", "qwen3"];
+  const ALL_IDS = ["llama33", "mistral", "llama4", "granite4"];
   const targets = Array.isArray(body.targets) && body.targets.length
     ? body.targets.filter((t) => ALL_IDS.includes(t))
     : ALL_IDS;
@@ -67,19 +67,15 @@ export async function onRequestPost(context) {
     return runWorkersModel("@cf/meta/llama-4-scout-17b-16e-instruct", hist, "Llama 4 Scout");
   }
 
-  async function runQwen3(hist) {
-    try {
-      return await runWorkersModel("@cf/qwen/qwen3-30b-a3b-fp8", hist, "Qwen 3");
-    } catch {
-      return runWorkersModel("@cf/meta/llama-3.1-8b-instruct-fp8", hist, "Llama 3.1");
-    }
+  async function runGranite4(hist) {
+    return runWorkersModel("@cf/ibm-granite/granite-4.0-h-micro", hist, "Granite 4.0");
   }
 
   const runners = {
     llama33: runLlama33,
     mistral: runMistral,
     llama4: runLlama4,
-    qwen3: runQwen3,
+    granite4: runGranite4,
   };
   const settled = await Promise.allSettled(targets.map((id) => runners[id](histories[id] || [])));
 
