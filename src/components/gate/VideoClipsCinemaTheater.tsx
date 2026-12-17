@@ -4,6 +4,7 @@ import { getVideoStreamUrl, getMediaUrl } from '../../utils/imageUrlResolver';
 import { resolveStaticVideoThumbnail } from '../../utils/thumbnailResolver';
 import { getCachedMediaRecords } from '../../utils/cachedMediaManager';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
+import { VIDEO_PATHS } from './HomepageCachedFeatured';
 
 export interface VideoClipsCinemaTheaterProps {
   clips: StageMediaItem[];
@@ -19,7 +20,6 @@ interface CinemaScreenCardProps {
   enableVideo: boolean;
   isPlaybackReady: boolean;
   onReady: (slotIdx: number) => void;
-  onClick: () => void;
   transformStyle: string;
   width: number;
   height: number;
@@ -44,7 +44,6 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
   enableVideo,
   isPlaybackReady,
   onReady,
-  onClick,
   transformStyle,
   width,
   height,
@@ -109,13 +108,13 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
       v.defaultMuted = true;
       const dur = v.duration;
       if (dur && !isNaN(dur) && dur > 0) {
-        // Main stage: start at 30%; Adjacent cards: start at 40%
-        const start = isCenter ? dur * 0.3 : dur * 0.4;
+        // All 5 showcase cards start at 20%
+        const start = dur * 0.2;
         v.currentTime = start;
       }
       verifyBufferDepth(v);
     },
-    [isCenter, verifyBufferDepth]
+    [verifyBufferDepth]
   );
 
   const handleSeeked = useCallback(
@@ -125,7 +124,7 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
     [verifyBufferDepth]
   );
 
-  // Adjust playback slice when transitioning between Center (30%-70%) and Adjacent (40%-60%)
+  // Adjust playback slice (20% to 80% loop)
   useEffect(() => {
     if (!isVideoScreen) return;
     const v = videoRef.current;
@@ -133,8 +132,8 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
     const dur = v.duration;
     if (!dur || isNaN(dur) || dur <= 0) return;
 
-    const start = isCenter ? dur * 0.3 : dur * 0.4;
-    const end = isCenter ? dur * 0.7 : dur * 0.6;
+    const start = dur * 0.2;
+    const end = dur * 0.8;
 
     if (v.currentTime < start || v.currentTime >= end) {
       v.currentTime = start;
@@ -153,28 +152,26 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
     }
   }, [isVideoScreen, isPlaybackReady]);
 
-  // Continuous looping within designated time slice
+  // Continuous looping from 20% to 80%
   const handleTimeUpdate = useCallback(
     (e: React.SyntheticEvent<HTMLVideoElement>) => {
       const v = e.currentTarget;
       const dur = v.duration;
       if (!dur || isNaN(dur) || dur <= 0) return;
 
-      // Main stage: 30% to 70% | Adjacent Cards: 40% to 60%
-      const start = isCenter ? dur * 0.3 : dur * 0.4;
-      const end = isCenter ? dur * 0.7 : dur * 0.6;
+      const start = dur * 0.2;
+      const end = dur * 0.8;
 
       if (v.currentTime >= end || v.currentTime < start) {
         v.currentTime = start;
       }
     },
-    [isCenter]
+    []
   );
 
   return (
     <div
-      onClick={onClick}
-      className={`absolute bg-black overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer select-none ${shadowClass}`}
+      className={`absolute bg-black overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-events-none select-none ${shadowClass}`}
       style={{
         width: `${width}px`,
         height: `${height}px`,
@@ -279,7 +276,7 @@ function checkIsMobileData(): boolean {
  */
 export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = ({
   clips,
-  onOpenVideo,
+  onOpenVideo: _onOpenVideo,
   randomSeed,
   isPortrait = false,
 }) => {
@@ -357,6 +354,29 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
       }
     } catch {}
 
+    // Build pool from the exact selected standing showcase reel list (VIDEO_PATHS)
+    const clipByPath = new Map<string, StageMediaItem>();
+    for (const c of clips) {
+      const p = (c.path || c.url || '').replace(/^\/media\//, '');
+      if (p) clipByPath.set(p, c);
+    }
+
+    const selectedItems: StageMediaItem[] = VIDEO_PATHS.map((relPath, idx) => {
+      const match = clipByPath.get(relPath);
+      if (match) return match;
+      const fileName = relPath.split('/').pop() || relPath;
+      return {
+        id: `reel-${idx}-${relPath}`,
+        name: fileName,
+        title: fileName,
+        path: relPath,
+        url: `/media/${relPath}`,
+        thumbnail: `/media/Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`,
+        category: 'Video Clips',
+        type: 'video',
+      };
+    });
+
     const shuffle = (arr: StageMediaItem[]) => {
       for (let i = arr.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -368,7 +388,7 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     const cachedClips: StageMediaItem[] = [];
     const uncachedClips: StageMediaItem[] = [];
 
-    for (const clip of clips) {
+    for (const clip of selectedItems) {
       const isCached =
         (clip.id && cachedKeys.has(clip.id)) ||
         (clip.path && cachedKeys.has(clip.path)) ||
@@ -380,13 +400,11 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
       }
     }
 
-    return [...shuffle(cachedClips), ...shuffle(uncachedClips)];
+    return [...shuffle(cachedClips), ...shuffle(uncachedClips)].slice(0, 5);
   }, [clips, randomSeed]);
 
-  // Center index in clipPool
-  const [centerIndex, setCenterIndex] = useState<number>(() => {
-    return clipPool.length > 2 ? 2 : 0;
-  });
+  // Fixed center index (cards never change position)
+  const centerIndex = clipPool.length > 2 ? 2 : 0;
 
   // Buffering states for active video screens
   const [readySlots, setReadySlots] = useState<Set<number>>(new Set());
@@ -537,37 +555,46 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
 
       return { isVertical: true, W_main, H_main, tiers };
     } else {
-      /* WIDE SCREEN: EQUAL-WING 5-CARD PERSPECTIVE ARCH */
-      const usableW = Math.max(600, W_box - 80);
-      const W_main = Math.min(380, usableW * 0.27);
+      /* WIDE SCREEN: STATIC 5-CARD PERSPECTIVE ARCH (554px center, 72deg/76deg wings, +70px outer) */
+      const usableW = Math.max(640, W_box - 48);
+      const lockedBase = Math.min(540, usableW * 0.30);
+      const W_main = Math.min(554, usableW * 0.40);
       const H_main = W_main * (9 / 16);
 
-      const wingW = W_main * 0.72;
+      const wingW = lockedBase * 0.74;
       const wingH = wingW * (9 / 16);
+      const ang1 = 72;
+      const ang2 = 76;
+      const cardGap = 80;
+      const outerExtra = 70;
+      const pw1 = wingW * Math.cos((ang1 * Math.PI) / 180);
+      const pw2 = wingW * Math.cos((ang2 * Math.PI) / 180);
+      const x1Dist = lockedBase / 2 + cardGap + pw1 / 2;
+      const x2Dist = x1Dist + pw1 / 2 + cardGap + pw2 / 2 + outerExtra;
 
       const tiers: TierConfig[] = [
         {
           k: 1,
           cardW: wingW,
           cardH: wingH,
-          centerPos: W_main * 0.86,
-          rotDeg: 42,
-          zPos: -15,
-          opacity: 0.92,
+          centerPos: x1Dist,
+          rotDeg: ang1,
+          zPos: -18,
+          opacity: 1,
           zIndex: 40,
-          shadowClass: 'shadow-[0_22px_58px_rgba(0,0,0,0.9)]',
+          shadowClass: 'shadow-[0_24px_64px_rgba(0,0,0,0.92)]',
           exposurePct: 0.50,
         },
         {
           k: 2,
           cardW: wingW,
           cardH: wingH,
-          centerPos: W_main * 1.46,
-          rotDeg: 50,
-          zPos: -45,
-          opacity: 0.84,
+          centerPos: x2Dist,
+          rotDeg: ang2,
+          zPos: -48,
+          opacity: 1,
           zIndex: 30,
-          shadowClass: 'shadow-[0_22px_58px_rgba(0,0,0,0.9)]',
+          shadowClass: 'shadow-[0_24px_64px_rgba(0,0,0,0.92)]',
           exposurePct: 0.50,
         },
       ];
@@ -608,25 +635,6 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
     return () => clearTimeout(timer);
   }, [readySlots, isPlaybackReady, targetThreshold]);
 
-  // Auto-step card-by-card Right -> Left (runs freely regardless of cursor movement)
-  useEffect(() => {
-    if (!isPlaybackReady || clipPool.length <= 1) return;
-    const stepTimer = setInterval(() => {
-      setCenterIndex((prev) => (prev + 1) % clipPool.length);
-    }, 3600);
-    return () => clearInterval(stepTimer);
-  }, [isPlaybackReady, clipPool.length]);
-
-  const handleCardClick = (clickedItemIdx: number) => {
-    if (clickedItemIdx === centerIndex) {
-      // Center stage clicked: launch full cinema video player!
-      onOpenVideo(clipPool[centerIndex], clips);
-      return;
-    }
-    // Rotate clicked screen into center stage
-    setCenterIndex(clickedItemIdx);
-  };
-
   if (clipPool.length === 0) return null;
 
   const { W_main, H_main, tiers } = layout;
@@ -652,7 +660,7 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           isPlaybackReady ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         style={{
-          perspective: isVertical ? '1100px' : '820px',
+          perspective: isVertical ? '1100px' : '740px',
           transformStyle: 'preserve-3d',
           borderRadius: 0,
           outline: 'none',
@@ -672,7 +680,7 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           if (isCenter) {
             transformStyle = isVertical
               ? 'translateY(0px) rotateX(0deg) translateZ(80px) scale(1)'
-              : 'translateX(0px) rotateY(0deg) translateZ(20px) scale(1)';
+              : 'translateX(0px) rotateY(0deg) translateZ(25px) scale(1)';
           } else if (tier) {
             if (isVertical) {
               const posY = dir * tier.centerPos;
@@ -695,10 +703,9 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
               item={item}
               slotIdx={slotOffset}
               isCenter={isCenter}
-              enableVideo={!isMobileData && isCenter}
+              enableVideo={!isMobileData}
               isPlaybackReady={isPlaybackReady}
               onReady={handleVideoReady}
-              onClick={() => handleCardClick(itemIdx)}
               transformStyle={transformStyle}
               width={isCenter ? W_main : tier!.cardW}
               height={isCenter ? H_main : tier!.cardH}

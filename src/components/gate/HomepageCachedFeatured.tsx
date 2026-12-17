@@ -54,7 +54,7 @@ const SLIDESHOW_PATHS = [
   'Photographs/Older/Capturey.PNG',
 ];
 
-const VIDEO_PATHS = [
+export const VIDEO_PATHS = [
   'Video Clips/Favorite/webmedia-serial-496.mp4',
   'Video Clips/Favorite/webmedia-serial-476.mp4',
   'Video Clips/Favorite/webmedia-serial-467.mp4',
