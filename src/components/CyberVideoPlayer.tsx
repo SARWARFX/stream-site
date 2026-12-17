@@ -1282,7 +1282,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {!isFullscreen && (
         <>
           <div
-            className="fixed left-[10px] sm:left-[18px] top-1/2 w-[min(328px,36vw)] sm:w-[min(328px,24vw)] aspect-[9/16] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
+            className="fixed left-[10px] sm:left-[18px] top-1/2 w-[min(460px,62vw)] sm:w-[min(328px,24vw)] aspect-[9/16] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
             style={{
               transform: 'translateY(-50%) perspective(950px) rotateY(19deg)',
               transformOrigin: 'left center',
