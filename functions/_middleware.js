@@ -368,16 +368,17 @@ function buildOfflineHtml() {
   }
   .veil-search-ico{color:#38bdf8;flex-shrink:0;position:relative;z-index:2;display:block}
   .veil-search-inp{
-    flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;
+    flex:1;min-width:0;background:transparent;border:none;outline:none;color:#38bdf8;
     text-shadow:0 1px 4px rgba(0,0,0,0.85);position:relative;z-index:2;
     font-family:'Science Gothic',sans-serif;font-size:14px;font-weight:500;letter-spacing:0.1em;
   }
-  .veil-search-inp::placeholder{color:#38bdf8;opacity:0.85;font-family:'Science Gothic',sans-serif}
+  .veil-search-inp::placeholder{color:#38bdf8;opacity:0.8;font-family:'Science Gothic',sans-serif}
   .veil-search-go{
-    background:none;border:none;color:#38bdf8;font-family:'Firjar','Science Gothic',sans-serif;
+    background:none;border:none;color:#38bdf8;opacity:0.85;font-family:'Firjar','Science Gothic',sans-serif;
     font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer;position:relative;z-index:2;display:flex;align-items:center;
+    transition:opacity .15s,transform .15s;
   }
-  .veil-search-go:hover{color:#fff}
+  .veil-search-go:hover{opacity:1;color:#38bdf8;transform:scale(1.08)}
   @keyframes s1Aura{0%{box-shadow:0 0 18px rgba(56,189,248,0.28)}100%{box-shadow:0 0 36px rgba(56,189,248,0.75),0 0 54px rgba(168,85,247,0.45)}}
   .veil-search-box.s1.searching::before{animation:rgbSpin 0.65s linear infinite}
   .veil-search-box.s1.searching{animation:s1Aura 0.7s ease-in-out infinite alternate}
@@ -404,8 +405,8 @@ function buildOfflineHtml() {
   /* Multi-AI 4-Column Arena & Per-AI Prompt Boxes */
   #intro.has-results{justify-content:flex-start;padding:74px 12px 12px;overflow:hidden}
   #intro.has-results .veil-search-wrap{top:14px;width:min(720px,94vw)}
-  .ai-ico{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;color:#94a3b8;cursor:pointer;flex-shrink:0;position:relative;z-index:2;transition:color .15s}
-  .ai-ico:hover{color:#fff}
+  .ai-ico{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;color:#38bdf8;opacity:0.85;cursor:pointer;flex-shrink:0;position:relative;z-index:2;transition:opacity .15s,transform .15s}
+  .ai-ico:hover{opacity:1;color:#38bdf8;transform:scale(1.08)}
   @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.5)}50%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
   .ai-ico.rec{color:#ef4444;border-radius:50%;animation:micPulse 1.2s infinite}
   .ai-scope{font-size:9.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#38bdf8;background:rgba(56,189,248,0.14);padding:3px 7px;white-space:nowrap;flex-shrink:0;position:relative;z-index:2}
@@ -480,8 +481,7 @@ function buildOfflineHtml() {
       <form class="veil-search-box" id="veil-search-form" style="flex-direction:column;align-items:stretch;gap:0">
         <div class="ai-att-strip" id="att-master"></div>
         <div style="display:flex;align-items:center;gap:8px;width:100%;position:relative;z-index:2">
-          <span class="ai-scope">ALL 4 AIs</span>
-          <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="Ask all 4 AIs, Ctrl+V screenshot, or speak..." autocomplete="off">
+          <input class="veil-search-inp" id="veil-search-inp" type="text" placeholder="Ask a question" autocomplete="off">
           <input id="file-master" type="file" accept="image/*" style="display:none">
           <button type="button" class="ai-ico" id="att-btn-master" title="Attach Screenshot / Image"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
           <button type="button" class="ai-ico" id="mic-master" title="Speech to Text"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/></svg></button>
