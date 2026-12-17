@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { StageMediaItem } from '../../types';
-import { getMediaUrl } from '../../utils/imageUrlResolver';
+import { getMediaUrl, getVideoStreamUrl } from '../../utils/imageUrlResolver';
 import { resolveStaticVideoThumbnail } from '../../utils/thumbnailResolver';
+import { useNetworkType } from '../common/NetworkStatusDialog';
 
 export interface CenterTrioShowcaseProps {
   items: StageMediaItem[];
@@ -36,6 +37,10 @@ export const CenterTrioShowcase: React.FC<CenterTrioShowcaseProps> = ({
   randomSeed = 0,
   kind = 'photo',
 }) => {
+  const networkType = useNetworkType();
+  const isCellular = networkType === 'cellular';
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+
   const shuffled = useMemo(() => {
     const arr = [...items];
     for (let i = arr.length - 1; i > 0; i--) {
@@ -78,6 +83,20 @@ export const CenterTrioShowcase: React.FC<CenterTrioShowcaseProps> = ({
     }, 4200);
     return () => clearInterval(holdTimer);
   }, [shuffled.length]);
+
+  useEffect(() => {
+    if (kind !== 'short') return;
+    const onVis = () => {
+      const hidden = document.visibilityState === 'hidden';
+      videoRefs.current.forEach((v) => {
+        if (!v) return;
+        if (hidden) v.pause();
+        else v.play().catch(() => {});
+      });
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [kind]);
 
   if (shuffled.length === 0) return null;
 
@@ -135,15 +154,36 @@ export const CenterTrioShowcase: React.FC<CenterTrioShowcaseProps> = ({
               className="w-[clamp(180px,18vw,270px)] aspect-[9/16] bg-[#0f172a] overflow-hidden relative cursor-pointer shadow-[0_20px_50px_rgba(0,0,0,0.82)]"
               style={getCardStyle(i)}
             >
-              <img
-                src={getCardImage(item, kind)}
-                alt={item.name || ''}
-                decoding="async"
-                draggable={false}
-                className={`w-full h-full object-cover block transition-transform duration-[5500ms] ease-out ${
-                  phase === 'visible' ? 'scale-[1.06]' : 'scale-100'
-                }`}
-              />
+              {kind === 'short' && !isCellular ? (
+                <video
+                  ref={(el) => {
+                    videoRefs.current[i] = el;
+                    if (el) {
+                      el.muted = true;
+                      el.defaultMuted = true;
+                    }
+                  }}
+                  src={getVideoStreamUrl(item.url || item.path || '')}
+                  poster={getCardImage(item, 'short')}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  disablePictureInPicture
+                  disableRemotePlayback
+                  className="w-full h-full object-fill block pointer-events-none"
+                />
+              ) : (
+                <img
+                  src={getCardImage(item, kind)}
+                  alt={item.name || ''}
+                  decoding="async"
+                  draggable={false}
+                  className={`w-full h-full object-fill block transition-transform duration-[5500ms] ease-out ${
+                    phase === 'visible' ? 'scale-[1.06]' : 'scale-100'
+                  }`}
+                />
+              )}
             </div>
           );
         })}
