@@ -15,6 +15,7 @@ export interface HomepageCachedFeaturedProps {
   isStaticMode?: boolean;
   theaterZIndex?: number;
   isPaused?: boolean;
+  compactSideMode?: boolean;
 }
 
 const WALLPAPER_PATH = 'Shorts/Older/INDEX_84.mp4';
@@ -90,6 +91,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   isStaticMode,
   theaterZIndex = 2,
   isPaused = false,
+  compactSideMode = false,
 }) => {
   const effectiveStatic = isStaticMode ?? isPortrait;
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -244,7 +246,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
                 transformStyle: 'preserve-3d',
               }}
             >
-              <div className="relative w-[46.8%] h-[92dvh] overflow-hidden pointer-events-none">
+              <div className={`relative ${compactSideMode ? 'w-[33%]' : 'w-[46.8%]'} h-[92dvh] overflow-hidden pointer-events-none transition-all duration-300`}>
                 {effectiveStatic ? (
                   <img
                     src={portraitSrc}
@@ -280,8 +282,8 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
           <section
             ref={reelContainerRef}
             className={`fixed top-[-35dvh] bottom-[-35dvh] ${
-              isPortrait ? 'right-0 w-[54vw] opacity-45' : 'right-[2vw] w-[46vw]'
-            } h-auto overflow-hidden pointer-events-none`}
+              isPortrait ? 'right-0 w-[54vw] opacity-45' : compactSideMode ? 'right-[1.5vw] w-[31vw]' : 'right-[2vw] w-[46vw]'
+            } h-auto overflow-hidden pointer-events-none transition-all duration-300`}
             style={{
               zIndex: theaterZIndex,
               transform: 'perspective(950px) rotateY(-38deg)',

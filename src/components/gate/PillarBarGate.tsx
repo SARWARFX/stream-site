@@ -17,11 +17,10 @@ import { MediaNotFoundDialog } from '../common/MediaNotFoundDialog';
 import { BufferedMediaGrid } from './BufferedMediaGrid';
 import { LivingMediaCard } from './LivingMediaCard';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
-import { HomepageSlidingShorts } from './HomepageSlidingShorts';
 import { HomepageCachedFeatured } from './HomepageCachedFeatured';
 import { PhotographsSlidingFeatured } from './PhotographsSlidingFeatured';
 import { VideoClipsCinemaTheater } from './VideoClipsCinemaTheater';
-import { BandhobiSlidingFeaturedPhotos } from './BandhobiSlidingFeaturedPhotos';
+import { CenterTrioShowcase } from './CenterTrioShowcase';
 import { AdminControlModal } from './AdminControlModal';
 import { getGateToken, subscribeGateAuth } from '../../utils/gateAuth';
 import { DeepDiurnalTelemetryView } from '../telemetry/DeepDiurnalTelemetryView';
@@ -1224,10 +1223,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
       if (viewTab === 1 && viewSub === 'Featured') {
         return (
-          <div className="w-full h-full flex items-center justify-start overflow-hidden">
-            <PhotographsSlidingFeatured
-              photos={allPhotosFiles}
-              onOpenPhoto={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
+          <div className="w-full h-full flex items-center justify-center overflow-hidden">
+            <CenterTrioShowcase
+              items={allPhotosFiles}
+              kind="photo"
+              onOpenItem={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
                 onOpenPhoto(item, playlist, idx)
               }
               randomSeed={shuffleTrigger}
@@ -1238,11 +1238,12 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
       if (viewTab === 2 && viewSub === 'Featured') {
         return (
-          <div className="w-full h-full flex items-center justify-start overflow-hidden">
-            <HomepageSlidingShorts
-              shorts={allShortsFiles}
+          <div className="w-full h-full flex items-center justify-center overflow-hidden">
+            <CenterTrioShowcase
+              items={allShortsFiles}
+              kind="short"
               randomSeed={shuffleTrigger}
-              onOpenShort={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
+              onOpenItem={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
                 onOpenShort(item, playlist, idx, 'Shorts')
               }
             />
@@ -1265,11 +1266,12 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
       if (viewTab === 4 && viewSub === 'Featured') {
         return (
-          <div className="w-full h-full flex items-center justify-start overflow-hidden">
-            <BandhobiSlidingFeaturedPhotos
-              photos={activeBandhobiList}
+          <div className="w-full h-full flex items-center justify-center overflow-hidden">
+            <CenterTrioShowcase
+              items={activeBandhobiList}
+              kind="photo"
               randomSeed={shuffleTrigger}
-              onOpenPhoto={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
+              onOpenItem={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
                 onOpenPhoto(item, playlist, idx)
               }
             />
@@ -1382,11 +1384,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         randomSeed={shuffleTrigger}
         showTheater={!searchState.isActive && currentSubfolder === 'Featured' && tabIndex !== 3}
         isStaticMode={isPortrait || tabIndex === 2 || tabIndex === 3}
-        theaterZIndex={
-          !isPortrait && !searchState.isActive && currentSubfolder === 'Featured' && (tabIndex === 1 || tabIndex === 2 || tabIndex === 4)
-            ? 15
-            : 2
-        }
+        compactSideMode={!isPortrait && (tabIndex === 1 || tabIndex === 2 || tabIndex === 4)}
+        theaterZIndex={2}
         isPaused={isModalOpen}
       />
 
