@@ -1736,9 +1736,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                     }}
                     className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pt-[76px] pb-6"
                   >
-                    <div className="w-full flex flex-col gap-3">
+                    <div className="w-full min-h-full flex flex-col gap-3">
                       {secs.length === 0 ? (
-                        <div className="w-full py-28 text-center text-[11px] tracking-[0.2em] uppercase text-[#64748b]">
+                        <div className="w-full flex-1 flex items-center justify-center py-20 text-center text-[11px] tracking-[0.2em] uppercase text-[#64748b]">
                           {tIdx === 0 ? '// NO CACHED MEDIA YET' : '// NO MEDIA FOUND'}
                         </div>
                       ) : (
@@ -1773,36 +1773,44 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                         ))
                       )}
 
-                      {/* Portrait Page-End Footer (Logo + Home-only + APP / CLEAR CACHE) */}
-                      <footer className="w-full py-6 px-3 flex flex-wrap items-center justify-center gap-4">
+                      {/* Portrait Page-End Footer (Bottom Left: + APP, Bottom Middle: Styled Logo, Bottom Right: CLEAR CACHE) */}
+                      <footer className="w-full mt-auto pt-6 pb-2 px-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                        <div className="justify-self-start">
+                          {tIdx === 0 && !appStandalone && (
+                            <button
+                              type="button"
+                              onClick={() => { hapticLight(); setIsInstallDialogOpen(true); }}
+                              className="font-firjar text-[11px] text-[#38bdf8] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
+                            >
+                              + APP
+                            </button>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() => {
                             if (tabIndex === 0) portraitPaneRefs.current[0]?.scrollTo({ top: 0, behavior: 'smooth' });
                             else switchTab(0);
                           }}
-                          className="bg-transparent border-0 outline-none p-0 cursor-pointer"
+                          className="justify-self-center inline-flex items-center gap-2 bg-transparent border-0 outline-none p-0 cursor-pointer"
                         >
-                          <span className="sarwarfx-logo-text text-[13px]">SARWARFX</span>
+                          <span className="w-6 h-[1px] bg-gradient-to-r from-transparent via-[#0071e3]/70 to-[#38bdf8]/70" />
+                          <span className="w-1 h-1 bg-[#38bdf8]" />
+                          <span className="sarwarfx-logo-text text-[12px] tracking-[0.34em] pl-[0.34em]">SARWARFX</span>
+                          <span className="w-1 h-1 bg-[#38bdf8]" />
+                          <span className="w-6 h-[1px] bg-gradient-to-l from-transparent via-[#0071e3]/70 to-[#38bdf8]/70" />
                         </button>
-                        {tIdx === 0 && !appStandalone && (
-                          <button
-                            type="button"
-                            onClick={() => { hapticLight(); setIsInstallDialogOpen(true); }}
-                            className="font-firjar text-[11px] text-[#38bdf8] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
-                          >
-                            + APP
-                          </button>
-                        )}
-                        {tIdx === 0 && (cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0) && (
-                          <button
-                            type="button"
-                            onClick={() => { hapticMedium(); setIsClearConfirmOpen(true); }}
-                            className="font-firjar text-[11px] text-[#ef4444] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
-                          >
-                            CLEAR CACHE
-                          </button>
-                        )}
+                        <div className="justify-self-end">
+                          {tIdx === 0 && (cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0) && (
+                            <button
+                              type="button"
+                              onClick={() => { hapticMedium(); setIsClearConfirmOpen(true); }}
+                              className="font-firjar text-[11px] text-[#ef4444] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
+                            >
+                              CLEAR CACHE
+                            </button>
+                          )}
+                        </div>
                       </footer>
                     </div>
                   </div>
