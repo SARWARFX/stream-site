@@ -83,7 +83,7 @@ export async function onRequestPost(context) {
   const ALL_IDS = Object.keys(MODEL_MAP);
   const targets = Array.isArray(body.targets) && body.targets.length
     ? body.targets.filter((t) => ALL_IDS.includes(t))
-    : ["gptoss120", "qwen38", "gemma4", "granite4", "llama33"];
+    : ["gptoss120", "gemma4", "llama33", "granite4", "mistral"];
   const histories = body.histories || {};
 
   const toOpenAiMsgs = (hist, userText) => {

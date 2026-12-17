@@ -582,22 +582,22 @@ function buildOfflineHtml() {
       var LAB_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" stroke="#64748b" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#64748b"/></svg>';
       var MODELS=[
         {id:"gptoss120",name:"GPT-OSS 120B",maker:"OpenAI",makerLogo:OPENAI_LOGO,logo:OPENAI_LOGO},
-        {id:"qwen38",name:"Qwen 3.8 27B",maker:"Alibaba",makerLogo:QWEN_LOGO,logo:QWEN_LOGO},
         {id:"gemma4",name:"Gemma 4 26B",maker:"Google",makerLogo:GOOGLE_LOGO,logo:GOOGLE_LOGO},
-        {id:"granite4",name:"Granite 4.0",maker:"IBM",makerLogo:IBM_LOGO,logo:IBM_LOGO},
         {id:"llama33",name:"Llama 3.3",maker:"Meta",makerLogo:META_LOGO,logo:META_LOGO},
+        {id:"granite4",name:"Granite 4.0",maker:"IBM",makerLogo:IBM_LOGO,logo:IBM_LOGO},
+        {id:"mistral",name:"Mistral Small",maker:"Mistral AI",makerLogo:MISTRAL_LOGO,logo:MISTRAL_LOGO},
+        {id:"qwen38",name:"Qwen 3.8 27B",maker:"Alibaba",makerLogo:QWEN_LOGO,logo:QWEN_LOGO},
+        {id:"qwencoder",name:"Qwen 2.5 Coder",maker:"Alibaba",makerLogo:QWEN_LOGO,logo:QWEN_LOGO},
         {id:"gptoss20",name:"GPT-OSS 20B",maker:"OpenAI",makerLogo:OPENAI_LOGO,logo:OPENAI_LOGO},
         {id:"llama4",name:"Llama 4 Scout",maker:"Meta",makerLogo:META_LOGO,logo:META_LOGO},
         {id:"llama32v",name:"Llama 3.2 Vision",maker:"Meta",makerLogo:META_LOGO,logo:META_LOGO},
-        {id:"mistral",name:"Mistral Small",maker:"Mistral AI",makerLogo:MISTRAL_LOGO,logo:MISTRAL_LOGO},
         {id:"mistral7b",name:"Mistral 7B LoRA",maker:"Mistral AI",makerLogo:MISTRAL_LOGO,logo:MISTRAL_LOGO},
-        {id:"qwencoder",name:"Qwen 2.5 Coder",maker:"Alibaba",makerLogo:QWEN_LOGO,logo:QWEN_LOGO},
         {id:"glm47",name:"GLM 4.7 Flash",maker:"Z.ai",makerLogo:ZAI_LOGO,logo:ZAI_LOGO},
         {id:"sealion4",name:"SEA-LION v4",maker:"AI Singapore",makerLogo:LAB_LOGO,logo:LAB_LOGO},
         {id:"eurollm",name:"EuroLLM 9B",maker:"Utter Project",makerLogo:LAB_LOGO,logo:LAB_LOGO},
         {id:"apertus",name:"Apertus 8B",maker:"Swiss AI",makerLogo:LAB_LOGO,logo:LAB_LOGO}
       ];
-      var slots=["gptoss120","qwen38","gemma4","granite4","llama33"];
+      var slots=["gptoss120","gemma4","llama33","granite4","mistral"];
       var aiHistories=[[],[],[],[],[]];
       var aiAtts={master:null,0:null,1:null,2:null,3:null,4:null};
       var activeMobAi=0,activeRec=null,vvOverlay=null;
