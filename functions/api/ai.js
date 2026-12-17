@@ -94,75 +94,67 @@ export async function onRequestPost(context) {
   }
 
   async function runGemini(hist) {
-    const key = env.GEMINI_API_KEY;
-    if (key) {
-      const contents = (Array.isArray(hist) ? hist.slice(-10) : []).map((m) => ({
-        role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: String(m.content || "") }],
-      }));
-      const parts = [];
-      if (prompt) parts.push({ text: prompt });
-      if (imageBase64) parts.push({ inlineData: { mimeType: imageMime, data: imageBase64 } });
-      contents.push({ role: "user", parts });
+    const key = (env.GEMINI_API_KEY || "").trim();
+    if (!key) throw new Error("GEMINI_API_KEY missing in env");
+    const contents = (Array.isArray(hist) ? hist.slice(-10) : []).map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: String(m.content || "") }],
+    }));
+    const parts = [];
+    if (prompt) parts.push({ text: prompt });
+    if (imageBase64) parts.push({ inlineData: { mimeType: imageMime, data: imageBase64 } });
+    contents.push({ role: "user", parts });
 
-      for (const model of ["gemini-2.5-flash", "gemini-2.0-flash-lite"]) {
-        const r = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents }),
-          }
-        );
-        if (r.ok) {
-          const d = await r.json();
-          const txt = d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
-          if (txt) return { text: txt, provider: model === "gemini-2.5-flash" ? "Gemini 2.5 Flash" : "Gemini 2.0 Lite" };
+    let lastErr = "Gemini request failed";
+    for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents }),
         }
+      );
+      const raw = await r.text().catch(() => "");
+      if (r.ok) {
+        try {
+          const d = JSON.parse(raw);
+          const txt = d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
+          if (txt) return { text: txt, provider: model === "gemini-2.5-flash" ? "Gemini 2.5 Flash" : "Gemini 2.0 Flash" };
+        } catch {}
       }
+      lastErr = `Gemini (${model}) HTTP ${r.status}: ${raw.slice(0, 140)}`;
     }
-    return runWorkersModel("@cf/google/gemma-3-12b-it", hist, "Gemma 3 (Cloudflare)");
+    throw new Error(lastErr);
   }
 
   async function runGroq(hist) {
-    if (env.GROQ_API_KEY) {
-      try {
-        const msgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
-        const model = imageBase64 ? "meta-llama/llama-4-scout-17b-16e-instruct" : "llama-3.3-70b-versatile";
-        const text = await callOpenAiCompat("https://api.groq.com/openai/v1/chat/completions", env.GROQ_API_KEY, model, msgs);
-        return { text, provider: "Groq Llama" };
-      } catch {}
-    }
-    if (env.SAMBANOVA_API_KEY) {
-      try {
-        const plainMsgs = toOpenAiMsgs(hist, prompt || "User attached an image.", "", "");
-        const text = await callOpenAiCompat("https://api.sambanova.ai/v1/chat/completions", env.SAMBANOVA_API_KEY, "Meta-Llama-3.3-70B-Instruct", plainMsgs);
-        return { text, provider: "SambaNova Llama" };
-      } catch {}
-    }
-    return runWorkersModel("@cf/meta/llama-3.3-70b-instruct-fp8-fast", hist, "Llama 3.3 (Cloudflare)");
+    const key = (env.GROQ_API_KEY || "").trim();
+    if (!key) throw new Error("GROQ_API_KEY missing in env");
+    const msgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
+    const model = imageBase64 ? "meta-llama/llama-4-scout-17b-16e-instruct" : "llama-3.3-70b-versatile";
+    const text = await callOpenAiCompat("https://api.groq.com/openai/v1/chat/completions", key, model, msgs);
+    return { text, provider: "Groq Llama" };
   }
 
   async function runDeepSeek(hist) {
-    if (env.OPENROUTER_API_KEY) {
+    const key = (env.OPENROUTER_API_KEY || "").trim();
+    if (key) {
       const msgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
       const orHeaders = { "HTTP-Referer": "https://streaming-site.pages.dev", "X-Title": "SARWARFX AI Arena" };
       const orModels = imageBase64 ? ["google/gemma-3-27b-it:free"] : ["deepseek/deepseek-r1:free", "openrouter/free"];
+      let lastErr = "OpenRouter failed";
       for (const m of orModels) {
         try {
-          const text = await callOpenAiCompat("https://openrouter.ai/api/v1/chat/completions", env.OPENROUTER_API_KEY, m, msgs, orHeaders);
+          const text = await callOpenAiCompat("https://openrouter.ai/api/v1/chat/completions", key, m, msgs, orHeaders);
           return { text, provider: m.includes("deepseek") ? "DeepSeek R1" : "OpenRouter Free" };
-        } catch {}
+        } catch (e) {
+          lastErr = `OpenRouter (${m}): ${e.message}`;
+        }
       }
+      throw new Error(lastErr);
     }
-    if (env.GITHUB_TOKEN) {
-      try {
-        const ghMsgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
-        const text = await callOpenAiCompat("https://models.github.ai/inference/chat/completions", env.GITHUB_TOKEN, "openai/gpt-4o-mini", ghMsgs);
-        return { text, provider: "GitHub GPT-4o" };
-      } catch {}
-    }
-    return runWorkersModel("@cf/deepseek-ai/deepseek-r1-distill-qwen-32b", hist, "DeepSeek R1 (Cloudflare)");
+    return runWorkersModel("@cf/qwen/qwq-32b", hist, "QwQ 32B (Cloudflare)");
   }
 
   async function runCloudflare(hist) {
@@ -170,25 +162,19 @@ export async function onRequestPost(context) {
   }
 
   async function runSambaNova(hist) {
-    if (env.SAMBANOVA_API_KEY) {
-      try {
-        const plainMsgs = toOpenAiMsgs(hist, prompt || "User sent an attachment.", "", "");
-        const text = await callOpenAiCompat("https://api.sambanova.ai/v1/chat/completions", env.SAMBANOVA_API_KEY, "Meta-Llama-3.3-70B-Instruct", plainMsgs);
-        return { text, provider: "SambaNova" };
-      } catch {}
-    }
-    return runWorkersModel("@cf/meta/llama-3.3-70b-instruct-fp8-fast", hist, "Llama 3.3 (Cloudflare)");
+    const key = (env.SAMBANOVA_API_KEY || "").trim();
+    if (!key) throw new Error("SAMBANOVA_API_KEY missing in env");
+    const plainMsgs = toOpenAiMsgs(hist, prompt || "User sent an attachment.", "", "");
+    const text = await callOpenAiCompat("https://api.sambanova.ai/v1/chat/completions", key, "Meta-Llama-3.3-70B-Instruct", plainMsgs);
+    return { text, provider: "SambaNova" };
   }
 
   async function runGithub(hist) {
-    if (env.GITHUB_TOKEN) {
-      try {
-        const ghMsgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
-        const text = await callOpenAiCompat("https://models.github.ai/inference/chat/completions", env.GITHUB_TOKEN, "openai/gpt-4o-mini", ghMsgs);
-        return { text, provider: "GitHub GPT-4o" };
-      } catch {}
-    }
-    return runWorkersModel("@cf/qwen/qwen2.5-72b-instruct", hist, "Qwen 72B (Cloudflare)");
+    const key = (env.GITHUB_TOKEN || "").trim();
+    if (!key) throw new Error("GITHUB_TOKEN missing in env");
+    const ghMsgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
+    const text = await callOpenAiCompat("https://models.github.ai/inference/chat/completions", key, "openai/gpt-4o-mini", ghMsgs);
+    return { text, provider: "GitHub GPT-4o" };
   }
 
   async function runMistral(hist) {
@@ -196,7 +182,7 @@ export async function onRequestPost(context) {
   }
 
   async function runHf(hist) {
-    return runWorkersModel("@cf/qwen/qwen2.5-72b-instruct", hist, "Qwen 72B (Cloudflare)");
+    return runWorkersModel("@cf/meta/llama-4-scout-17b-16e-instruct", hist, "Llama 4 Scout (Cloudflare)");
   }
 
   const runners = {
