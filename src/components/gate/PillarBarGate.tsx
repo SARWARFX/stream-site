@@ -1154,7 +1154,24 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     (viewTab: number, viewSub: string) => {
       if (viewTab === 0) {
         if (viewSub === 'Featured') {
-          return null;
+          const allCached = [...cachedPhotos, ...cachedShorts, ...cachedClips];
+          if (allCached.length === 0) return null;
+          return (
+            <div className="w-full h-full flex items-center justify-start overflow-hidden">
+              <PhotographsSlidingFeatured
+                photos={allCached}
+                onOpenPhoto={(item: StageMediaItem) => {
+                  const sIdx = cachedShorts.indexOf(item);
+                  if (sIdx !== -1) { onOpenShort(item, cachedShorts, sIdx, 'Cached'); return; }
+                  const cIdx = cachedClips.indexOf(item);
+                  if (cIdx !== -1) { onOpenVideo(item, cachedClips); return; }
+                  const pIdx = cachedPhotos.indexOf(item);
+                  onOpenPhoto(item, cachedPhotos, pIdx !== -1 ? pIdx : 0);
+                }}
+                randomSeed={shuffleTrigger}
+              />
+            </div>
+          );
         }
 
         // Homepage Cached Subfolder Pages: Photographs, Shorts, Video Clips
