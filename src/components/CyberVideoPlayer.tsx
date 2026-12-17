@@ -346,29 +346,28 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const isDraggingProgress = useRef(false);
   const isVerticalScrubbingRef = useRef(false);
 
-  // Auto-hide HUD on inactivity (3 seconds) everywhere EXCEPT desktop non-fullscreen (even when paused)
+  // Auto-hide HUD on inactivity (3 seconds) ONLY when in fullscreen
   const resetHudTimer = useCallback(() => {
     setShowHud(true);
     if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
-    const shouldAutoHide = isFullscreen || !isDesktop;
-    if (!shouldAutoHide) return;
+    if (!isFullscreen) return;
     if (showSpeedMenu || isVerticalScrubbingRef.current || isDraggingProgress.current) return;
     hudTimerRef.current = window.setTimeout(() => {
       setShowHud(false);
       setShowSpeedMenu(false);
     }, 3000);
-  }, [isFullscreen, isDesktop, showSpeedMenu]);
+  }, [isFullscreen, showSpeedMenu]);
 
-  // Keep desktop non-fullscreen always visible; start auto-hide countdown everywhere else (including desktop fullscreen)
+  // Keep non-fullscreen controls always visible; auto-hide only in fullscreen
   useEffect(() => {
     if (!isOpen) return;
-    if (isDesktop && !isFullscreen) {
+    if (!isFullscreen) {
       if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
       setShowHud(true);
     } else {
       resetHudTimer();
     }
-  }, [isOpen, isDesktop, isFullscreen, resetHudTimer]);
+  }, [isOpen, isFullscreen, resetHudTimer]);
 
   // Robust Playback Speed Application Engine
   const applyPlaybackSpeed = useCallback((speed: number) => {
