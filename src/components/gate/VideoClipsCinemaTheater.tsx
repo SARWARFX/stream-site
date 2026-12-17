@@ -684,11 +684,11 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
             if (isVertical) {
               const posY = dir * tier.centerPos;
               const rotX = dir * tier.rotDeg;
-              transformStyle = `translateY(${posY}px) rotateX(${rotX}deg) translateZ(${tier.zPos}px) scale(1)`;
+              transformStyle = `translateY(${posY}px) translateZ(${tier.zPos}px) rotateX(${rotX}deg)`;
             } else {
               const posX = dir * tier.centerPos;
               const rotY = dir * -tier.rotDeg;
-              transformStyle = `translateX(${posX}px) rotateY(${rotY}deg) translateZ(${tier.zPos}px) scale(1)`;
+              transformStyle = `translateX(${posX}px) translateZ(${tier.zPos}px) rotateY(${rotY}deg)`;
             }
           }
 
