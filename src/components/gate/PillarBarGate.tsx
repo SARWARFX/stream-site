@@ -16,7 +16,6 @@ import { BufferedMediaGrid } from './BufferedMediaGrid';
 import { LivingMediaCard } from './LivingMediaCard';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
 import { HomepageCachedFeatured } from './HomepageCachedFeatured';
-import { PhotographsSlidingFeatured } from './PhotographsSlidingFeatured';
 import { VideoClipsCinemaTheater } from './VideoClipsCinemaTheater';
 import { CenterTrioShowcase } from './CenterTrioShowcase';
 import { AdminControlModal } from './AdminControlModal';
@@ -1186,10 +1185,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           const allCached = [...cachedPhotos, ...cachedShorts, ...cachedClips];
           if (allCached.length === 0) return null;
           return (
-            <div className="w-full h-full flex items-center justify-start overflow-hidden">
-              <PhotographsSlidingFeatured
-                photos={allCached}
-                onOpenPhoto={(item: StageMediaItem) => {
+            <div className="w-full h-full flex items-center justify-center overflow-hidden">
+              <CenterTrioShowcase
+                items={allCached}
+                kind="photo"
+                onOpenItem={(item: StageMediaItem) => {
                   const sIdx = cachedShorts.indexOf(item);
                   if (sIdx !== -1) { onOpenShort(item, cachedShorts, sIdx, 'Cached'); return; }
                   const cIdx = cachedClips.indexOf(item);
@@ -1413,7 +1413,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         randomSeed={shuffleTrigger}
         showTheater={!searchState.isActive && currentSubfolder === 'Featured' && tabIndex !== 3}
         isStaticMode={isPortrait || tabIndex === 2 || tabIndex === 3}
-        compactSideMode={!isPortrait && (tabIndex === 1 || tabIndex === 2 || tabIndex === 4)}
+        compactSideMode={!isPortrait && tabIndex !== 3}
         theaterZIndex={2}
         isPaused={isModalOpen}
       />
