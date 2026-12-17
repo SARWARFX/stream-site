@@ -31,8 +31,9 @@ export async function onRequestPost(context) {
     }
   } catch {}
 
+  const ALL_IDS = ["gemini", "groq", "deepseek", "cf", "sambanova", "github", "mistral", "hf"];
   const targets = Array.isArray(body.targets) && body.targets.length
-    ? body.targets.filter((t) => ["gemini", "groq", "deepseek", "cf"].includes(t))
+    ? body.targets.filter((t) => ALL_IDS.includes(t))
     : ["gemini", "groq", "deepseek", "cf"];
   const histories = body.histories || {};
 
@@ -164,7 +165,41 @@ export async function onRequestPost(context) {
     throw new Error("Workers AI / Mistral / HF quota reached");
   }
 
-  const runners = { gemini: runGemini, groq: runGroq, deepseek: runDeepSeek, cf: runCloudflare };
+  async function runSambaNova(hist) {
+    const plainMsgs = toOpenAiMsgs(hist, prompt || "User sent an attachment.", "", "");
+    const text = await callOpenAiCompat("https://api.sambanova.ai/v1/chat/completions", env.SAMBANOVA_API_KEY, "Meta-Llama-3.3-70B-Instruct", plainMsgs);
+    return { text, provider: "SambaNova" };
+  }
+
+  async function runGithub(hist) {
+    const ghMsgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
+    const text = await callOpenAiCompat("https://models.github.ai/inference/chat/completions", env.GITHUB_TOKEN, "openai/gpt-4o-mini", ghMsgs);
+    return { text, provider: "GitHub GPT-4o" };
+  }
+
+  async function runMistral(hist) {
+    const mModel = imageBase64 ? "pixtral-12b-2409" : "mistral-small-latest";
+    const mMsgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
+    const text = await callOpenAiCompat("https://api.mistral.ai/v1/chat/completions", env.MISTRAL_API_KEY, mModel, mMsgs);
+    return { text, provider: "Mistral" };
+  }
+
+  async function runHf(hist) {
+    const plainMsgs = toOpenAiMsgs(hist, prompt || "User sent an attachment.", "", "");
+    const text = await callOpenAiCompat("https://router.huggingface.co/v1/chat/completions", env.HF_INFERENCE_TOKEN, "Qwen/Qwen2.5-72B-Instruct", plainMsgs);
+    return { text, provider: "HF Qwen 72B" };
+  }
+
+  const runners = {
+    gemini: runGemini,
+    groq: runGroq,
+    deepseek: runDeepSeek,
+    cf: runCloudflare,
+    sambanova: runSambaNova,
+    github: runGithub,
+    mistral: runMistral,
+    hf: runHf,
+  };
   const settled = await Promise.allSettled(targets.map((id) => runners[id](histories[id] || [])));
 
   const results = {};
