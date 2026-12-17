@@ -23,7 +23,6 @@ import { NetworkStatusDialog } from './components/common/NetworkStatusDialog';
 import { BatteryStatusDialog } from './components/common/BatteryStatusDialog';
 import { CinematicBackdropCanvas } from './components/gate/CinematicBackdropCanvas';
 import { PillarBarGate } from './components/gate/PillarBarGate';
-import { StartScreenOverlay } from './components/gate/StartScreenOverlay';
 import {
   ACTIVE_INTERFACE,
   ENABLE_CSPR_SHOWCASE,
@@ -784,9 +783,6 @@ function App() {
       className="relative w-full min-h-[100dvh] overflow-x-clip select-none text-white bg-transparent"
       style={{ isolation: 'isolate' }}
     >
-      {/* Option 4 Start / Restart Screen Animation */}
-      <StartScreenOverlay />
-
       {/* Universal Animated Graphical Background (Entire Website) */}
       <CinematicBackdropCanvas isPaused={theaterState.isOpen} />
 

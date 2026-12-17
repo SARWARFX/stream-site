@@ -485,33 +485,6 @@ function buildOfflineHtml() {
           <button type="submit" class="btn" id="verify-btn">AUTHENTICATE</button>
         </div>
       </form>
-      <div id="gate-upload-panel" style="display:none;flex-direction:column;gap:10px;">
-        <div class="top-actions">
-          <span class="ok-lbl">VAULT // AUTHENTICATED</span>
-          <div class="top-btns">
-            <button type="button" class="btn-visit" id="visit-site-btn">Visit Site</button>
-            <button type="button" class="btn-out" id="gate-signout-local-btn" title="Sign out this browser session only">Sign out this session</button>
-            <button type="button" class="btn-out" id="gate-signout-btn" title="Sign out and revoke all signed-in devices">Sign out everywhere</button>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#38bdf8;">
-          <span>DIRECT UPLOAD</span>
-          <button type="button" id="gate-refresh-folders" style="background:none;border:none;color:#38bdf8;font-size:11px;cursor:pointer;">Refresh</button>
-        </div>
-        <div class="up-row">
-          <select id="up-tab-sel" class="up-sel" aria-label="Category"></select>
-          <select id="up-page-sel" class="up-sel" aria-label="Folder"></select>
-        </div>
-        <input type="text" id="up-batch-name" class="field" placeholder="Optional batch rename (e.g. Jacqueline)" style="padding:8px 10px;font-size:11.5px;">
-        <label class="up-drop">
-          <input type="file" id="up-files-in" multiple accept="image/*,video/*" style="display:none;">
-          <span id="up-files-lbl">Tap to select Photos or Videos</span>
-        </label>
-        <div class="up-meta" id="up-meta" style="display:none;"><span id="up-bytes"></span><span id="up-speed"></span></div>
-        <button type="button" class="up-btn" id="up-start-btn" disabled><span class="up-fill" id="up-fill"></span><span class="up-txt" id="up-btn-txt">UPLOAD DIRECTLY TO HUGGING FACE</span></button>
-        <div class="up-status" id="up-status"></div>
-        <div class="up-results" id="up-results" style="display:none;"></div>
-      </div>
     </div>
   </div>
   <script>
@@ -1032,7 +1005,7 @@ function buildOfflineHtml() {
             return r.json();
           }).then(function(d){
             if(d&&d.token){gateToken=String(d.token);try{sessionStorage.setItem("__sg_tab_token",gateToken);}catch(ex){}}
-            showUploadPanel();
+            window.location.reload();
           }).catch(function(err){
             errEl.textContent=err.message||"Access denied.";
             verifyBtn.disabled=false;verifyBtn.textContent="AUTHENTICATE";
