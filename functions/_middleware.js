@@ -430,6 +430,7 @@ function buildOfflineHtml() {
   .ai-col{position:relative;display:flex;flex-direction:column;min-height:0;background:rgba(255,255,255,0.84);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(0,0,0,0.07);border-radius:0;box-shadow:0 10px 34px rgba(0,0,0,0.05),0 1px 3px rgba(0,0,0,0.03);opacity:0}
   #intro.has-results .ai-col{animation:colEnter .52s cubic-bezier(.16,1,.3,1) var(--d,0ms) forwards}
   .ai-hdr{position:relative;padding:11px 13px;border-bottom:1px solid rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:space-between}
+  .creator-logo{display:inline-flex;align-items:center;justify-content:center;opacity:0.88;flex-shrink:0}
   .model-pick{display:inline-flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:600;color:#1d1d1f;padding:3px 6px;border-radius:0;transition:background .15s}
   .model-pick:hover{background:rgba(0,0,0,0.04)}
   .model-menu{position:absolute;top:46px;left:10px;right:10px;z-index:60;background:rgba(255,255,255,0.98);backdrop-filter:blur(24px);border:1px solid rgba(0,0,0,0.08);border-radius:0;padding:6px;box-shadow:0 18px 45px rgba(0,0,0,0.14);display:none;flex-direction:column;gap:2px}
@@ -554,11 +555,14 @@ function buildOfflineHtml() {
       var veilSearchForm=document.getElementById("veil-search-form");
       var veilSearchInp=document.getElementById("veil-search-inp");
       var veilResults=document.getElementById("veil-results");
+      var META_LOGO='<svg width="20" height="14" viewBox="0 0 28 18" fill="none"><path d="M8.5 3.5C5.2 3.5 2.5 6.8 2.5 10.2C2.5 12.8 4.1 14.5 6.2 14.5C8.5 14.5 10.4 12.1 14 7.6C17.6 12.1 19.5 14.5 21.8 14.5C23.9 14.5 25.5 12.8 25.5 10.2C25.5 6.8 22.8 3.5 19.5 3.5C17.2 3.5 15.5 5.4 14 7.6C12.5 5.4 10.8 3.5 8.5 3.5Z" stroke="#0668E1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var MISTRAL_LOGO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="4" height="4" fill="#FA520F"/><rect x="17" y="4" width="4" height="4" fill="#FA520F"/><rect x="3" y="10" width="8" height="4" fill="#F24E1E"/><rect x="13" y="10" width="8" height="4" fill="#F24E1E"/><rect x="3" y="16" width="18" height="4" fill="#D93814"/></svg>';
+      var IBM_LOGO='<svg width="26" height="12" viewBox="0 0 52 22" fill="#0F62FE"><rect x="1" y="2" width="10" height="2.2"/><rect x="1" y="6" width="10" height="2.2"/><rect x="3.5" y="10" width="5" height="2.2"/><rect x="3.5" y="14" width="5" height="2.2"/><rect x="1" y="18" width="10" height="2.2"/><rect x="14" y="2" width="14" height="2.2"/><rect x="14" y="6" width="14" height="2.2"/><rect x="16" y="10" width="11" height="2.2"/><rect x="16" y="14" width="11" height="2.2"/><rect x="14" y="18" width="14" height="2.2"/><rect x="31" y="2" width="6" height="2.2"/><rect x="44" y="2" width="6" height="2.2"/><rect x="31" y="6" width="8" height="2.2"/><rect x="42" y="6" width="8" height="2.2"/><rect x="33" y="10" width="15" height="2.2"/><rect x="33" y="14" width="15" height="2.2"/><rect x="31" y="18" width="6" height="2.2"/><rect x="44" y="18" width="6" height="2.2"/></svg>';
       var MODELS=[
-        {id:"llama33",name:"Llama 3.3",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.5 18H7a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.3 9a3.5 3.5 0 0 1 .2 9z" fill="#f59e0b"/></svg>'},
-        {id:"mistral",name:"Mistral Small",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="4" height="4" fill="#f97316"/><rect x="17" y="4" width="4" height="4" fill="#f97316"/><rect x="3" y="10" width="8" height="4" fill="#ea580c"/><rect x="13" y="10" width="8" height="4" fill="#ea580c"/><rect x="3" y="16" width="18" height="4" fill="#c2410c"/></svg>'},
-        {id:"llama4",name:"Llama 4 Scout",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#0071e3" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="#0071e3"/></svg>'},
-        {id:"granite4",name:"Granite 4.0",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.4 7.5 16.5 11.6 22 12C16.5 12.4 12.4 16.5 12 22C11.6 16.5 7.5 12.4 2 12C7.5 11.6 11.6 7.5 12 2Z" fill="#4f46e5"/></svg>'}
+        {id:"llama33",name:"Llama 3.3",maker:"Meta",makerLogo:META_LOGO,logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.5 18H7a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.3 9a3.5 3.5 0 0 1 .2 9z" fill="#f59e0b"/></svg>'},
+        {id:"mistral",name:"Mistral Small",maker:"Mistral AI",makerLogo:MISTRAL_LOGO,logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="4" height="4" fill="#f97316"/><rect x="17" y="4" width="4" height="4" fill="#f97316"/><rect x="3" y="10" width="8" height="4" fill="#ea580c"/><rect x="13" y="10" width="8" height="4" fill="#ea580c"/><rect x="3" y="16" width="18" height="4" fill="#c2410c"/></svg>'},
+        {id:"llama4",name:"Llama 4 Scout",maker:"Meta",makerLogo:META_LOGO,logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#0071e3" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="#0071e3"/></svg>'},
+        {id:"granite4",name:"Granite 4.0",maker:"IBM",makerLogo:IBM_LOGO,logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.4 7.5 16.5 11.6 22 12C16.5 12.4 12.4 16.5 12 22C11.6 16.5 7.5 12.4 2 12C7.5 11.6 11.6 7.5 12 2Z" fill="#4f46e5"/></svg>'}
       ];
       var slots=["llama33","mistral","llama4","granite4"];
       var aiHistories=[[],[],[],[]];
@@ -676,7 +680,7 @@ function buildOfflineHtml() {
         var hdr=document.getElementById("hdr-"+sIdx);
         if(!hdr)return;
         var m=getM(slots[sIdx]);
-        hdr.innerHTML='<div class="model-pick" style="cursor:default">'+m.logo+'<span>'+m.name+'</span></div>';
+        hdr.innerHTML='<div class="model-pick" style="cursor:default">'+m.logo+'<span>'+m.name+'</span></div><span class="creator-logo" title="Created by '+m.maker+'">'+m.makerLogo+'</span>';
       }
 
       if(aiTabsEl&&aiArenaEl){
