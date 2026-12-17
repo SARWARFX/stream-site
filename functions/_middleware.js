@@ -553,16 +553,12 @@ function buildOfflineHtml() {
       var veilSearchInp=document.getElementById("veil-search-inp");
       var veilResults=document.getElementById("veil-results");
       var MODELS=[
-        {id:"gemini",name:"Gemini 2.5 Flash",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.4 7.5 16.5 11.6 22 12C16.5 12.4 12.4 16.5 12 22C11.6 16.5 7.5 12.4 2 12C7.5 11.6 11.6 7.5 12 2Z" fill="#0071e3"/></svg>'},
-        {id:"groq",name:"Groq Llama 3.3",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#f97316" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="#f97316"/></svg>'},
-        {id:"deepseek",name:"DeepSeek R1",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 13c2.5-4.5 7-6 11.5-4.5 2.5.8 4.2 2.5 4.5 4.5-1.8-1-4-.8-5.5.5-2 1.8-5.5 2.2-8.5.5L4 13z" fill="#4f46e5"/><circle cx="15" cy="11" r="1.3" fill="#fff"/></svg>'},
-        {id:"cf",name:"Cloudflare",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.5 18H7a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.3 9a3.5 3.5 0 0 1 .2 9z" fill="#f59e0b"/></svg>'},
-        {id:"sambanova",name:"SambaNova Llama",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="12,3 21,19 3,19" stroke="#e11d48" stroke-width="2.2" fill="none"/></svg>'},
-        {id:"github",name:"GitHub GPT-4o",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="#1d1d1f"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.84c.85 0 1.71.11 2.51.34 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .26.18.58.69.48A10 10 0 0 0 12 2z"/></svg>'},
+        {id:"llama33",name:"Llama 3.3",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.5 18H7a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.3 9a3.5 3.5 0 0 1 .2 9z" fill="#f59e0b"/></svg>'},
         {id:"mistral",name:"Mistral Small",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="4" height="4" fill="#f97316"/><rect x="17" y="4" width="4" height="4" fill="#f97316"/><rect x="3" y="10" width="8" height="4" fill="#ea580c"/><rect x="13" y="10" width="8" height="4" fill="#ea580c"/><rect x="3" y="16" width="18" height="4" fill="#c2410c"/></svg>'},
-        {id:"hf",name:"HF Qwen 72B",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#fbbf24"/><circle cx="9" cy="10" r="1.2" fill="#1d1d1f"/><circle cx="15" cy="10" r="1.2" fill="#1d1d1f"/><path d="M8.5 14.5c1 1.5 6 1.5 7 0" stroke="#1d1d1f" stroke-width="1.6" stroke-linecap="round"/></svg>'}
+        {id:"llama4",name:"Llama 4 Scout",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#0071e3" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="#0071e3"/></svg>'},
+        {id:"qwen3",name:"Qwen 3",logo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.4 7.5 16.5 11.6 22 12C16.5 12.4 12.4 16.5 12 22C11.6 16.5 7.5 12.4 2 12C7.5 11.6 11.6 7.5 12 2Z" fill="#4f46e5"/></svg>'}
       ];
-      var slots=["gemini","groq","deepseek","cf"];
+      var slots=["llama33","mistral","llama4","qwen3"];
       var aiHistories=[[],[],[],[]];
       var aiAtts={master:null,0:null,1:null,2:null,3:null};
       var activeMobAi=0,activeRec=null,vvOverlay=null;
@@ -640,29 +636,8 @@ function buildOfflineHtml() {
         var hdr=document.getElementById("hdr-"+sIdx);
         if(!hdr)return;
         var m=getM(slots[sIdx]);
-        var avail=MODELS.filter(function(opt){return slots.indexOf(opt.id)===-1;});
-        hdr.innerHTML='<button type="button" class="model-pick" data-pick="'+sIdx+'">'+m.logo+'<span>'+m.name+'</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#86868b" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></button>'+
-          '<div class="model-menu" id="menu-'+sIdx+'">'+
-            avail.map(function(opt){return '<button type="button" class="m-opt" data-slot="'+sIdx+'" data-mid="'+opt.id+'">'+opt.logo+'<span>'+opt.name+'</span></button>';}).join("")+
-          '</div>';
-        hdr.querySelector("[data-pick]").addEventListener("click",function(ev){
-          ev.stopPropagation();
-          var menu=document.getElementById("menu-"+sIdx);
-          var wasOpen=menu.classList.contains("open");
-          document.querySelectorAll(".model-menu").forEach(function(x){x.classList.remove("open");});
-          if(!wasOpen)menu.classList.add("open");
-        });
-        hdr.querySelectorAll(".m-opt").forEach(function(btn){
-          btn.addEventListener("click",function(ev){
-            ev.stopPropagation();
-            slots[sIdx]=btn.getAttribute("data-mid");
-            document.querySelectorAll(".model-menu").forEach(function(x){x.classList.remove("open");});
-            slots.forEach(function(_,k){renderColHdr(k);});
-            renderTabs();
-          });
-        });
+        hdr.innerHTML='<div class="model-pick" style="cursor:default">'+m.logo+'<span>'+m.name+'</span></div>';
       }
-      document.addEventListener("click",function(){document.querySelectorAll(".model-menu").forEach(function(x){x.classList.remove("open");});});
 
       if(aiTabsEl&&aiArenaEl){
         aiArenaEl.innerHTML=slots.map(function(_,i){
