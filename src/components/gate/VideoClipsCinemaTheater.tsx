@@ -212,7 +212,7 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
             onReady(slotIdx);
           }}
           className="w-full h-full object-fill block"
-          style={{ borderRadius: 0, outline: 'none', border: 'none', objectFit: 'fill', transform: 'translateZ(0) scale(1.02)' }}
+          style={{ borderRadius: 0, outline: 'none', border: 'none', objectFit: 'fill' }}
         />
       ) : (
         <img
@@ -221,7 +221,7 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
           onLoad={() => onReady(slotIdx)}
           onError={() => onReady(slotIdx)}
           className="w-full h-full object-fill block pointer-events-none"
-          style={{ borderRadius: 0, outline: 'none', border: 'none', objectFit: 'fill', transform: 'translateZ(0) scale(1.02)' }}
+          style={{ borderRadius: 0, outline: 'none', border: 'none', objectFit: 'fill' }}
         />
       )}
     </div>
@@ -661,7 +661,6 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
         }`}
         style={{
           perspective: isVertical ? '1100px' : '740px',
-          transformStyle: 'preserve-3d',
           borderRadius: 0,
           outline: 'none',
           border: 'none',
