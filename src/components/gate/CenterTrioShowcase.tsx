@@ -125,14 +125,14 @@ export const CenterTrioShowcase: React.FC<CenterTrioShowcaseProps> = ({
       className="w-full h-full flex items-center justify-center pointer-events-none select-none"
       style={{ perspective: '1100px' }}
     >
-      <div className="flex items-center justify-center gap-3.5 sm:gap-4 pointer-events-auto">
+      <div className="flex items-center justify-center gap-[18px] pointer-events-auto">
         {visibleItems.map((item, i) => {
           const origIdx = items.indexOf(item);
           return (
             <div
               key={`${batchIdx}-${i}-${item.id || item.url || item.name}`}
               onClick={() => onOpenItem(item, items, origIdx !== -1 ? origIdx : i)}
-              className="w-[clamp(138px,13.5vw,215px)] aspect-[9/16] bg-[#0f172a] overflow-hidden relative cursor-pointer shadow-[0_20px_50px_rgba(0,0,0,0.82)]"
+              className="w-[clamp(180px,18vw,270px)] aspect-[9/16] bg-[#0f172a] overflow-hidden relative cursor-pointer shadow-[0_20px_50px_rgba(0,0,0,0.82)]"
               style={getCardStyle(i)}
             >
               <img

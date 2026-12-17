@@ -241,12 +241,12 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
             <section
               className="relative w-full h-[96dvh] flex items-center justify-start pl-0 pointer-events-none"
               style={{
-                transform: 'rotateY(38deg) translateZ(10px)',
+                transform: compactSideMode ? 'rotateY(0deg)' : 'rotateY(38deg) translateZ(10px)',
                 transformOrigin: 'left center',
-                transformStyle: 'preserve-3d',
+                transformStyle: compactSideMode ? 'flat' : 'preserve-3d',
               }}
             >
-              <div className={`relative ${compactSideMode ? 'w-[33%]' : 'w-[46.8%]'} h-[92dvh] overflow-hidden pointer-events-none transition-all duration-300`}>
+              <div className={`relative ${compactSideMode ? 'w-[min(360px,24vw)] aspect-[9/16]' : 'w-[46.8%] h-[92dvh]'} overflow-hidden pointer-events-none transition-all duration-300`}>
                 {effectiveStatic ? (
                   <img
                     src={portraitSrc}
@@ -282,15 +282,15 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
           <section
             ref={reelContainerRef}
             className={`fixed top-[-35dvh] bottom-[-35dvh] ${
-              isPortrait ? 'right-0 w-[54vw] opacity-45' : compactSideMode ? 'right-[1.5vw] w-[31vw]' : 'right-[2vw] w-[46vw]'
+              isPortrait ? 'right-0 w-[54vw] opacity-45' : compactSideMode ? 'right-[1.5vw] w-[min(520px,34vw)]' : 'right-[2vw] w-[46vw]'
             } h-auto overflow-hidden pointer-events-none transition-all duration-300`}
             style={{
               zIndex: theaterZIndex,
-              transform: 'perspective(950px) rotateY(-38deg)',
+              transform: compactSideMode ? 'perspective(950px) rotateY(-70deg)' : 'perspective(950px) rotateY(-38deg)',
               transformOrigin: 'right center',
             }}
           >
-            <div className="sv-home-reel-track w-[78%] ml-auto flex flex-col gap-4">
+            <div className={`sv-home-reel-track ${compactSideMode ? 'w-full' : 'w-[78%]'} ml-auto flex flex-col gap-4`}>
               {reelLoop.map((relPath, idx) => {
                 const thumbPath = `Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`;
                 return (
