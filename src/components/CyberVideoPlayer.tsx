@@ -19,7 +19,7 @@ import { lockToLandscape, unlockOrientation } from '../utils/orientationManager'
 import { useBackButton } from '../utils/backButtonManager';
 import { hapticLight, hapticWarning } from '../utils/hapticsManager';
 import { getGlobalAudioMuted } from '../utils/audioMuteManager';
-import { VIDEO_PATHS } from './gate/HomepageCachedFeatured';
+import { PORTRAIT_BG_PATH, VIDEO_PATHS } from './gate/HomepageCachedFeatured';
 import { getMediaPageUrl, updateBrowserUrl } from '../utils/urlRouter';
 import { acquirePlayerWakeLock, releasePlayerWakeLock } from '../utils/keepAwakeManager';
 import {
@@ -155,14 +155,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const [isTablet, setIsTablet] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024);
   const [isPortrait, setIsPortrait] = useState(() => typeof window !== 'undefined' && window.innerHeight > window.innerWidth);
 
-  const playerWallpaperUrl = useMemo(() => {
-    const pool = [
-      'Photographs/Favorite/webmedia-serial-33.jpg',
-      'Photographs/Favorite/webmedia-serial-36.jpg',
-      'Photographs/Favorite/webmedia-serial-31.jpg',
-    ];
-    return getMediaUrl(`/media/${pool[Math.floor(Math.random() * pool.length)]}`);
-  }, [item?.id, item?.url]);
+  const playerWallpaperUrl = useMemo(() => getMediaUrl(`/media/${PORTRAIT_BG_PATH}`), []);
 
   const playerReelThumbs = useMemo(() => {
     const arr = [...VIDEO_PATHS];

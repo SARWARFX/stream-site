@@ -19,7 +19,7 @@ export interface HomepageCachedFeaturedProps {
 }
 
 const WALLPAPER_PATH = 'Shorts/Older/INDEX_84.mp4';
-const PORTRAIT_BG_PATH = 'Photographs/Favorite/webmedia-serial-33.jpg';
+export const PORTRAIT_BG_PATH = 'Photographs/Favorite/webmedia-serial-33.jpg';
 
 const SLIDESHOW_PATHS = [
   'Photographs/Favorite/webmedia-serial-36.jpg',
