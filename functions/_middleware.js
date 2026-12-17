@@ -419,11 +419,17 @@ function buildOfflineHtml() {
   .ai-tabs::-webkit-scrollbar{display:none}
   .ai-tab{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.82);border:1px solid rgba(0,0,0,0.08);border-radius:0;color:#6e6e73;font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer;white-space:nowrap}
   .ai-tab.active{color:#1d1d1f;border-color:#0071e3;background:#fff;box-shadow:0 4px 12px rgba(0,113,227,0.12)}
-  .ai-arena{width:100%;max-width:1460px;flex:1;min-height:0;display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .ai-arena{width:100%;max-width:1460px;flex:1;min-height:0;display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding-right:34px}
   #intro.has-results .ai-arena{display:grid}
+  .arena-side-brand{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:96;display:none;flex-direction:column;align-items:center;gap:10px;pointer-events:none;user-select:none}
+  #intro.has-results .arena-side-brand{display:flex;animation:introFade .6s ease forwards}
+  .arena-side-brand .asb-line{width:1px;height:36px;background:linear-gradient(180deg,transparent,rgba(0,113,227,0.55),transparent)}
+  .arena-side-brand .asb-dot{width:4px;height:4px;background:#0071e3}
+  .arena-side-brand .asb-txt{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:0.38em;padding-top:0.38em;background:linear-gradient(180deg,#1d1d1f 0%,#0071e3 55%,#1d1d1f 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
   @media (orientation:portrait),(max-width:860px){
     #intro.has-results .ai-tabs{display:flex}
-    #intro.has-results .ai-arena{grid-template-columns:1fr}
+    #intro.has-results .ai-arena{grid-template-columns:1fr;padding-right:0}
+    .arena-side-brand{display:none !important}
     .ai-col{display:none !important}
     .ai-col.mob-active{display:flex !important}
   }
@@ -482,6 +488,7 @@ function buildOfflineHtml() {
 <body>
   <div id="intro">
     <div class="w-wrap"><div class="w">SARWARFX</div></div>
+    <div class="arena-side-brand" aria-hidden="true"><span class="asb-line"></span><span class="asb-dot"></span><span class="asb-txt">SARWARFX</span><span class="asb-dot"></span><span class="asb-line"></span></div>
     <div class="ai-tabs" id="ai-tabs"></div>
     <div class="ai-arena" id="ai-arena"></div>
     <div class="veil-search-wrap" id="veil-search-wrap">
@@ -497,7 +504,7 @@ function buildOfflineHtml() {
       </form>
     </div>
   </div>
-  <div id="cf-turnstile-box" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:12000;"></div>
+  <div id="cf-turnstile-box" style="position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:12000;"></div>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTsLoad" async defer></script>
   <div class="vv-overlay" id="vv-overlay">
     <button type="button" class="vv-close-top" id="vv-close" title="Close (Esc)" aria-label="Close">&#x2715;</button>
