@@ -66,8 +66,8 @@ export async function onRequestPost(context) {
   const MODEL_MAP = {
     gptoss120: ["@cf/openai/gpt-oss-120b", "GPT-OSS 120B"],
     gptoss20: ["@cf/openai/gpt-oss-20b", "GPT-OSS 20B"],
-    deepseekv4: ["@cf/deepseek-ai/deepseek-v4.1-flash-1214", "DeepSeek V4.1"],
-    deepseekv4_1017: ["@cf/deepseek-ai/deepseek-v4.1-flash-1017", "DeepSeek V4.1 (1017)"],
+    qwen38: ["@cf/qwen/qwen3.8-27b", "Qwen 3.8 27B"],
+    qwencoder: ["@cf/qwen/qwen2.5-coder-32b-instruct", "Qwen 2.5 Coder"],
     gemma4: ["@cf/google/gemma-4-26b-a4b-it", "Gemma 4 26B"],
     granite4: ["@cf/ibm-granite/granite-4.0-h-micro", "Granite 4.0"],
     llama33: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "Llama 3.3"],
@@ -75,19 +75,15 @@ export async function onRequestPost(context) {
     llama32v: ["@cf/meta/llama-3.2-11b-vision-instruct", "Llama 3.2 Vision"],
     mistral: ["@cf/mistralai/mistral-small-3.1-24b-instruct", "Mistral Small"],
     mistral7b: ["@cf/mistral/mistral-7b-instruct-v0.2-lora", "Mistral 7B"],
-    qwen38: ["@cf/qwen/qwen3.8-27b", "Qwen 3.8 27B"],
-    qwencoder: ["@cf/qwen/qwen2.5-coder-32b-instruct", "Qwen 2.5 Coder"],
-    glm53: ["@cf/zai-org/glm-5.3", "GLM 5.3"],
     glm47: ["@cf/zai-org/glm-4.7-flash", "GLM 4.7 Flash"],
     sealion4: ["@cf/aisingapore/gemma-sea-lion-v4-27b-it", "SEA-LION v4"],
     eurollm: ["@cf/utter-project/eurollm-9b-it", "EuroLLM 9B"],
     apertus: ["@cf/swiss-ai/apertus-v1.5-8b", "Apertus 8B"],
-    inkling2: ["@cf/thinkingmachines/inkling-2-small", "Inkling 2"],
   };
   const ALL_IDS = Object.keys(MODEL_MAP);
   const targets = Array.isArray(body.targets) && body.targets.length
     ? body.targets.filter((t) => ALL_IDS.includes(t))
-    : ["gptoss120", "deepseekv4", "gemma4", "granite4", "llama33"];
+    : ["gptoss120", "qwen38", "gemma4", "granite4", "llama33"];
   const histories = body.histories || {};
 
   const toOpenAiMsgs = (hist, userText) => {
@@ -107,13 +103,13 @@ export async function onRequestPost(context) {
       ? { input: plainMsgs.map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`).join("\n\n") }
       : { messages: plainMsgs };
     const res = await env.AI.run(modelId, payload);
-    const txt =
-      res?.response ||
-      res?.output_text ||
-      res?.choices?.[0]?.message?.content ||
-      (Array.isArray(res?.output)
-        ? res.output.flatMap((o) => (Array.isArray(o?.content) ? o.content : [])).map((c) => c?.text || "").join("")
-        : "");
+    let outTxt = "";
+    if (Array.isArray(res?.output)) {
+      const msgItems = res.output.filter((o) => o?.type === "message");
+      const src = msgItems.length ? msgItems : res.output;
+      outTxt = src.flatMap((o) => (Array.isArray(o?.content) ? o.content : [])).map((c) => c?.text || "").join("");
+    }
+    const txt = res?.response || res?.output_text || res?.choices?.[0]?.message?.content || outTxt;
     if (!txt) throw new Error("Empty Workers AI response");
     return { text: String(txt).trim(), provider: label };
   }
