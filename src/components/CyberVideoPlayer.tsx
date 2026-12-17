@@ -1282,7 +1282,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
       {/* 1b. Standing Wallpaper & Video Reel Thumbnails behind Video (z-20) on all screens */}
       {!isFullscreen && (
         <>
-          <style>{`@keyframes svWallDown{0%{transform:translateY(-50%)}100%{transform:translateY(0%)}}`}</style>
+          <style>{`@keyframes svWallDown{0%{transform:translateY(-50%)}100%{transform:translateY(0%)}}@keyframes svPlayerReelUp{0%{transform:translateY(0)}100%{transform:translateY(-50%)}}`}</style>
           {isPortrait ? (
             <div
               className="fixed left-[10px] top-0 bottom-0 w-[67vw] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
@@ -1339,14 +1339,16 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
               transformOrigin: 'right center',
             }}
           >
-            <div className="sv-home-reel-track w-full flex flex-col gap-3.5">
+            <div
+              className="w-full flex flex-col gap-3.5"
+              style={{ animation: 'svPlayerReelUp 28s linear infinite', willChange: 'transform' }}
+            >
               {playerReelThumbs.map((relPath, idx) => (
                 <div key={`${relPath}-${idx}`} className="w-full aspect-video overflow-hidden bg-[#0b1120] shrink-0">
                   <img
                     src={getMediaUrl(`/media/Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`)}
                     alt=""
                     decoding="async"
-                    loading="lazy"
                     draggable={false}
                     className="w-full h-full object-cover block pointer-events-none"
                   />
