@@ -171,7 +171,7 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
 
   return (
     <div
-      className={`absolute bg-black overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-events-none select-none ${shadowClass}`}
+      className={`absolute bg-transparent overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-events-none select-none ${shadowClass}`}
       style={{
         width: `${width}px`,
         height: `${height}px`,
@@ -212,7 +212,7 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
             onReady(slotIdx);
           }}
           className="w-full h-full object-fill block"
-          style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+          style={{ borderRadius: 0, outline: 'none', border: 'none', objectFit: 'fill', transform: 'translateZ(0) scale(1.02)' }}
         />
       ) : (
         <img
@@ -221,7 +221,7 @@ const CinemaScreenCard: React.FC<CinemaScreenCardProps> = ({
           onLoad={() => onReady(slotIdx)}
           onError={() => onReady(slotIdx)}
           className="w-full h-full object-fill block pointer-events-none"
-          style={{ borderRadius: 0, outline: 'none', border: 'none' }}
+          style={{ borderRadius: 0, outline: 'none', border: 'none', objectFit: 'fill', transform: 'translateZ(0) scale(1.02)' }}
         />
       )}
     </div>
