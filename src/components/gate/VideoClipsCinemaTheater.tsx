@@ -537,46 +537,37 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
 
       return { isVertical: true, W_main, H_main, tiers };
     } else {
-      /* WIDE SCREEN: D1 PURE TIGHT IMAX HORIZONTAL FAN */
-      const W_main = Math.min(
-        740,
-        Math.max(340, Math.min(W_box * 0.56, H_box * 0.70 * (16 / 9)))
-      );
+      /* WIDE SCREEN: EQUAL-WING 5-CARD PERSPECTIVE ARCH */
+      const usableW = Math.max(600, W_box - 80);
+      const W_main = Math.min(380, usableW * 0.27);
       const H_main = W_main * (9 / 16);
 
-      const spread = Math.min(W_box * 0.27, W_main * 0.50);
-
-      // Tier 1 card (adjacent Left & Right): 80% scale, steep 32deg wing
-      const W1 = W_main * 0.80;
-      const H1 = W1 * (9 / 16);
-
-      // Tier 2 card (outer Left & Right wings): 62% scale, steep 44deg wing
-      const W2 = W_main * 0.62;
-      const H2 = W2 * (9 / 16);
+      const wingW = W_main * 0.72;
+      const wingH = wingW * (9 / 16);
 
       const tiers: TierConfig[] = [
         {
           k: 1,
-          cardW: W1,
-          cardH: H1,
-          centerPos: spread,
-          rotDeg: 32,
-          zPos: -150,
-          opacity: 0.74,
+          cardW: wingW,
+          cardH: wingH,
+          centerPos: W_main * 0.86,
+          rotDeg: 42,
+          zPos: -15,
+          opacity: 0.92,
           zIndex: 40,
-          shadowClass: 'shadow-[0_22px_64px_rgba(0,0,0,0.9)]',
+          shadowClass: 'shadow-[0_22px_58px_rgba(0,0,0,0.9)]',
           exposurePct: 0.50,
         },
         {
           k: 2,
-          cardW: W2,
-          cardH: H2,
-          centerPos: spread * 1.60,
-          rotDeg: 44,
-          zPos: -310,
-          opacity: 0.40,
+          cardW: wingW,
+          cardH: wingH,
+          centerPos: W_main * 1.46,
+          rotDeg: 50,
+          zPos: -45,
+          opacity: 0.84,
           zIndex: 30,
-          shadowClass: 'shadow-[0_18px_52px_rgba(0,0,0,0.9)]',
+          shadowClass: 'shadow-[0_22px_58px_rgba(0,0,0,0.9)]',
           exposurePct: 0.50,
         },
       ];
@@ -661,7 +652,7 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           isPlaybackReady ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         style={{
-          perspective: isVertical ? '1100px' : '1400px',
+          perspective: isVertical ? '1100px' : '820px',
           transformStyle: 'preserve-3d',
           borderRadius: 0,
           outline: 'none',
@@ -681,7 +672,7 @@ export const VideoClipsCinemaTheater: React.FC<VideoClipsCinemaTheaterProps> = (
           if (isCenter) {
             transformStyle = isVertical
               ? 'translateY(0px) rotateX(0deg) translateZ(80px) scale(1)'
-              : 'translateX(0px) rotateY(0deg) translateZ(80px) scale(1)';
+              : 'translateX(0px) rotateY(0deg) translateZ(20px) scale(1)';
           } else if (tier) {
             if (isVertical) {
               const posY = dir * tier.centerPos;

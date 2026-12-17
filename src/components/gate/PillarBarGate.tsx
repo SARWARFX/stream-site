@@ -1380,7 +1380,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         portraitSelectedDay={portraitSelectedDay}
         setPortraitSelectedDay={setPortraitSelectedDay}
         randomSeed={shuffleTrigger}
-        showTheater={!searchState.isActive && currentSubfolder === 'Featured'}
+        showTheater={!searchState.isActive && currentSubfolder === 'Featured' && tabIndex !== 3}
         isStaticMode={isPortrait || tabIndex === 2 || tabIndex === 3}
         theaterZIndex={
           !isPortrait && !searchState.isActive && currentSubfolder === 'Featured' && (tabIndex === 1 || tabIndex === 2 || tabIndex === 4)
