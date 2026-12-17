@@ -134,8 +134,8 @@ export async function onRequestPost(context) {
     }
     if (env.GITHUB_TOKEN) {
       const ghMsgs = toOpenAiMsgs(hist, prompt, imageBase64, imageMime);
-      const text = await callOpenAiCompat("https://models.inference.ai.azure.com/chat/completions", env.GITHUB_TOKEN, "gpt-4o-mini", ghMsgs);
-      return { text, provider: "GitHub Models (Backup)" };
+      const text = await callOpenAiCompat("https://models.github.ai/inference/chat/completions", env.GITHUB_TOKEN, "openai/gpt-4o-mini", ghMsgs);
+      return { text, provider: "GitHub Models" };
     }
     throw new Error("OpenRouter / GitHub quota reached");
   }
