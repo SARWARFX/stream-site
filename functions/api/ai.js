@@ -1,5 +1,6 @@
-// Unified AI Edge Endpoint (15-Model Quality-First Failover + Turnstile + Daily Cloudflare Quota Meter)
-const DAILY_BUDGET = 10000;
+// Unified AI Edge Endpoint (15-Model Quality-First Failover + Turnstile + Self-Calibrating Daily Quota Meter)
+const DEFAULT_DAILY_BUDGET = 10000;
+const BUDGET_KV_KEY = "ai_daily_budget";
 
 const MODELS = [
   ["@cf/openai/gpt-oss-120b", 120],
@@ -39,11 +40,22 @@ function todayKey() {
   return `ai_daily_neurons:${new Date().toISOString().slice(0, 10)}`;
 }
 
+async function getBudget(env) {
+  try {
+    if (!env.SITE_KV) return DEFAULT_DAILY_BUDGET;
+    const val = Number(await env.SITE_KV.get(BUDGET_KV_KEY));
+    return val >= 500 ? val : DEFAULT_DAILY_BUDGET;
+  } catch {
+    return DEFAULT_DAILY_BUDGET;
+  }
+}
+
 async function getRemainingPct(env) {
   try {
     if (!env.SITE_KV) return 100;
-    const used = Number((await env.SITE_KV.get(todayKey())) || "0");
-    return Math.max(0, Math.min(100, Math.round(((DAILY_BUDGET - used) / DAILY_BUDGET) * 100)));
+    const [usedRaw, budget] = await Promise.all([env.SITE_KV.get(todayKey()), getBudget(env)]);
+    const used = Number(usedRaw || "0");
+    return Math.max(0, Math.min(100, Math.round(((budget - used) / budget) * 100)));
   } catch {
     return 100;
   }
@@ -53,9 +65,16 @@ async function bumpDailyUsage(env, neurons) {
   try {
     if (!env.SITE_KV) return 100;
     const k = todayKey();
-    const used = Math.min(DAILY_BUDGET, Number((await env.SITE_KV.get(k)) || "0") + neurons);
+    const [usedRaw, curBudget] = await Promise.all([env.SITE_KV.get(k), getBudget(env)]);
+    const used = Number(usedRaw || "0") + neurons;
+    let budget = curBudget;
+    // If Cloudflare allows usage beyond our stored budget, dynamically expand to match Cloudflare's new limit
+    if (used >= budget) {
+      budget = Math.round(used * 1.15);
+      await env.SITE_KV.put(BUDGET_KV_KEY, String(budget));
+    }
     await env.SITE_KV.put(k, String(used), { expirationTtl: 90000 });
-    return Math.max(0, Math.min(100, Math.round(((DAILY_BUDGET - used) / DAILY_BUDGET) * 100)));
+    return Math.max(0, Math.min(100, Math.round(((budget - used) / budget) * 100)));
   } catch {
     return 100;
   }
@@ -64,7 +83,14 @@ async function bumpDailyUsage(env, neurons) {
 async function markQuotaExhausted(env) {
   try {
     if (env.SITE_KV) {
-      await env.SITE_KV.put(todayKey(), String(DAILY_BUDGET), { expirationTtl: 90000 });
+      const k = todayKey();
+      const used = Number((await env.SITE_KV.get(k)) || "0");
+      // If Cloudflare cut off earlier than expected, dynamically tighten stored budget to match
+      const calibrated = used >= 500 ? used : await getBudget(env);
+      await Promise.all([
+        env.SITE_KV.put(BUDGET_KV_KEY, String(calibrated)),
+        env.SITE_KV.put(k, String(calibrated), { expirationTtl: 90000 }),
+      ]);
     }
   } catch {}
   return 0;
