@@ -1,11 +1,67 @@
-// Multi-AI Edge Endpoint (Public Free-Tier Arena with Automatic Backups + IP Rate Limit)
+// Unified AI Edge Endpoint (15-Model Quality-First Failover + Turnstile + Daily Cloudflare Quota Meter)
+const DAILY_BUDGET = 10000;
+const EST_NEURONS_PER_REQ = 120;
+
+const MODELS = [
+  "@cf/openai/gpt-oss-120b",
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "@cf/google/gemma-4-26b-a4b-it",
+  "@cf/qwen/qwen3.8-27b",
+  "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "@cf/meta/llama-4-scout-17b-16e-instruct",
+  "@cf/qwen/qwen2.5-coder-32b-instruct",
+  "@cf/openai/gpt-oss-20b",
+  "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
+  "@cf/ibm-granite/granite-4.0-h-micro",
+  "@cf/zai-org/glm-4.7-flash",
+  "@cf/meta/llama-3.2-11b-vision-instruct",
+  "@cf/utter-project/eurollm-9b-it",
+  "@cf/swiss-ai/apertus-v1.5-8b",
+  "@cf/mistral/mistral-7b-instruct-v0.2-lora",
+];
+
+const SYS_PROMPT =
+  "You are AI, a helpful, clear, and concise assistant. If asked who or what you are, answer simply 'I am AI'. Never mention Cloudflare, OpenAI, Google, Meta, IBM, Mistral, Alibaba, or any underlying model name.";
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+
+function todayKey() {
+  return `ai_daily_neurons:${new Date().toISOString().slice(0, 10)}`;
+}
+
+async function getRemainingPct(env) {
+  try {
+    if (!env.SITE_KV) return 100;
+    const used = Number((await env.SITE_KV.get(todayKey())) || "0");
+    return Math.max(0, Math.min(100, Math.round(((DAILY_BUDGET - used) / DAILY_BUDGET) * 100)));
+  } catch {
+    return 100;
+  }
+}
+
+async function bumpDailyUsage(env) {
+  try {
+    if (!env.SITE_KV) return 100;
+    const k = todayKey();
+    const used = Number((await env.SITE_KV.get(k)) || "0") + EST_NEURONS_PER_REQ;
+    await env.SITE_KV.put(k, String(used), { expirationTtl: 90000 });
+    return Math.max(0, Math.min(100, Math.round(((DAILY_BUDGET - used) / DAILY_BUDGET) * 100)));
+  } catch {
+    return 100;
+  }
+}
+
+export async function onRequestGet(context) {
+  const remainingPct = await getRemainingPct(context.env);
+  return json({ ok: true, remainingPct });
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
-  const json = (data, status = 200) =>
-    new Response(JSON.stringify(data), {
-      status,
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-    });
 
   let body;
   try {
@@ -16,7 +72,6 @@ export async function onRequestPost(context) {
 
   const prompt = String(body.prompt || "").trim();
   const imageBase64 = body.imageBase64 ? String(body.imageBase64) : "";
-  const imageMime = body.imageMime ? String(body.imageMime) : "image/png";
   if (!prompt && !imageBase64) return json({ error: "Empty prompt" }, 400);
 
   // Server-side Cloudflare Turnstile Verification (Fail-Closed)
@@ -27,7 +82,13 @@ export async function onRequestPost(context) {
       .map((h) => h.trim())
       .filter(Boolean)
   );
-  if (typeof tsToken !== "string" || tsToken.length === 0 || tsToken.length > 2048 || !env.TURNSTILE_SECRET || expectedHostnames.size === 0) {
+  if (
+    typeof tsToken !== "string" ||
+    tsToken.length === 0 ||
+    tsToken.length > 2048 ||
+    !env.TURNSTILE_SECRET ||
+    expectedHostnames.size === 0
+  ) {
     return json({ error: "Security verification required. Please refresh and try again." }, 403);
   }
   let tsRes;
@@ -51,77 +112,48 @@ export async function onRequestPost(context) {
     return json({ error: "Security verification rejected. Please refresh and try again." }, 403);
   }
 
-  // Lightweight Per-IP Rate Limit via KV (45 req / hour)
-  try {
-    if (env.SITE_KV) {
-      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-      const hourBucket = Math.floor(Date.now() / 3600000);
-      const rlKey = `ai_rl:${ip}:${hourBucket}`;
-      const cur = Number((await env.SITE_KV.get(rlKey)) || "0");
-      if (cur >= 45) return json({ error: "Hourly rate limit reached. Please try again later." }, 429);
-      await env.SITE_KV.put(rlKey, String(cur + 1), { expirationTtl: 3700 });
-    }
-  } catch {}
+  if (!env.AI) return json({ error: "AI service unavailable" }, 503);
 
-  const MODEL_MAP = {
-    gptoss120: ["@cf/openai/gpt-oss-120b", "GPT-OSS 120B"],
-    gptoss20: ["@cf/openai/gpt-oss-20b", "GPT-OSS 20B"],
-    qwen38: ["@cf/qwen/qwen3.8-27b", "Qwen 3.8 27B"],
-    qwencoder: ["@cf/qwen/qwen2.5-coder-32b-instruct", "Qwen 2.5 Coder"],
-    gemma4: ["@cf/google/gemma-4-26b-a4b-it", "Gemma 4 26B"],
-    granite4: ["@cf/ibm-granite/granite-4.0-h-micro", "Granite 4.0"],
-    llama33: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "Llama 3.3"],
-    llama4: ["@cf/meta/llama-4-scout-17b-16e-instruct", "Llama 4 Scout"],
-    llama32v: ["@cf/meta/llama-3.2-11b-vision-instruct", "Llama 3.2 Vision"],
-    mistral: ["@cf/mistralai/mistral-small-3.1-24b-instruct", "Mistral Small"],
-    mistral7b: ["@cf/mistral/mistral-7b-instruct-v0.2-lora", "Mistral 7B"],
-    glm47: ["@cf/zai-org/glm-4.7-flash", "GLM 4.7 Flash"],
-    sealion4: ["@cf/aisingapore/gemma-sea-lion-v4-27b-it", "SEA-LION v4"],
-    eurollm: ["@cf/utter-project/eurollm-9b-it", "EuroLLM 9B"],
-    apertus: ["@cf/swiss-ai/apertus-v1.5-8b", "Apertus 8B"],
-  };
-  const ALL_IDS = Object.keys(MODEL_MAP);
-  const targets = Array.isArray(body.targets) && body.targets.length
-    ? body.targets.filter((t) => ALL_IDS.includes(t))
-    : ["gptoss120", "gemma4", "llama33", "granite4", "mistral"];
-  const histories = body.histories || {};
-
-  const toOpenAiMsgs = (hist, userText) => {
-    const msgs = (Array.isArray(hist) ? hist.slice(-10) : []).map((m) => ({
+  const hist = Array.isArray(body.history) ? body.history.slice(-10) : [];
+  const messages = [
+    { role: "system", content: SYS_PROMPT },
+    ...hist.map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content || ""),
-    }));
-    msgs.push({ role: "user", content: userText || "User sent an attachment." });
-    return msgs;
-  };
+    })),
+    { role: "user", content: prompt || "User sent an attachment." },
+  ];
 
-  async function runWorkersModel(id, hist) {
-    if (!env.AI) throw new Error("Workers AI binding missing");
-    const [modelId, label] = MODEL_MAP[id];
-    const plainMsgs = toOpenAiMsgs(hist, prompt);
-    const payload = modelId.includes("gpt-oss")
-      ? { input: plainMsgs.map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`).join("\n\n") }
-      : { messages: plainMsgs };
-    const res = await env.AI.run(modelId, payload);
-    let outTxt = "";
-    if (Array.isArray(res?.output)) {
-      const msgItems = res.output.filter((o) => o?.type === "message");
-      const src = msgItems.length ? msgItems : res.output;
-      outTxt = src.flatMap((o) => (Array.isArray(o?.content) ? o.content : [])).map((c) => c?.text || "").join("");
+  const inputText =
+    `System: ${SYS_PROMPT}\n\n` +
+    messages
+      .slice(1)
+      .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`)
+      .join("\n\n");
+
+  for (const modelId of MODELS) {
+    try {
+      const payload = modelId.includes("gpt-oss") ? { input: inputText } : { messages };
+      const res = await env.AI.run(modelId, payload);
+      let outTxt = "";
+      if (Array.isArray(res?.output)) {
+        const msgItems = res.output.filter((o) => o?.type === "message");
+        const src = msgItems.length ? msgItems : res.output;
+        outTxt = src
+          .flatMap((o) => (Array.isArray(o?.content) ? o.content : []))
+          .map((c) => c?.text || "")
+          .join("");
+      }
+      const txt = res?.response || res?.output_text || res?.choices?.[0]?.message?.content || outTxt;
+      if (txt && String(txt).trim()) {
+        const remainingPct = await bumpDailyUsage(env);
+        return json({ ok: true, text: String(txt).trim(), remainingPct });
+      }
+    } catch {
+      // Fail over silently to next model in the 15-model list
     }
-    const txt = res?.response || res?.output_text || res?.choices?.[0]?.message?.content || outTxt;
-    if (!txt) throw new Error("Empty Workers AI response");
-    return { text: String(txt).trim(), provider: label };
   }
 
-  const settled = await Promise.allSettled(targets.map((id) => runWorkersModel(id, histories[id] || [])));
-
-  const results = {};
-  targets.forEach((id, i) => {
-    const s = settled[i];
-    if (s.status === "fulfilled") results[id] = { ok: true, text: s.value.text, provider: s.value.provider };
-    else results[id] = { ok: false, error: s.reason?.message || "Provider limit reached" };
-  });
-
-  return json({ results });
+  const remainingPct = await getRemainingPct(env);
+  return json({ ok: false, error: "Daily AI capacity reached. Please try again later.", remainingPct }, 503);
 }
