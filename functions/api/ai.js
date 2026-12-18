@@ -1,24 +1,30 @@
 // Unified AI Edge Endpoint (15-Model Quality-First Failover + Turnstile + Daily Cloudflare Quota Meter)
 const DAILY_BUDGET = 10000;
-const EST_NEURONS_PER_REQ = 120;
 
 const MODELS = [
-  "@cf/openai/gpt-oss-120b",
-  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-  "@cf/google/gemma-4-26b-a4b-it",
-  "@cf/qwen/qwen3.8-27b",
-  "@cf/mistralai/mistral-small-3.1-24b-instruct",
-  "@cf/meta/llama-4-scout-17b-16e-instruct",
-  "@cf/qwen/qwen2.5-coder-32b-instruct",
-  "@cf/openai/gpt-oss-20b",
-  "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
-  "@cf/ibm-granite/granite-4.0-h-micro",
-  "@cf/zai-org/glm-4.7-flash",
-  "@cf/meta/llama-3.2-11b-vision-instruct",
-  "@cf/utter-project/eurollm-9b-it",
-  "@cf/swiss-ai/apertus-v1.5-8b",
-  "@cf/mistral/mistral-7b-instruct-v0.2-lora",
+  ["@cf/openai/gpt-oss-120b", 120],
+  ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", 110],
+  ["@cf/google/gemma-4-26b-a4b-it", 70],
+  ["@cf/qwen/qwen3.8-27b", 70],
+  ["@cf/mistralai/mistral-small-3.1-24b-instruct", 65],
+  ["@cf/meta/llama-4-scout-17b-16e-instruct", 55],
+  ["@cf/qwen/qwen2.5-coder-32b-instruct", 75],
+  ["@cf/openai/gpt-oss-20b", 55],
+  ["@cf/aisingapore/gemma-sea-lion-v4-27b-it", 70],
+  ["@cf/ibm-granite/granite-4.0-h-micro", 25],
+  ["@cf/zai-org/glm-4.7-flash", 35],
+  ["@cf/meta/llama-3.2-11b-vision-instruct", 35],
+  ["@cf/utter-project/eurollm-9b-it", 30],
+  ["@cf/swiss-ai/apertus-v1.5-8b", 28],
+  ["@cf/mistral/mistral-7b-instruct-v0.2-lora", 25],
 ];
+
+function estimateNeurons(baseWeight, res, promptText, replyText) {
+  const totalTokens =
+    Number(res?.usage?.total_tokens) ||
+    Math.ceil((String(promptText || "").length + String(replyText || "").length) / 4);
+  return Math.max(15, Math.round(baseWeight * Math.max(0.4, Math.min(3.5, totalTokens / 250))));
+}
 
 const SYS_PROMPT =
   "You are AI, a helpful, clear, and concise assistant. If asked who or what you are, answer simply 'I am AI'. Never mention Cloudflare, OpenAI, Google, Meta, IBM, Mistral, Alibaba, or any underlying model name.";
@@ -43,16 +49,25 @@ async function getRemainingPct(env) {
   }
 }
 
-async function bumpDailyUsage(env) {
+async function bumpDailyUsage(env, neurons) {
   try {
     if (!env.SITE_KV) return 100;
     const k = todayKey();
-    const used = Number((await env.SITE_KV.get(k)) || "0") + EST_NEURONS_PER_REQ;
+    const used = Math.min(DAILY_BUDGET, Number((await env.SITE_KV.get(k)) || "0") + neurons);
     await env.SITE_KV.put(k, String(used), { expirationTtl: 90000 });
     return Math.max(0, Math.min(100, Math.round(((DAILY_BUDGET - used) / DAILY_BUDGET) * 100)));
   } catch {
     return 100;
   }
+}
+
+async function markQuotaExhausted(env) {
+  try {
+    if (env.SITE_KV) {
+      await env.SITE_KV.put(todayKey(), String(DAILY_BUDGET), { expirationTtl: 90000 });
+    }
+  } catch {}
+  return 0;
 }
 
 export async function onRequestGet(context) {
@@ -131,7 +146,7 @@ export async function onRequestPost(context) {
       .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`)
       .join("\n\n");
 
-  for (const modelId of MODELS) {
+  for (const [modelId, weight] of MODELS) {
     try {
       const payload = modelId.includes("gpt-oss") ? { input: inputText } : { messages };
       const res = await env.AI.run(modelId, payload);
@@ -146,14 +161,16 @@ export async function onRequestPost(context) {
       }
       const txt = res?.response || res?.output_text || res?.choices?.[0]?.message?.content || outTxt;
       if (txt && String(txt).trim()) {
-        const remainingPct = await bumpDailyUsage(env);
-        return json({ ok: true, text: String(txt).trim(), remainingPct });
+        const reply = String(txt).trim();
+        const neurons = estimateNeurons(weight, res, prompt, reply);
+        const remainingPct = await bumpDailyUsage(env, neurons);
+        return json({ ok: true, text: reply, remainingPct });
       }
     } catch {
       // Fail over silently to next model in the 15-model list
     }
   }
 
-  const remainingPct = await getRemainingPct(env);
+  const remainingPct = await markQuotaExhausted(env);
   return json({ ok: false, error: "Daily AI capacity reached. Please try again later.", remainingPct }, 503);
 }
