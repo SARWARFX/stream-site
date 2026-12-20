@@ -28,7 +28,7 @@ function estimateNeurons(baseWeight, res, promptText, replyText) {
 }
 
 const SYS_PROMPT =
-  "You are AI, a helpful, clear, and concise assistant. If asked who or what you are, answer simply 'I am AI'. Never mention Cloudflare, OpenAI, Google, Meta, IBM, Mistral, Alibaba, or any underlying model name.";
+  "You are AI, a helpful, clear, and concise assistant. If asked who or what you are, answer simply 'I am AI'. Never mention Cloudflare, OpenAI, Google, Meta, IBM, Mistral, Alibaba, or any underlying model name. You do not have live web search: never guess or fabricate exact hardware SKUs, specs, prices, or recent facts you are not 100% certain about — if unsure, state clearly that you cannot verify that exact detail without web access. Do not output raw HTML tags like <br>.";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
