@@ -28,7 +28,104 @@ function estimateNeurons(baseWeight, res, promptText, replyText) {
 }
 
 const SYS_PROMPT =
-  "You are AI, a helpful, clear, and concise assistant. If asked who or what you are, answer simply 'I am AI'. Never mention Cloudflare, OpenAI, Google, Meta, IBM, Mistral, Alibaba, or any underlying model name. You do not have live web search: never guess or fabricate exact hardware SKUs, specs, prices, or recent facts you are not 100% certain about — if unsure, state clearly that you cannot verify that exact detail without web access. Do not output raw HTML tags like <br>.";
+  "You are AI, a helpful, clear, and concise assistant. If asked who or what you are, answer simply 'I am AI'. Never mention Cloudflare, OpenAI, Google, Meta, IBM, Mistral, Alibaba, DuckDuckGo, or any underlying model or search provider name. When live web search context is provided below, rely on it to answer accurately and concisely. When no web context is provided, never guess or fabricate exact hardware SKUs, specs, prices, or recent facts you are not 100% certain about — if unsure, state clearly that you cannot verify that exact detail right now. Do not output raw HTML tags like <br>.";
+
+function decodeHtmlEntities(str) {
+  return String(str || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripTags(html) {
+  return decodeHtmlEntities(String(html || "").replace(/<[^>]*>/g, " "));
+}
+
+function needsWebSearch(prompt) {
+  const q = String(prompt || "").trim().toLowerCase();
+  if (q.length < 6) return false;
+  if (/^(hi|hello|hey|thanks|thank you|ok|okay|bye|good (morning|afternoon|evening|night))\b[!.\s]*$/.test(q)) {
+    return false;
+  }
+  const keywordRe =
+    /\b(specs?|specifications?|price|cost|how much|latest|today|yesterday|now|current|currently|news|release[ds]?|launch(?:ed)?|update[ds]?|version|202[4-9]|weather|score|winner|president|ceo|stock|benchmark|review|compare|vs\.?|difference|model|search|look\s?up|google|verify|check online|official|where is|when did|who is|hp|dell|asus|lenovo|acer|msi|victus|macbook|iphone|samsung|pixel|rtx|gtx|ryzen|intel|snapdragon)\b/;
+  const skuRe = /\b(?=[a-z0-9-]*\d)(?=[a-z0-9-]*[a-z])[a-z0-9]{5,}\b/i;
+  return keywordRe.test(q) || skuRe.test(q);
+}
+
+async function fetchDuckDuckGoContext(query) {
+  const q = String(query || "").trim().slice(0, 240);
+  if (!q) return "";
+  const results = [];
+
+  // Primary: DuckDuckGo HTML lite results (no API key required)
+  try {
+    const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`;
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.ok) {
+      const html = await res.text();
+      const blocks = html.split(/class="result\s+results_links/i).slice(1, 8);
+      for (const block of blocks) {
+        if (results.length >= 5) break;
+        const titleMatch = block.match(/class="result__a"[^>]*>([\s\S]*?)<\/a>/i);
+        const snippetMatch = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div)>/i);
+        const title = titleMatch ? stripTags(titleMatch[1]) : "";
+        const snippet = snippetMatch ? stripTags(snippetMatch[1]) : "";
+        if (title && snippet) {
+          results.push(`- ${title}: ${snippet}`);
+        } else if (snippet) {
+          results.push(`- ${snippet}`);
+        }
+      }
+    }
+  } catch {
+    // Fall through to Instant Answer API
+  }
+
+  // Fallback: DuckDuckGo Instant Answer JSON API
+  if (results.length === 0) {
+    try {
+      const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`;
+      const res = await fetch(url, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.AbstractText) {
+          results.push(`- ${data.Heading ? data.Heading + ": " : ""}${String(data.AbstractText).trim()}`);
+        }
+        const topics = Array.isArray(data?.RelatedTopics) ? data.RelatedTopics : [];
+        for (const t of topics) {
+          if (results.length >= 5) break;
+          if (t?.Text) results.push(`- ${String(t.Text).trim()}`);
+        }
+      }
+    } catch {
+      // Ignore search failure; AI will fall back cleanly
+    }
+  }
+
+  if (results.length === 0) return "";
+  return results.join("\n").slice(0, 2400);
+}
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -155,9 +252,14 @@ export async function onRequestPost(context) {
 
   if (!env.AI) return json({ error: "AI service unavailable" }, 503);
 
+  const webContext = prompt && needsWebSearch(prompt) ? await fetchDuckDuckGoContext(prompt) : "";
+  const systemContent = webContext
+    ? `${SYS_PROMPT}\n\nLive web search results for "${prompt}":\n${webContext}\n\nUse these live results as your primary source. If the snippets do not confirm a specific detail, say so instead of guessing.`
+    : SYS_PROMPT;
+
   const hist = Array.isArray(body.history) ? body.history.slice(-10) : [];
   const messages = [
-    { role: "system", content: SYS_PROMPT },
+    { role: "system", content: systemContent },
     ...hist.map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content || ""),
@@ -166,7 +268,7 @@ export async function onRequestPost(context) {
   ];
 
   const inputText =
-    `System: ${SYS_PROMPT}\n\n` +
+    `System: ${systemContent}\n\n` +
     messages
       .slice(1)
       .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`)
