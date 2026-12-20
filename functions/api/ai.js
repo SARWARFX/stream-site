@@ -3,21 +3,21 @@ const DEFAULT_DAILY_BUDGET = 10000;
 const BUDGET_KV_KEY = "ai_daily_budget";
 
 const MODELS = [
-  ["@cf/openai/gpt-oss-120b", 120],
   ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", 110],
-  ["@cf/google/gemma-4-26b-a4b-it", 70],
-  ["@cf/qwen/qwen3.8-27b", 70],
   ["@cf/mistralai/mistral-small-3.1-24b-instruct", 65],
   ["@cf/meta/llama-4-scout-17b-16e-instruct", 55],
+  ["@cf/google/gemma-4-26b-a4b-it", 70],
+  ["@cf/qwen/qwen3.8-27b", 70],
   ["@cf/qwen/qwen2.5-coder-32b-instruct", 75],
-  ["@cf/openai/gpt-oss-20b", 55],
-  ["@cf/aisingapore/gemma-sea-lion-v4-27b-it", 70],
   ["@cf/ibm-granite/granite-4.0-h-micro", 25],
   ["@cf/zai-org/glm-4.7-flash", 35],
+  ["@cf/aisingapore/gemma-sea-lion-v4-27b-it", 70],
   ["@cf/meta/llama-3.2-11b-vision-instruct", 35],
   ["@cf/utter-project/eurollm-9b-it", 30],
   ["@cf/swiss-ai/apertus-v1.5-8b", 28],
   ["@cf/mistral/mistral-7b-instruct-v0.2-lora", 25],
+  ["@cf/openai/gpt-oss-20b", 55],
+  ["@cf/openai/gpt-oss-120b", 120],
 ];
 
 function estimateNeurons(baseWeight, res, promptText, replyText) {
@@ -174,8 +174,13 @@ export async function onRequestPost(context) {
 
   for (const [modelId, weight] of MODELS) {
     try {
-      const payload = modelId.includes("gpt-oss") ? { input: inputText } : { messages };
-      const res = await env.AI.run(modelId, payload);
+      const payload = modelId.includes("gpt-oss")
+        ? { input: inputText }
+        : { messages, max_tokens: 768 };
+      const res = await Promise.race([
+        env.AI.run(modelId, payload),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("model_timeout")), 8000)),
+      ]);
       let outTxt = "";
       if (Array.isArray(res?.output)) {
         const msgItems = res.output.filter((o) => o?.type === "message");
