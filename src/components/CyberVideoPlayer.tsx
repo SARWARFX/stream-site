@@ -1727,140 +1727,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
       {/* Separate vertical time sliders removed — the control box itself is now the live Blue Fill time slider */}
 
-      {/* 5a. Top-Middle Compact Tool Bar (Secondary controls — identical on ALL screens) */}
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{ borderRadius: 0, outline: 'none' }}
-        className={`fixed top-3 sm:top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 max-w-[calc(100vw-1.5rem)] overflow-x-auto scrollbar-none rounded-none bg-black/70 backdrop-blur-md border border-white/10 outline-none shadow-[0_10px_35px_rgba(0,0,0,0.6)] pointer-events-auto transition-all duration-300 select-none ${
-          showHud ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'
-        }`}
-      >
-        {/* Repeat Mode (Loop) */}
-        <button
-          type="button"
-          onClick={() => {
-            setRepeatMode((prev) => (prev === 'off' ? 'all' : prev === 'all' ? 'one' : 'off'));
-            resetHudTimer();
-          }}
-          className={`reticle-btn w-9 h-9 rounded-none cursor-pointer border-0 shrink-0 ${
-            repeatMode !== 'off' ? 'text-white drop-shadow-[0_0_8px_#ffffff]' : 'text-slate-400 hover:text-white'
-          }`}
-          title={
-            repeatMode === 'off'
-              ? 'Autoplay Next (Click for Repeat All)'
-              : repeatMode === 'all'
-              ? 'Repeat Queue / All (Click for Repeat One)'
-              : 'Repeat One (Click for Normal)'
-          }
-          aria-label={`Repeat mode: ${repeatMode}`}
-        >
-          {repeatMode === 'one' ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
-        </button>
-
-        {/* A-B Loop */}
-        <button
-          type="button"
-          onClick={handleToggleLoop}
-          className={`reticle-btn px-2 h-9 rounded-none text-xs font-mono font-bold cursor-pointer border-0 shrink-0 ${
-            loopA !== null && loopB !== null
-              ? 'text-white drop-shadow-[0_0_8px_#ffffff]'
-              : loopA !== null
-              ? 'text-white/80'
-              : 'text-slate-400 hover:text-white'
-          }`}
-          title="A-B Loop"
-          aria-label="A-B Loop"
-        >
-          {loopA !== null && loopB !== null ? 'A-B' : loopA !== null ? 'Set B' : 'A-B'}
-        </button>
-
-        {/* Aspect Ratio Fit / Fill Toggle */}
-        <button
-          type="button"
-          onClick={() => {
-            setFitMode((prev) => (prev === 'contain' ? 'cover' : 'contain'));
-            resetHudTimer();
-          }}
-          className={`reticle-btn px-2 h-9 rounded-none text-xs font-mono font-bold cursor-pointer border-0 shrink-0 ${
-            fitMode === 'cover' ? 'text-white drop-shadow-[0_0_8px_#ffffff]' : 'text-slate-400 hover:text-white'
-          }`}
-          title={fitMode === 'cover' ? 'Fill Screen Active (Click for Fit)' : 'Fit Screen Active (Click for Fill)'}
-          aria-label={`Fit mode: ${fitMode}`}
-        >
-          {fitMode === 'cover' ? 'FILL' : 'FIT'}
-        </button>
-
-        {/* Playback Speed Popover */}
-        <button
-          ref={speedBtnRef}
-          type="button"
-          onClick={toggleSpeedMenu}
-          className={`reticle-btn px-2 h-9 rounded-none text-xs font-mono font-bold flex items-center gap-1 cursor-pointer border-0 shrink-0 ${
-            playbackSpeed !== 1 ? 'text-white drop-shadow-[0_0_8px_#ffffff]' : 'text-slate-400 hover:text-white'
-          }`}
-          title="Playback Speed (< / >)"
-          aria-haspopup="true"
-          aria-expanded={showSpeedMenu}
-        >
-          <Gauge className="w-3.5 h-3.5" />
-          <span>{playbackSpeed}x</span>
-        </button>
-
-        {/* Picture-in-Picture */}
-        {isPiPSupported && (
-          <button
-            type="button"
-            onClick={handleTogglePiP}
-            className="reticle-btn w-9 h-9 rounded-none cursor-pointer text-slate-300 hover:text-white border-0 shrink-0"
-            title="Picture-in-Picture (P)"
-            aria-label="Toggle Picture-in-Picture"
-          >
-            <PictureInPicture2 className="w-4 h-4" />
-          </button>
-        )}
-
-        {/* Capture Exact Frame to Cached Photographs */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleCaptureFrame();
-          }}
-          className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0 shrink-0"
-          title="Save Current Frame to Cached Photographs"
-          aria-label="Save Current Frame to Cached Photographs"
-        >
-          {captureSuccess ? (
-            <Check className="w-4 h-4 text-emerald-400" />
-          ) : (
-            <Camera className="w-4 h-4" />
-          )}
-        </button>
-
-        {/* Download Button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleDownload();
-            resetHudTimer();
-          }}
-          disabled={isDownloading}
-          className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white disabled:opacity-40 border-0 shrink-0"
-          title="Download Video"
-          aria-label="Download Video"
-        >
-          {downloadSuccess ? (
-            <Check className="w-5 h-5 text-emerald-400" />
-          ) : isDownloading ? (
-            <Loader2 className="w-5 h-5 animate-spin text-neutral-300" />
-          ) : (
-            <LaserDownloadIcon size={22} />
-          )}
-        </button>
-      </div>
-
-      {/* 5b. Bottom-Middle Playback Bar + Horizontal Blue Fill Seek (Identical on ALL screens) */}
+      {/* 5. Single Unified Bottom-Middle Control Bar + Horizontal Blue Fill Seek (Identical on ALL screens) */}
       <div
         ref={hCtrlRef}
         onPointerDown={(e) => {
@@ -1909,11 +1776,11 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           borderRadius: 0,
           outline: 'none',
         }}
-        className={`fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 sm:gap-2 px-2 py-1.5 max-w-[calc(100vw-1.5rem)] overflow-hidden cursor-ew-resize rounded-none bg-black/70 backdrop-blur-md border border-white/10 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 select-none [&>*:not(.ctrl-progress-layer)]:relative [&>*:not(.ctrl-progress-layer)]:z-10 ${
+        className={`fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 max-w-[calc(100vw-1rem)] overflow-x-auto scrollbar-none cursor-ew-resize rounded-none bg-black/72 backdrop-blur-md border border-white/10 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 select-none [&>*:not(.ctrl-progress-layer)]:relative [&>*:not(.ctrl-progress-layer)]:z-10 ${
           showHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
-          {/* Live Horizontal Blue Fill progress layer behind playback controls */}
+          {/* Live Horizontal Blue Fill progress layer behind controls */}
           {(() => {
             const p = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
             const hPct = p * 100;
@@ -1938,75 +1805,123 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
               </div>
             );
           })()}
+
           {/* Play / Pause Toggle */}
           <button
             type="button"
             onClick={togglePlay}
-            className="reticle-btn w-9 h-9 cursor-pointer border-0 shrink-0"
+            className="reticle-btn w-8 h-8 sm:w-9 sm:h-9 cursor-pointer border-0 shrink-0"
             title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
-            {isPlaying ? (
-              <LaserPauseIcon size={24} />
-            ) : (
-              <LaserPlayIcon size={24} />
-            )}
+            {isPlaying ? <LaserPauseIcon size={22} /> : <LaserPlayIcon size={22} />}
           </button>
+
+          {/* Prev Arrow beside Timing */}
+          {playlist.length > 0 && currentPlaylistIndex >= 0 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                goToPrevItem('prev');
+                resetHudTimer();
+              }}
+              disabled={currentPlaylistIndex <= 0}
+              className="reticle-btn w-7 h-8 sm:w-8 sm:h-9 flex items-center justify-center shrink-0 cursor-pointer border-0 disabled:opacity-25 disabled:pointer-events-none"
+              title="Previous (← / ↓)"
+              aria-label="Previous"
+            >
+              <LaserPrevIcon size={18} />
+            </button>
+          )}
 
           {/* Current Time / Duration */}
           <span
-            className="px-1.5 text-[11px] sm:text-xs font-mono font-medium text-white/90 tracking-wide whitespace-nowrap select-none shrink-0"
+            className="px-1 text-[10.5px] sm:text-xs font-mono font-medium text-white/90 tracking-tight whitespace-nowrap select-none shrink-0"
             style={{ textShadow: '0 1px 4px #000, 0 0 8px #000' }}
           >
             {formatTime(currentTime)} <span className="text-white/40">/</span> {formatTime(duration)}
           </span>
 
-          {/* Prev / Next Buttons & Index Counter */}
+          {/* Next Arrow beside Timing */}
           {playlist.length > 0 && currentPlaylistIndex >= 0 && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  goToPrevItem('prev');
-                  resetHudTimer();
-                }}
-                disabled={currentPlaylistIndex <= 0}
-                className="reticle-btn w-9 h-9 flex items-center justify-center shrink-0 cursor-pointer border-0 disabled:opacity-25 disabled:pointer-events-none"
-                title="Previous (← / ↓)"
-                aria-label="Previous"
-              >
-                <LaserPrevIcon size={20} />
-              </button>
-              <span
-                className="px-1 text-[11px] sm:text-xs font-mono font-medium text-white/90 whitespace-nowrap shrink-0 select-none"
-                style={{ textShadow: '0 1px 4px #000, 0 0 8px #000' }}
-              >
-                {currentPlaylistIndex + 1}<span className="text-white/40">/</span>{playlist.length}
-              </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  goToNextItem('next');
-                  resetHudTimer();
-                }}
-                disabled={currentPlaylistIndex >= playlist.length - 1}
-                className="reticle-btn w-9 h-9 flex items-center justify-center shrink-0 cursor-pointer border-0 disabled:opacity-25 disabled:pointer-events-none"
-                title="Next (↑ / →)"
-                aria-label="Next"
-              >
-                <LaserNextIcon size={20} />
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                goToNextItem('next');
+                resetHudTimer();
+              }}
+              disabled={currentPlaylistIndex >= playlist.length - 1}
+              className="reticle-btn w-7 h-8 sm:w-8 sm:h-9 flex items-center justify-center shrink-0 cursor-pointer border-0 disabled:opacity-25 disabled:pointer-events-none"
+              title="Next (↑ / →)"
+              aria-label="Next"
+            >
+              <LaserNextIcon size={18} />
+            </button>
           )}
+
+          {/* Repeat Mode */}
+          <button
+            type="button"
+            onClick={() => {
+              setRepeatMode((prev) => (prev === 'off' ? 'all' : prev === 'all' ? 'one' : 'off'));
+              resetHudTimer();
+            }}
+            className={`reticle-btn w-8 h-8 sm:w-9 sm:h-9 rounded-none cursor-pointer border-0 shrink-0 ${
+              repeatMode !== 'off' ? 'text-white drop-shadow-[0_0_8px_#ffffff]' : 'text-slate-400 hover:text-white'
+            }`}
+            title={
+              repeatMode === 'off'
+                ? 'Autoplay Next (Click for Repeat All)'
+                : repeatMode === 'all'
+                ? 'Repeat Queue / All (Click for Repeat One)'
+                : 'Repeat One (Click for Normal)'
+            }
+            aria-label={`Repeat mode: ${repeatMode}`}
+          >
+            {repeatMode === 'one' ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
+          </button>
+
+          {/* A-B Loop */}
+          <button
+            type="button"
+            onClick={handleToggleLoop}
+            className={`reticle-btn px-1.5 h-8 sm:h-9 rounded-none text-[10.5px] sm:text-xs font-mono font-bold cursor-pointer border-0 shrink-0 ${
+              loopA !== null && loopB !== null
+                ? 'text-white drop-shadow-[0_0_8px_#ffffff]'
+                : loopA !== null
+                ? 'text-white/80'
+                : 'text-slate-400 hover:text-white'
+            }`}
+            title="A-B Loop"
+            aria-label="A-B Loop"
+          >
+            {loopA !== null && loopB !== null ? 'A-B' : loopA !== null ? 'B' : 'A-B'}
+          </button>
+
+          {/* Playback Speed Popover */}
+          <button
+            ref={speedBtnRef}
+            type="button"
+            onClick={toggleSpeedMenu}
+            className={`reticle-btn px-1.5 h-8 sm:h-9 rounded-none text-[10.5px] sm:text-xs font-mono font-bold flex items-center gap-0.5 cursor-pointer border-0 shrink-0 ${
+              playbackSpeed !== 1 ? 'text-white drop-shadow-[0_0_8px_#ffffff]' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Playback Speed (< / >)"
+            aria-haspopup="true"
+            aria-expanded={showSpeedMenu}
+          >
+            <Gauge className="w-3.5 h-3.5" />
+            <span>{playbackSpeed}x</span>
+          </button>
 
           {showSpeedMenu && typeof document !== 'undefined' && createPortal(
             <div
               ref={speedMenuRef}
               style={{
                 position: 'fixed',
-                top: speedMenuPos ? `${Math.max(56, window.innerHeight - speedMenuPos.bottom)}px` : '4.5rem',
+                bottom: speedMenuPos ? `${speedMenuPos.bottom}px` : '4.5rem',
                 left: speedMenuPos ? `${speedMenuPos.left}px` : '50%',
                 background: 'rgba(7, 9, 14, 0.98)',
                 border: '1px solid rgba(56, 189, 248, 0.4)',
@@ -2046,22 +1961,40 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             document.body
           )}
 
+          {/* Camera Frame Capture */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleCaptureFrame();
+            }}
+            className="reticle-btn w-8 h-8 sm:w-9 sm:h-9 cursor-pointer text-slate-300 hover:text-white border-0 shrink-0"
+            title="Save Current Frame to Cached Photographs"
+            aria-label="Save Current Frame to Cached Photographs"
+          >
+            {captureSuccess ? (
+              <Check className="w-4 h-4 text-emerald-400" />
+            ) : (
+              <Camera className="w-4 h-4" />
+            )}
+          </button>
+
           {/* Mute / Unmute Toggle */}
           <button
             type="button"
             onClick={handleToggleMute}
-            className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0 shrink-0"
+            className="reticle-btn w-8 h-8 sm:w-9 sm:h-9 cursor-pointer text-slate-300 hover:text-white border-0 shrink-0"
             title={isMuted ? 'Unmute (M)' : 'Mute (M)'}
             aria-label={isMuted ? 'Unmute' : 'Mute'}
           >
-            <LaserVolumeIcon size={24} isMuted={isMuted} />
+            <LaserVolumeIcon size={22} isMuted={isMuted} />
           </button>
 
           {/* Fullscreen Toggle */}
           <button
             type="button"
             onClick={handleFullscreenToggle}
-            className="reticle-btn w-9 h-9 cursor-pointer text-slate-300 hover:text-white border-0 shrink-0"
+            className="reticle-btn w-8 h-8 sm:w-9 sm:h-9 cursor-pointer text-slate-300 hover:text-white border-0 shrink-0"
             title="Fullscreen (F)"
             aria-label="Toggle Fullscreen"
           >
