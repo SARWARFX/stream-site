@@ -173,9 +173,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
     };
   }, [showTheater, effectiveStatic, isPaused, reelLoop]);
 
-  // Portrait mode is ultra-minimalist & showcase-free (zero marquee, zero standing wallpaper, zero reels)
-  if (isPortrait) return null;
-
+  // Single unified showcase across all screen sizes (widescreen design)
   return (
     <>
       {/* 1. Global Full-Screen Sliding Background Wallpaper (Zero transparency, no filtering) */}
@@ -198,89 +196,56 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
         </div>
       </div>
 
-      {/* 2. Portrait Standing Wallpaper (Left-middle, 55% opacity, embedded SARWARFX bottom-left) */}
-      {showTheater && isPortrait && (
-        <div
-          className="fixed inset-0 flex items-center justify-start pl-[5vw] pointer-events-none select-none"
-          style={{ zIndex: theaterZIndex, perspective: '950px', perspectiveOrigin: '50% 50%' }}
-        >
-          <div
-            className="relative w-[68vw] h-[68dvh] overflow-hidden opacity-55 pointer-events-none"
-            style={{
-              transform: 'rotateY(28deg) translateZ(10px)',
-              transformOrigin: 'left center',
-              transformStyle: 'preserve-3d',
-            }}
-          >
-            <img
-              src={portraitSrc}
-              alt=""
-              decoding="async"
-              draggable={false}
-              className="block w-full h-full object-fill pointer-events-none"
-            />
-            <span
-              className="sarwarfx-logo-text absolute left-[14px] bottom-[12px] z-[4] whitespace-nowrap pointer-events-none select-none"
-              style={{ fontSize: 'clamp(15px, 4.2vw, 22px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
-            >
-              SARWARFX
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* 3. 3D Theater: Left Standing Short/Wallpaper (46.8%, embedded SARWARFX bottom-left) + Right Reel */}
+      {/* 2. Unified 3D Theater: Left Standing Short + Right Scrolling Video Reel */}
       {showTheater && (
         <div
           className="fixed inset-0 w-screen h-[100dvh] px-[2vw] grid grid-cols-2 items-center gap-[4vw] pointer-events-none select-none"
           style={{ zIndex: theaterZIndex, perspective: '950px', perspectiveOrigin: '50% 50%' }}
         >
-          {!isPortrait && (
-            <section
-              className="relative w-full h-[96dvh] flex items-center justify-start pl-0 pointer-events-none"
-              style={{
-                transform: compactSideMode ? 'rotateY(0deg)' : 'rotateY(38deg) translateZ(10px)',
-                transformOrigin: 'left center',
-                transformStyle: compactSideMode ? 'flat' : 'preserve-3d',
-              }}
-            >
-              <div className={`relative ${compactSideMode ? 'w-[min(360px,24vw)] aspect-[9/16]' : 'w-[46.8%] h-[92dvh]'} overflow-hidden pointer-events-none transition-all duration-300`}>
-                {effectiveStatic ? (
-                  <img
-                    src={portraitSrc}
-                    alt=""
-                    decoding="async"
-                    draggable={false}
-                    className="block w-full h-full object-fill pointer-events-none"
-                  />
-                ) : (
-                  <video
-                    ref={heroVideoRef}
-                    src={heroShortSrc}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    disablePictureInPicture
-                    disableRemotePlayback
-                    tabIndex={-1}
-                    className="block w-full h-full object-fill pointer-events-none"
-                  />
-                )}
-                <span
-                  className="sarwarfx-logo-text absolute left-[14px] bottom-[14px] z-[4] whitespace-nowrap pointer-events-none select-none"
-                  style={{ fontSize: 'clamp(14px, 1.55vw, 22px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
-                >
-                  SARWARFX
-                </span>
-              </div>
-            </section>
-          )}
+          <section
+            className="relative w-full h-[96dvh] flex items-center justify-start pl-0 pointer-events-none"
+            style={{
+              transform: compactSideMode ? 'rotateY(0deg)' : 'rotateY(38deg) translateZ(10px)',
+              transformOrigin: 'left center',
+              transformStyle: compactSideMode ? 'flat' : 'preserve-3d',
+            }}
+          >
+            <div className={`relative ${compactSideMode ? 'w-[min(360px,42vw)] aspect-[9/16]' : 'w-[46.8%] h-[92dvh]'} overflow-hidden pointer-events-none transition-all duration-300`}>
+              {effectiveStatic ? (
+                <img
+                  src={portraitSrc}
+                  alt=""
+                  decoding="async"
+                  draggable={false}
+                  className="block w-full h-full object-fill pointer-events-none"
+                />
+              ) : (
+                <video
+                  ref={heroVideoRef}
+                  src={heroShortSrc}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  disablePictureInPicture
+                  disableRemotePlayback
+                  tabIndex={-1}
+                  className="block w-full h-full object-fill pointer-events-none"
+                />
+              )}
+              <span
+                className="sarwarfx-logo-text absolute left-[14px] bottom-[14px] z-[4] whitespace-nowrap pointer-events-none select-none"
+                style={{ fontSize: 'clamp(13px, 1.55vw, 22px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
+              >
+                SARWARFX
+              </span>
+            </div>
+          </section>
 
           <section
             ref={reelContainerRef}
             className={`fixed top-[-35dvh] bottom-[-35dvh] ${
-              isPortrait ? 'right-0 w-[54vw] opacity-45' : compactSideMode ? 'right-[1.5vw] w-[min(520px,34vw)]' : 'right-[2vw] w-[46vw]'
+              compactSideMode ? 'right-[1.5vw] w-[min(520px,44vw)]' : 'right-[2vw] w-[46vw]'
             } h-auto overflow-hidden pointer-events-none transition-all duration-300`}
             style={{
               zIndex: theaterZIndex,

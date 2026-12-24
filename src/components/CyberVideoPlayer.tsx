@@ -152,7 +152,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   // Desktop, Tablet, and Mobile Screen Detection
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const [isTablet, setIsTablet] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024);
-  const [isPortrait, setIsPortrait] = useState(() => typeof window !== 'undefined' && window.innerHeight > window.innerWidth);
+  const isPortrait = false;
 
   const vCtrlRef = useRef<HTMLDivElement | null>(null);
   const hCtrlRef = useRef<HTMLDivElement | null>(null);
@@ -200,10 +200,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   useEffect(() => {
     const handleResize = () => {
       const w = window.innerWidth;
-      const h = window.innerHeight;
       setIsDesktop(w >= 1024);
       setIsTablet(w >= 640 && w < 1024);
-      setIsPortrait(h > w);
     };
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);

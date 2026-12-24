@@ -15,8 +15,7 @@ import { MediaNotFoundDialog } from '../common/MediaNotFoundDialog';
 import { BufferedMediaGrid } from './BufferedMediaGrid';
 import { LivingMediaCard } from './LivingMediaCard';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
-import { HomepageCachedFeatured, PORTRAIT_BG_PATH, VIDEO_PATHS } from './HomepageCachedFeatured';
-import { getMediaUrl } from '../../utils/imageUrlResolver';
+import { HomepageCachedFeatured } from './HomepageCachedFeatured';
 import { AdminControlModal } from './AdminControlModal';
 import { getGateToken, subscribeGateAuth } from '../../utils/gateAuth';
 import { DeepDiurnalTelemetryView } from '../telemetry/DeepDiurnalTelemetryView';
@@ -199,7 +198,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const pageScrollPositionsRef = useRef<Map<string, number>>(new Map());
   const activeScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [barsHidden, setBarsHidden] = useState<boolean>(false);
-  const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
+  const [, setShowBackToTop] = useState<boolean>(false);
   const [portraitActiveDots, setPortraitActiveDots] = useState<number[]>([0, 0, 0, 0, 0]);
   const [portraitDotToast, setPortraitDotToast] = useState<string | null>(null);
   const portraitPaneRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -441,13 +440,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       window.removeEventListener('keydown', wake);
     };
   }, [isPortrait, searchState.isActive, isModalOpen, tabIndex, currentSubfolder]);
-
-  const handleContainerScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const top = e.currentTarget.scrollTop;
-    const pageId = `${tabIndex}-${currentSubfolder}`;
-    pageScrollPositionsRef.current.set(pageId, top);
-    updateBarsVisibilityForScroll(top);
-  }, [tabIndex, currentSubfolder, updateBarsVisibilityForScroll]);
 
   const handleSearchScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     updateBarsVisibilityForScroll(e.currentTarget.scrollTop);
@@ -1153,141 +1145,35 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     return out;
   }, [rootMap, cachedPhotos, cachedShorts, cachedClips, allPhotosFiles, allShortsFiles, allClipsFiles]);
 
-  const portraitAllPanes = useMemo(() => {
-    if (!isPortrait) return [] as PSection[][];
-    return PORTRAIT_TAB_ORDER.map((tIdx) => buildSectionsForTab(tIdx));
-  }, [isPortrait, PORTRAIT_TAB_ORDER, buildSectionsForTab]);
-
-  const portraitReelThumbs = useMemo(() => {
-    const pool = [...VIDEO_PATHS];
-    const picks: string[] = [];
-    while (picks.length < 4 && pool.length > 0) {
-      const idx = Math.floor(Math.random() * pool.length);
-      picks.push(pool.splice(idx, 1)[0]);
-    }
-    return picks;
-  }, [shuffleTrigger]);
-
-  const widescreenSectionRefs = useRef<Record<string, HTMLElement | null>>({});
-  const [widescreenActiveDot, setWidescreenActiveDot] = useState(0);
+  const portraitAllPanes = useMemo(
+    () => PORTRAIT_TAB_ORDER.map((tIdx) => buildSectionsForTab(tIdx)),
+    [PORTRAIT_TAB_ORDER, buildSectionsForTab]
+  );
 
   const portraitSections = portraitAllPanes[portraitPagerIdx] || [];
-  const widescreenSections = useMemo(
-    () => (!isPortrait && (tabIndex !== 0 || hasCached) ? buildSectionsForTab(tabIndex) : []),
-    [isPortrait, tabIndex, hasCached, buildSectionsForTab]
-  );
-  const activeNavSections = isPortrait ? portraitSections : widescreenSections;
-  const activeNavDotIdx = isPortrait ? (portraitActiveDots[portraitPagerIdx] || 0) : widescreenActiveDot;
-
-  useEffect(() => {
-    setWidescreenActiveDot(0);
-  }, [tabIndex]);
-
-  useEffect(() => {
-    if (isPortrait || searchState.isActive || widescreenSections.length <= 1) return;
-    const onScroll = () => {
-      const y = window.scrollY;
-      let cur = 0;
-      widescreenSections.forEach((sec, sIdx) => {
-        const el = widescreenSectionRefs.current[sec.id];
-        if (el && y + 160 >= el.offsetTop) cur = sIdx;
-      });
-      setWidescreenActiveDot((prev) => (prev === cur ? prev : cur));
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [isPortrait, tabIndex, searchState.isActive, widescreenSections]);
+  const activeNavSections = portraitSections;
+  const activeNavDotIdx = portraitActiveDots[portraitPagerIdx] || 0;
 
   const handlePortraitDotClick = useCallback((sIdx: number, label: string) => {
     hapticLight();
-    if (isPortrait) {
-      setPortraitActiveDots((prev) => {
-        const next = [...prev];
-        next[portraitPagerIdx] = sIdx;
-        return next;
-      });
-      const pane = portraitPaneRefs.current[portraitPagerIdx];
-      const el = portraitSectionRefs.current[`${portraitPagerIdx}-${sIdx}`];
-      if (pane && el) {
-        pane.scrollTo({ top: Math.max(0, el.offsetTop - 76), behavior: 'smooth' });
-      }
-    } else {
-      setWidescreenActiveDot(sIdx);
-      const sec = widescreenSections[sIdx];
-      const el = sec ? widescreenSectionRefs.current[sec.id] : null;
-      if (el) {
-        window.scrollTo({ top: Math.max(0, el.offsetTop - 110), behavior: 'smooth' });
-      }
+    setPortraitActiveDots((prev) => {
+      const next = [...prev];
+      next[portraitPagerIdx] = sIdx;
+      return next;
+    });
+    const pane = portraitPaneRefs.current[portraitPagerIdx];
+    const el = portraitSectionRefs.current[`${portraitPagerIdx}-${sIdx}`];
+    if (pane && el) {
+      pane.scrollTo({ top: Math.max(0, el.offsetTop - 76), behavior: 'smooth' });
     }
     setPortraitDotToast(label);
     if (portraitToastTimerRef.current) clearTimeout(portraitToastTimerRef.current);
     portraitToastTimerRef.current = window.setTimeout(() => setPortraitDotToast(null), 1000);
-  }, [isPortrait, portraitPagerIdx, widescreenSections]);
-
-  const renderViewContent = useCallback(
-    (viewTab: number, _viewSub: string) => {
-      if (viewTab === 0 && !hasCached) {
-        return null;
-      }
-
-      // Unified Tabs-Only Sections on Widescreen (Homepage with cached files + all other tabs)
-      const secs = buildSectionsForTab(viewTab);
-      if (secs.length === 0) {
-        return (
-          <div className="w-full flex-1 flex items-center justify-center py-24 text-center text-xs tracking-[0.2em] uppercase text-[#64748b]">
-            // NO MEDIA FOUND
-          </div>
-        );
-      }
-
-      return (
-        <div className="w-full flex flex-col gap-6">
-          {secs.map((sec) => (
-            <section
-              key={sec.id}
-              ref={(el) => { widescreenSectionRefs.current[sec.id] = el; }}
-              className="scroll-mt-28 flex flex-col gap-2.5"
-            >
-              <div className="flex items-center justify-between px-0.5 text-[10.5px] tracking-[0.18em] uppercase text-[#64748b]">
-                <span>{sec.label}</span>
-                <span>{sec.items.length}</span>
-              </div>
-              <div
-                className={`w-full grid gap-2 ${
-                  sec.aspect === '16/9'
-                    ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-                    : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'
-                }`}
-              >
-                {sec.items.map((item, idx) => (
-                  <LivingMediaCard
-                    key={`${sec.id}-${item.id || item.url || item.name}-${idx}`}
-                    item={item}
-                    aspectRatio={sec.aspect}
-                    delayIdx={idx}
-                    onClick={() => {
-                      hapticMedium();
-                      trackActivityEvent(1);
-                      if (sec.kind === 'photo') onOpenPhoto(item, sec.items, idx);
-                      else if (sec.kind === 'short') onOpenShort(item, sec.items, idx, sec.label);
-                      else onOpenVideo(item, sec.items);
-                    }}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      );
-    },
-    [hasCached, buildSectionsForTab, onOpenPhoto, onOpenShort, onOpenVideo]
-  );
+  }, [portraitPagerIdx]);
 
   return (
     <div
-      className={`w-full flex flex-col bg-transparent relative select-none font-sans text-white ${
-        isPortrait || !canAutoHideBars ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
-      }`}
+      className="w-full flex flex-col bg-transparent relative select-none font-sans text-white h-[100dvh] max-h-[100dvh] overflow-hidden"
       style={{
         isolation: 'isolate',
         borderRadius: 0,
@@ -1295,10 +1181,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         border: 'none',
       }}
     >
-      {/* Clean Midnight Obsidian Backdrop (No artificial particle animation) */}
-
-      {/* Homepage Empty-Cache Widescreen Showcase (Standing Short + Standing Video Reel) */}
-      {!searchState.isActive && tabIndex === 0 && !isPortrait && !hasCached && (
+      {/* Unified Empty-Cache Showcase (Widescreen design on ALL screen sizes) */}
+      {!searchState.isActive && tabIndex === 0 && !hasCached && (
         <HomepageCachedFeatured
           allItems={items}
           onOpenPhoto={onOpenPhoto}
@@ -1337,23 +1221,17 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }}
       />
 
-      {/* TOP HEADER: PORTRAIT TOP-LEFT MINIMALIST BAR vs WIDESCREEN CENTERED FLOATING PILL */}
+      {/* UNIFIED TOP HEADER (Portrait minimalist top-left bar on ALL screen sizes) */}
       <header
-        className={`fixed top-0 left-0 right-0 z-30 flex items-start pointer-events-none ${
-          isPortrait ? 'justify-start bg-transparent' : 'justify-center pt-3.5 sm:pt-5 px-4 sm:px-8 bg-transparent'
-        }`}
+        className="fixed top-0 left-0 right-0 z-30 flex items-start justify-start bg-transparent pointer-events-none"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
         <div
-          className={`flex flex-col transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
-            isPortrait
-              ? 'w-full items-start gap-2 bg-[#030407]/88 backdrop-blur-md px-3.5 pt-3 pb-2.5'
-              : 'items-center gap-2 sm:gap-2.5 max-w-full bg-black/58 backdrop-blur-md px-4 sm:px-6 py-2.5'
-          } ${
+          className={`flex flex-col w-full items-start gap-2 bg-[#030407]/88 backdrop-blur-md px-3.5 pt-3 pb-2.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
             barsHidden ? '-translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
           }`}
         >
-          <div className={`flex items-center max-w-full flex-wrap ${isPortrait ? 'justify-start gap-3.5 w-full' : 'justify-center gap-3 sm:gap-4'}`}>
+          <div className="flex items-center max-w-full flex-wrap justify-start gap-3.5 w-full">
 
             {/* Network Status Icon (Left of Search Icon: shown only on Mobile Data or Offline) */}
             {networkType === 'cellular' && (
@@ -1490,13 +1368,13 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
           </div>
 
-          {/* Major Folders (Pure text, zero lines, zero outlines, zero borders — Home stays hidden from text tabs on portrait) */}
-          <nav className={`flex items-center ${isPortrait ? 'justify-start gap-3.5 overflow-x-auto max-w-full scrollbar-none' : 'justify-center gap-4 sm:gap-6 flex-wrap'}`}>
+          {/* Major Folders (Unified Portrait-style tabs on ALL screen sizes) */}
+          <nav className="flex items-center justify-start gap-3.5 sm:gap-5 overflow-x-auto max-w-full scrollbar-none">
             <a
               href="/photographs"
               onClick={(e) => {
                 e.preventDefault();
-                if (isPortrait && tabIndex === 1) portraitPaneRefs.current[1]?.scrollTo({ top: 0, behavior: 'smooth' });
+                if (tabIndex === 1) portraitPaneRefs.current[1]?.scrollTo({ top: 0, behavior: 'smooth' });
                 else switchTab(1);
               }}
               className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline whitespace-nowrap ${
@@ -1510,7 +1388,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               href="/clips"
               onClick={(e) => {
                 e.preventDefault();
-                if (isPortrait && tabIndex === 3) portraitPaneRefs.current[2]?.scrollTo({ top: 0, behavior: 'smooth' });
+                if (tabIndex === 3) portraitPaneRefs.current[2]?.scrollTo({ top: 0, behavior: 'smooth' });
                 else switchTab(3);
               }}
               className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline whitespace-nowrap ${
@@ -1524,7 +1402,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               href="/shorts"
               onClick={(e) => {
                 e.preventDefault();
-                if (isPortrait && tabIndex === 2) portraitPaneRefs.current[3]?.scrollTo({ top: 0, behavior: 'smooth' });
+                if (tabIndex === 2) portraitPaneRefs.current[3]?.scrollTo({ top: 0, behavior: 'smooth' });
                 else switchTab(2);
               }}
               className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline whitespace-nowrap ${
@@ -1538,7 +1416,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               href="/bandhobiz"
               onClick={(e) => {
                 e.preventDefault();
-                if (isPortrait && tabIndex === 4) portraitPaneRefs.current[4]?.scrollTo({ top: 0, behavior: 'smooth' });
+                if (tabIndex === 4) portraitPaneRefs.current[4]?.scrollTo({ top: 0, behavior: 'smooth' });
                 else switchTab(4);
               }}
               className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
@@ -1552,11 +1430,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         </div>
       </header>
 
-      {/* MIDDLE PAGE SPACE: FULL-SCREEN DOCUMENT SCROLL ON MEDIA PAGES */}
+      {/* MIDDLE PAGE SPACE: UNIFIED PRELOADED 5-TAB VIEWPAGER ON ALL SCREEN SIZES */}
       <main
-        className={`flex-1 relative z-10 scrollbar-none flex flex-col ${
-          canAutoHideBars ? '' : 'overflow-hidden'
-        }`}
+        className="flex-1 relative z-10 scrollbar-none flex flex-col overflow-hidden"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       >
         {searchState.isActive ? (
@@ -1589,8 +1465,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               </div>
             )}
           </div>
-        ) : isPortrait ? (
-          /* PORTRAIT PRELOADED 5-TAB VIEWPAGER (Instant Zero-Wait Horizontal Swipe) */
+        ) : (
+          /* UNIFIED PRELOADED 5-TAB VIEWPAGER (Identical across Portrait, Tablet & Desktop) */
           <div
             ref={pagerViewportRef}
             className="w-full h-full overflow-hidden relative"
@@ -1680,60 +1556,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                     className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pt-[76px] pb-6"
                   >
                     <div className="w-full min-h-full flex flex-col gap-3">
-                      {/* Portrait Empty-Cache Showcase: Side-by-side angular Standing Short + Showcase Reel */}
-                      {tIdx === 0 && !hasCached && (
-                        <div
-                          className="w-full flex-1 grid grid-cols-2 items-center gap-3 py-6 px-1"
-                          style={{ perspective: '900px', perspectiveOrigin: '50% 50%' }}
-                        >
-                          {/* Left: Angular Standing Shot */}
-                          <div
-                            className="relative w-full aspect-[9/16] overflow-hidden bg-black/50 shadow-[0_18px_45px_rgba(0,0,0,0.85)]"
-                            style={{
-                              transform: 'rotateY(22deg)',
-                              transformOrigin: 'left center',
-                            }}
-                          >
-                            <img
-                              src={getMediaUrl(`/media/${PORTRAIT_BG_PATH}`)}
-                              alt=""
-                              decoding="async"
-                              draggable={false}
-                              className="w-full h-full object-cover block pointer-events-none"
-                            />
-                            <span
-                              className="sarwarfx-logo-text absolute left-[10px] bottom-[10px] z-[2] whitespace-nowrap pointer-events-none select-none"
-                              style={{ fontSize: 'clamp(12px, 3.6vw, 18px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
-                            >
-                              SARWARFX
-                            </span>
-                          </div>
-
-                          {/* Right: Angular Showcase Videos Reel */}
-                          <div
-                            className="relative w-full aspect-[9/16] overflow-hidden bg-black/50 shadow-[0_18px_45px_rgba(0,0,0,0.85)] flex flex-col gap-1.5"
-                            style={{
-                              transform: 'rotateY(-22deg)',
-                              transformOrigin: 'right center',
-                            }}
-                          >
-                            {portraitReelThumbs.map((relPath, idx) => {
-                              const thumbPath = `Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`;
-                              return (
-                                <img
-                                  key={`p-reel-${relPath}-${idx}`}
-                                  src={getMediaUrl(`/media/${thumbPath}`)}
-                                  alt=""
-                                  decoding="async"
-                                  draggable={false}
-                                  className="w-full flex-1 min-h-0 object-cover block pointer-events-none"
-                                />
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
                       {secs.length === 0 ? (
                         tIdx === 0 ? null : (
                           <div className="w-full flex-1 flex items-center justify-center py-20 text-center text-[11px] tracking-[0.2em] uppercase text-[#64748b]">
@@ -1751,7 +1573,13 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                               <span>{sec.label}</span>
                               <span>{sec.items.length}</span>
                             </div>
-                            <div className={`w-full grid gap-1 ${sec.aspect === '16/9' ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                            <div
+                              className={`w-full grid gap-1 sm:gap-2 ${
+                                sec.aspect === '16/9'
+                                  ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+                                  : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'
+                              }`}
+                            >
                               {sec.items.map((item, idx) => (
                                 <LivingMediaCard
                                   key={`${sec.id}-${item.id || item.url || item.name}-${idx}`}
@@ -1817,25 +1645,10 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               })}
             </div>
           </div>
-        ) : (
-          /* Instant Switch Container (Widescreen) */
-          <div
-            ref={activeScrollContainerRef}
-            onScroll={handleContainerScroll}
-            key={`view-${tabIndex}-${currentSubfolder}-w`}
-            className={`w-full flex flex-col px-6 sm:px-10 ${
-              canAutoHideBars
-                ? 'pt-[108px] sm:pt-[122px] pb-[64px] sm:pb-[74px]'
-                : 'h-full overflow-y-auto overflow-x-hidden scrollbar-none py-4'
-            }`}
-            style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-          >
-            {renderViewContent(tabIndex, currentSubfolder)}
-          </div>
         )}
       </main>
 
-      {/* UNIFIED LEFT-MIDDLE VERTICAL DOT QUICK NAV + 1S SECTION TOAST (Portrait & Widescreen) */}
+      {/* UNIFIED LEFT-MIDDLE VERTICAL DOT QUICK NAV + 1S SECTION TOAST */}
       {!searchState.isActive && activeNavSections.length > 1 && (
         <>
           <div className="fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-black/70 backdrop-blur-md px-1.5 py-2.5 flex flex-col items-center gap-2.5">
@@ -1860,108 +1673,6 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             </div>
           )}
         </>
-      )}
-
-      {/* WIDESCREEN BOTTOM ACTION BAR (Tabs-Only: No Subfolder Pages Bar) */}
-      {!isPortrait && (searchState.isActive || tabIndex !== 0 || !appStandalone || cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0 || showBackToTop) && (
-      <footer
-        className="fixed bottom-0 left-0 right-0 z-30 px-4 sm:px-8 pb-3 sm:pb-4 flex items-end justify-center bg-transparent pointer-events-none"
-        style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-      >
-        <div
-          className={`flex items-center justify-center gap-4 sm:gap-5 max-w-[94vw] sm:max-w-[75vw] bg-black/58 backdrop-blur-md px-4 sm:px-5 py-2 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
-            barsHidden ? 'translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
-          }`}
-        >
-        {searchState.isActive && (
-          <button
-            onClick={handleClearSearch}
-            className="font-firjar text-[13px] sm:text-[14px] tracking-wider text-[#38bdf8] hover:text-white font-bold cursor-pointer p-0 bg-transparent border-0 outline-none flex items-center gap-2 transition-colors uppercase"
-            style={{ borderRadius: 0, fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-          >
-            <span>✕</span>
-            <span>CLEAR SEARCH</span>
-          </button>
-        )}
-
-        {/* Bottom Controls (INSTALL APP + BACK HOME + BACK TO TOP + CLEAR CACHE) */}
-        <div className="flex items-center shrink-0">
-          {!appStandalone && tabIndex === 0 && !searchState.isActive && (
-            <button
-              onClick={() => {
-                hapticLight();
-                setIsInstallDialogOpen(true);
-              }}
-              className="font-firjar text-[13px] sm:text-[14px] text-[#38bdf8] hover:text-white tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none flex items-center gap-1 mr-4"
-              style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-              title="Add Streaming Site to Home Screen"
-            >
-              <span className="text-[#38bdf8] text-xs font-black">+</span>
-              <span>APP</span>
-            </button>
-          )}
-
-          {/* BACK HOME on other tabs/pages (with BACK TO TOP beside it when scrolled), or CLEAR CACHE on Homepage */}
-          {tabIndex !== 0 ? (
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => {
-                  hapticMedium();
-                  goToHome();
-                }}
-                className="font-firjar text-[13px] sm:text-[14px] text-[#38bdf8] hover:text-white tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
-                style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-                title="Return to Homepage"
-              >
-                BACK HOME
-              </button>
-              {canAutoHideBars && showBackToTop && (
-                <button
-                  onClick={() => {
-                    hapticLight();
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="font-firjar text-[13px] sm:text-[14px] text-[#38bdf8] hover:text-white tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
-                  style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-                  title="Scroll Back to Top"
-                >
-                  BACK TO TOP
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-4">
-              {canAutoHideBars && showBackToTop && (
-                <button
-                  onClick={() => {
-                    hapticLight();
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="font-firjar text-[13px] sm:text-[14px] text-[#38bdf8] hover:text-white tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
-                  style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-                  title="Scroll Back to Top"
-                >
-                  BACK TO TOP
-                </button>
-              )}
-              {(cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0) &&
-                !searchState.isActive && (
-                  <button
-                    onClick={() => {
-                      hapticMedium();
-                      setIsClearConfirmOpen(true);
-                    }}
-                    className="font-firjar text-[13px] sm:text-[14px] text-[#ef4444] hover:text-[#f87171] tracking-wider uppercase font-bold cursor-pointer transition-colors bg-transparent border-0 outline-none p-0 whitespace-nowrap select-none"
-                    style={{ borderRadius: 0, outline: 'none', border: 'none', fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-                  >
-                    CLEAR CACHE
-                  </button>
-                )}
-            </div>
-          )}
-        </div>
-        </div>
-      </footer>
       )}
 
       {/* Site Control & Direct Upload Modal */}
