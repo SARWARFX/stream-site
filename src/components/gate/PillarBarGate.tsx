@@ -1157,9 +1157,10 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const activeNavSections = portraitSections;
   const activeNavDotIdx = portraitActiveDots[portraitPagerIdx] || 0;
 
-  // Auto-hide right-middle vertical control rail after 3s idle; wake on any interaction
+  // Auto-hide right-middle vertical rail ONLY on Homepage when cache is empty; always visible otherwise
   useEffect(() => {
-    const keepOpen = showRailSearch || searchState.isActive || isModalOpen || showStoriesModal || showTelemetry || showAdminControl;
+    const canAutoHide = tabIndex === 0 && !hasCached;
+    const keepOpen = !canAutoHide || showRailSearch || searchState.isActive || isModalOpen || showStoriesModal || showTelemetry || showAdminControl;
     const schedule = () => {
       if (railHideTimerRef.current) window.clearTimeout(railHideTimerRef.current);
       if (keepOpen) return;
@@ -1170,6 +1171,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       schedule();
     };
     wake();
+    if (!canAutoHide) {
+      return () => {
+        if (railHideTimerRef.current) window.clearTimeout(railHideTimerRef.current);
+      };
+    }
     window.addEventListener('mousemove', wake, { passive: true });
     window.addEventListener('touchstart', wake, { passive: true });
     window.addEventListener('pointerdown', wake, { passive: true });
@@ -1181,7 +1187,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       window.removeEventListener('pointerdown', wake);
       window.removeEventListener('keydown', wake);
     };
-  }, [showRailSearch, searchState.isActive, isModalOpen, showStoriesModal, showTelemetry, showAdminControl]);
+  }, [tabIndex, hasCached, showRailSearch, searchState.isActive, isModalOpen, showStoriesModal, showTelemetry, showAdminControl]);
 
   const handlePortraitDotClick = useCallback((sIdx: number, label: string) => {
     hapticLight();
@@ -1383,9 +1389,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                     ref={(el) => { portraitPaneRefs.current[pIdx] = el; }}
                     onScroll={(e) => {
                       if (!isPaneActive) return;
-                      setRailHidden(false);
-                      if (railHideTimerRef.current) window.clearTimeout(railHideTimerRef.current);
-                      railHideTimerRef.current = window.setTimeout(() => setRailHidden(true), 3000);
+                      if (tabIndex === 0 && !hasCached) {
+                        setRailHidden(false);
+                        if (railHideTimerRef.current) window.clearTimeout(railHideTimerRef.current);
+                        railHideTimerRef.current = window.setTimeout(() => setRailHidden(true), 3000);
+                      }
                       const pane = e.currentTarget;
                       const top = pane.scrollTop;
                       lastScrollTopRef.current = top;
@@ -1619,8 +1627,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
         <div className="w-[60%] h-[1px] bg-black/10 my-1" />
 
-        {/* Tab Initials: P / V / S / B */}
+        {/* Tab Initials: H / P / V / S / B */}
         {[
+          { ltr: 'H', idx: 0, pane: 0, label: 'Home' },
           { ltr: 'P', idx: 1, pane: 1, label: 'Photographs' },
           { ltr: 'V', idx: 3, pane: 2, label: 'Video Clips' },
           { ltr: 'S', idx: 2, pane: 3, label: 'Shorts' },

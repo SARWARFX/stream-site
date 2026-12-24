@@ -1769,7 +1769,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           borderRadius: 0,
           outline: 'none',
         }}
-        className={`fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 max-w-[calc(100vw-1rem)] overflow-x-auto scrollbar-none cursor-ew-resize rounded-none bg-black/72 backdrop-blur-md border border-white/10 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 select-none [&>*:not(.ctrl-progress-layer)]:relative [&>*:not(.ctrl-progress-layer)]:z-10 ${
+        className={`fixed bottom-3 sm:bottom-5 left-3 sm:left-5 z-50 flex items-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 max-w-[calc(100vw-1.5rem)] overflow-x-auto scrollbar-none cursor-ew-resize rounded-none bg-black/72 backdrop-blur-md border border-white/10 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 select-none [&>*:not(.ctrl-progress-layer)]:relative [&>*:not(.ctrl-progress-layer)]:z-10 ${
           showHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
