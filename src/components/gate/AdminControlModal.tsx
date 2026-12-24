@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { HoloModal } from '../common/HoloModal';
-import { getGateAuthHeaders, setGateToken } from '../../utils/gateAuth';
+import { getGateAuthHeaders, getGateToken, setGateToken } from '../../utils/gateAuth';
 
 export interface AdminControlModalProps {
   isOpen: boolean;
@@ -164,24 +164,36 @@ export const AdminControlModal: React.FC<AdminControlModalProps> = ({ isOpen, on
   >([]);
 
   const fetchStatus = useCallback(async () => {
-    setLoadingStatus(true);
+    const hasLocalToken = Boolean(getGateToken());
+    if (hasLocalToken) {
+      // Optimistically show upload options immediately; confirm silently in the background
+      setAuthenticated(true);
+      setLoadingStatus(false);
+    } else {
+      setLoadingStatus(true);
+    }
+
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 5000);
     try {
       const r = await fetch('/_gate/status', {
         cache: 'no-store',
         headers: getGateAuthHeaders(),
+        signal: ctrl.signal,
       });
       if (r.ok) {
         const d = await r.json();
         const ok = Boolean(d.authenticated);
         if (!ok) setGateToken('');
         setAuthenticated(ok);
-      } else {
+      } else if (r.status === 401 || r.status === 403) {
         setGateToken('');
         setAuthenticated(false);
       }
     } catch {
-      // Ignore network hiccup
+      // Keep optimistic state on timeout/network hiccup so mobile Chrome never gets stuck
     } finally {
+      window.clearTimeout(timer);
       setLoadingStatus(false);
     }
   }, []);

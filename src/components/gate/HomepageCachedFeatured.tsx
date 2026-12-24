@@ -233,12 +233,6 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
                   className="block w-full h-full object-fill pointer-events-none"
                 />
               )}
-              <span
-                className="sarwarfx-logo-text absolute left-[14px] bottom-[14px] z-[4] whitespace-nowrap pointer-events-none select-none"
-                style={{ fontSize: 'clamp(13px, 1.55vw, 22px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
-              >
-                SARWARFX
-              </span>
             </div>
           </section>
 
