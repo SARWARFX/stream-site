@@ -5,34 +5,12 @@ import { organizeVaultFeed } from './utils/vaultFeedOrganizer';
 const CyberVideoPlayer = lazy(() => import('./components/CyberVideoPlayer'));
 const MediaModal = lazy(() => import('./components/MediaModal'));
 const FullAlbumViewModal = lazy(() => import('./components/FullAlbumViewModal'));
-const DeepSpaceTreeExplorer = lazy(() => import('./components/DeepSpaceTreeExplorer').then(m => ({ default: m.DeepSpaceTreeExplorer })));
-const WinXPDesktop = lazy(() => import('./components/winxp/WinXPDesktop').then(m => ({ default: m.WinXPDesktop })));
-const SilentHillShell = lazy(() => import('./components/silenthill/SilentHillShell').then(m => ({ default: m.SilentHillShell })));
-const ModernCascadeExplorer = lazy(() => import('./components/ModernCascadeExplorer').then(m => ({ default: m.ModernCascadeExplorer })));
-const AmbientFogCanvas = lazy(() => import('./components/AmbientFogCanvas').then(m => ({ default: m.AmbientFogCanvas })));
-const FrostedSnowCanvas = lazy(() => import('./components/FrostedSnowCanvas').then(m => ({ default: m.FrostedSnowCanvas })));
-const AuraCanvas = lazy(() => import('./components/aura/AuraCanvas').then(m => ({ default: m.AuraCanvas })));
-const AuraCascadeExplorer = lazy(() => import('./components/aura/AuraCascadeExplorer').then(m => ({ default: m.AuraCascadeExplorer })));
-const PurePhotographyTrailerGate = lazy(() => import('./components/gate/PurePhotographyTrailerGate').then(m => ({ default: m.PurePhotographyTrailerGate })));
-const CsprShowcaseShell = lazy(() => import('./components/cspr/CsprShowcaseShell').then(m => ({ default: m.CsprShowcaseShell })));
-const AmbientWallpaper = lazy(() => import('./components/AmbientWallpaper').then(m => ({ default: m.AmbientWallpaper })));
 import { getActiveAccent, applyAccentToDom } from './utils/themeAccentManager';
 import { PlayerErrorBoundary } from './components/PlayerErrorBoundary';
 import { addCachedMediaItem } from './utils/cachedMediaManager';
 import { NetworkStatusDialog } from './components/common/NetworkStatusDialog';
 import { BatteryStatusDialog } from './components/common/BatteryStatusDialog';
 import { PillarBarGate } from './components/gate/PillarBarGate';
-import {
-  ACTIVE_INTERFACE,
-  ENABLE_CSPR_SHOWCASE,
-  ENABLE_TRAILER_GATE,
-  ENABLE_PILLAR_GATE,
-  ENABLE_AURA_FLOW,
-  ENABLE_CASCADE_SHELL,
-  ENABLE_SILENT_HILL_SHELL,
-  ENABLE_WINXP_SHELL,
-  ENABLE_FROSTED_SNOW,
-} from './config/themeConfig';
 import type { StageMediaItem, SortOrder } from './types';
 import { isVideoExtension } from './utils/mediaTypeDetector';
 import { trackActivityEvent } from './utils/usageTelemetry';
@@ -43,17 +21,11 @@ import {
   parseUrlState,
   syncUrlState,
   findMatchingMediaItem,
-  findMatchingFolder,
-  getAlbumSlug,
   searchCatalogRecursively,
   getMediaPageUrl,
   updateBrowserUrl,
 } from './utils/urlRouter';
 import { isPhotoExtension } from './utils/mediaTypeDetector';
-
-function buildHomeUrl(): string {
-  return '/';
-}
 
 function buildMediaUrl(item: StageMediaItem, albumContext?: string): string {
   if (typeof window === 'undefined') return '/';
@@ -543,29 +515,7 @@ function App() {
       setShortsState({ isOpen: false, shorts: [], initialIndex: 0 });
       setLightboxState({ isOpen: false, item: null, items: [], initialIndex: 0 });
 
-      // 3. If albumQuery is present in URL, restore the previous album viewAllState (disabled in Pillar Gate)
-      if (albumQuery && !ENABLE_PILLAR_GATE && ACTIVE_INTERFACE !== 'PILLAR_GATE') {
-        const isShortsAlbum = albumQuery.toLowerCase() === 'shorts' || getAlbumSlug(albumQuery) === 'shorts';
-        if (isShortsAlbum) {
-          handleOpenViewAll('Shorts', rawFeed.shorts, 'shorts', undefined, undefined, undefined, false);
-          return;
-        }
-        const folder = findMatchingFolder(rawFeed.albums, albumQuery);
-        if (folder) {
-          handleOpenViewAll(
-            folder.folder.name,
-            folder.folder.items,
-            folder.folder.variant,
-            undefined,
-            folder.folder.hasMultipleTypes,
-            folder.folder.typeCounts,
-            false
-          );
-          return;
-        }
-      }
-
-      // 4. If neither media nor album param is present, close album view as well
+      // 3. Close album view when neither media nor album param is present
       setViewAllState({ isOpen: false, title: '', items: [] });
       historyDepthRef.current = 0;
     };
@@ -574,102 +524,15 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [rawFeed, openMediaItem, handleOpenViewAll]);
 
-  // Deep Link Synchronizer: Parse Initial URL on load
+  // Deep Link Synchronizer: Always land cleanly on Pillar Gate category tabs
   const hasInitializedUrlRef = useRef(false);
 
   useEffect(() => {
     if (isLoading || !data || !rawFeed || rawFeed.allMediaPool.length === 0 || !isDynamicReady) return;
     if (hasInitializedUrlRef.current) return;
-
-    // In Pillar Gate mode, direct links or album queries land cleanly on the nav bar category tabs instead of launching the legacy FullAlbumViewModal
-    if (ENABLE_PILLAR_GATE || ACTIVE_INTERFACE === 'PILLAR_GATE') {
-      hasInitializedUrlRef.current = true;
-      setViewAllState({ isOpen: false, title: '', items: [] });
-      return;
-    }
-
-    const { albumQuery, mediaQuery } = parseUrlState();
-    if (!albumQuery && !mediaQuery) {
-      hasInitializedUrlRef.current = true;
-      return;
-    }
-
-    const isShortsAlbum = albumQuery
-      ? albumQuery.toLowerCase() === 'shorts' || getAlbumSlug(albumQuery) === 'shorts'
-      : false;
-
-    if (mediaQuery) {
-      const resolved = searchCatalogRecursively(
-        rawFeed.albums,
-        rawFeed.allMediaPool,
-        rawFeed.shorts,
-        albumQuery,
-        mediaQuery
-      );
-
-      if (resolved && resolved.matchedItem) {
-        hasInitializedUrlRef.current = true;
-        const matchedItem = resolved.matchedItem;
-        const matchedContext = resolved.playlist;
-        const preferredAlbum = resolved.preferredAlbum;
-        const mediaUrl = buildMediaUrl(matchedItem, preferredAlbum);
-
-        window.history.replaceState({ tab: 'all' }, '', buildHomeUrl());
-
-        if (preferredAlbum && preferredAlbum.toLowerCase() !== 'shorts') {
-          const albumUrl = buildAlbumUrl(preferredAlbum);
-          window.history.pushState({ album: preferredAlbum }, '', albumUrl);
-          historyDepthRef.current++;
-
-          const folder = findMatchingFolder(rawFeed.albums, preferredAlbum);
-          if (folder) {
-            setViewAllState({
-              isOpen: true,
-              title: folder.folder.name,
-              items: folder.folder.items,
-              variant: folder.folder.variant,
-              hasMultipleTypes: folder.folder.hasMultipleTypes,
-              typeCounts: folder.folder.typeCounts,
-            });
-          }
-        }
-
-        window.history.pushState({ media: matchedItem.id, album: preferredAlbum }, '', mediaUrl);
-        historyDepthRef.current++;
-
-        openMediaItem(matchedItem, matchedContext, preferredAlbum, false, resolved.targetIndex);
-        return;
-      }
-    }
-
-    if (albumQuery) {
-      hasInitializedUrlRef.current = true;
-      const albumUrl = buildAlbumUrl(albumQuery);
-      window.history.replaceState({ tab: 'all' }, '', buildHomeUrl());
-      window.history.pushState({ album: albumQuery }, '', albumUrl);
-      historyDepthRef.current++;
-
-      if (isShortsAlbum) {
-        handleOpenViewAll('Shorts', rawFeed.shorts, 'shorts', undefined, undefined, undefined, false);
-      } else {
-        const folderToOpen = findMatchingFolder(rawFeed.albums, albumQuery);
-        if (folderToOpen) {
-          handleOpenViewAll(
-            folderToOpen.folder.name,
-            folderToOpen.folder.items,
-            folderToOpen.folder.variant,
-            undefined,
-            folderToOpen.folder.hasMultipleTypes,
-            folderToOpen.folder.typeCounts,
-            false
-          );
-        }
-      }
-      return;
-    }
-
     hasInitializedUrlRef.current = true;
-  }, [isLoading, isDynamicReady, data, rawFeed, openMediaItem, handleOpenViewAll]);
+    setViewAllState({ isOpen: false, title: '', items: [] });
+  }, [isLoading, isDynamicReady, data, rawFeed]);
 
   // URL state synchronizer: Keeps browser URL bar aligned with open modals
   useEffect(() => {
@@ -708,14 +571,7 @@ function App() {
         replace: true,
       });
     } else {
-      if (!ENABLE_PILLAR_GATE && ACTIVE_INTERFACE !== 'PILLAR_GATE') {
-        syncUrlState({
-          album: null,
-          mediaItem: null,
-          sort: sortOrder,
-          replace: true,
-        });
-      }
+      // Pillar Gate manages URL state directly
     }
   }, [
     theaterState.isOpen,
@@ -779,104 +635,13 @@ function App() {
 
   return (
     <div
-      className="relative w-full min-h-[100dvh] overflow-x-clip select-none text-white bg-transparent"
+      className="relative w-full min-h-[100dvh] overflow-x-clip select-none text-[#1d1d1f] bg-white"
       style={{ isolation: 'isolate' }}
     >
-      {/* Clean static Apple (Light) background — zero 60fps canvas animation */}
-
       <Suspense fallback={null}>
-        {ENABLE_CSPR_SHOWCASE || ACTIVE_INTERFACE === 'CSPR_SHOWCASE' ? (
-        <>
-          {/* 1. CSPR Border-Attached Navigation and Curated Horizontal Carousel Home Page */}
-          <CsprShowcaseShell
-            items={rawFeed.allMediaPool}
-            initialAlbum={initialAlbumTarget}
-            isModalOpen={
-              theaterState.isOpen ||
-              shortsState.isOpen ||
-              lightboxState.isOpen ||
-              viewAllState.isOpen
-            }
-            onOpenPhoto={handleOpenPhoto}
-            onOpenVideo={handleOpenVideo}
-            onOpenShort={handleOpenShort}
-          />
-        </>
-      ) : ENABLE_TRAILER_GATE || ACTIVE_INTERFACE === 'TRAILER_GATE' ? (
-        <>
-          {/* 1. Fullscreen Pure Photography Trailer Gate with Click-Anywhere Vault */}
-          <PurePhotographyTrailerGate
-            items={rawFeed.allMediaPool}
-            initialAlbum={initialAlbumTarget}
-            isModalOpen={
-              theaterState.isOpen ||
-              shortsState.isOpen ||
-              lightboxState.isOpen ||
-              viewAllState.isOpen
-            }
-            onOpenPhoto={handleOpenPhoto}
-            onOpenVideo={handleOpenVideo}
-            onOpenShort={handleOpenShort}
-          />
-        </>
-      ) : ENABLE_PILLAR_GATE || ACTIVE_INTERFACE === 'PILLAR_GATE' ? (
-        <>
-          {/* 1. Direct Data Pillar Bars Vault Gate with SARWAR.CYOU Signature */}
-          <PillarBarGate
-            items={rawFeed.allMediaPool}
-            initialAlbum={initialAlbumTarget}
-            isModalOpen={
-              theaterState.isOpen ||
-              shortsState.isOpen ||
-              lightboxState.isOpen ||
-              viewAllState.isOpen
-            }
-            onOpenPhoto={handleOpenPhoto}
-            onOpenVideo={handleOpenVideo}
-            onOpenShort={handleOpenShort}
-          />
-        </>
-      ) : ENABLE_AURA_FLOW || ACTIVE_INTERFACE === 'AURA_FLOW' ? (
-        <>
-          {/* Atmospheric Obsidian Canvas with Living Ambient Depth */}
-          <AuraCanvas />
-
-          {/* Proprietary Aura Flow 3-Tier Progressive Cascade Explorer */}
-          <AuraCascadeExplorer
-            items={rawFeed.allMediaPool}
-            isNavDisabled={
-              theaterState.isOpen ||
-              shortsState.isOpen ||
-              lightboxState.isOpen ||
-              viewAllState.isOpen
-            }
-            onOpenPhoto={handleOpenPhoto}
-            onOpenVideo={handleOpenVideo}
-            onOpenShort={handleOpenShort}
-          />
-        </>
-      ) : ENABLE_CASCADE_SHELL || ACTIVE_INTERFACE === 'CASCADE' ? (
-        <>
-          {/* Preserved Ambient Rolling Fog Background */}
-          <AmbientFogCanvas />
-
-          {/* Modern 3-Tier Cascading Progressive Catalog Explorer */}
-          <ModernCascadeExplorer
-            items={rawFeed.allMediaPool}
-            isNavDisabled={
-              theaterState.isOpen ||
-              shortsState.isOpen ||
-              lightboxState.isOpen ||
-              viewAllState.isOpen
-            }
-            onOpenPhoto={handleOpenPhoto}
-            onOpenVideo={handleOpenVideo}
-            onOpenShort={handleOpenShort}
-          />
-        </>
-      ) : ENABLE_SILENT_HILL_SHELL || ACTIVE_INTERFACE === 'SILENT_HILL' ? (
-        <SilentHillShell
+        <PillarBarGate
           items={rawFeed.allMediaPool}
+          initialAlbum={initialAlbumTarget}
           isModalOpen={
             theaterState.isOpen ||
             shortsState.isOpen ||
@@ -887,53 +652,6 @@ function App() {
           onOpenVideo={handleOpenVideo}
           onOpenShort={handleOpenShort}
         />
-      ) : ENABLE_WINXP_SHELL || ACTIVE_INTERFACE === 'WINXP' ? (
-        <WinXPDesktop
-          items={rawFeed.allMediaPool}
-          isModalOpen={
-            theaterState.isOpen ||
-            shortsState.isOpen ||
-            lightboxState.isOpen ||
-            viewAllState.isOpen
-          }
-          onOpenPhoto={handleOpenPhoto}
-          onOpenVideo={handleOpenVideo}
-          onOpenShort={handleOpenShort}
-        />
-      ) : (
-        <>
-          {/* 1. Frosted Snowy Background Canvas (or Ambient Wallpaper fallback) */}
-          {ENABLE_FROSTED_SNOW ? (
-            <FrostedSnowCanvas />
-          ) : (
-            <AmbientWallpaper
-              items={rawFeed.allMediaPool}
-              isPaused={theaterState.isOpen || shortsState.isOpen || lightboxState.isOpen}
-            />
-          )}
-
-          {/* 2. Deep Space Tree Explorer (Pure Underlined Text Horizontal Directory) */}
-          {isLoading && !data ? (
-            <div className="flex items-center justify-center w-full h-full text-white/50 font-mono text-sm tracking-widest uppercase">
-              Loading...
-            </div>
-          ) : (
-            <DeepSpaceTreeExplorer
-              items={rawFeed.allMediaPool}
-              initialAlbum={initialAlbumTarget}
-              isNavDisabled={
-                theaterState.isOpen ||
-                shortsState.isOpen ||
-                lightboxState.isOpen ||
-                viewAllState.isOpen
-              }
-              onOpenPhoto={handleOpenPhoto}
-              onOpenVideo={handleOpenVideo}
-              onOpenShort={handleOpenShort}
-            />
-          )}
-        </>
-      )}
       </Suspense>
 
       {/* 3. Single Global Video Player (Clips) - Completely unmounted when closed */}
