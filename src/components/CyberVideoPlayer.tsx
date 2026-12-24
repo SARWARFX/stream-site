@@ -151,7 +151,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
   // Desktop, Tablet, and Mobile Screen Detection
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
-  const [isTablet, setIsTablet] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024);
   const isPortrait = false;
 
   const vCtrlRef = useRef<HTMLDivElement | null>(null);
@@ -201,7 +200,6 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
     const handleResize = () => {
       const w = window.innerWidth;
       setIsDesktop(w >= 1024);
-      setIsTablet(w >= 640 && w < 1024);
     };
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
@@ -1729,7 +1727,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
 
       {/* Separate vertical time sliders removed — the control box itself is now the live Blue Fill time slider */}
 
-      {/* 5. Universal Floating Control Tray (Horizontal Bottom-Left; unified L-shaped Blue Fill progress with Portrait Vertical Box) */}
+      {/* 5. Universal Vertical Left-Middle Control Rail (Identical across ALL screen sizes) */}
       <div
         ref={hCtrlRef}
         onPointerDown={(e) => {
@@ -1737,14 +1735,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           if ((e.target as HTMLElement).closest('button') || !duration) return;
           isDraggingProgress.current = true;
           const rect = e.currentTarget.getBoundingClientRect();
-          const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-          let pct = frac;
-          if (isPortrait && !isFullscreen) {
-            const hv = vCtrlRef.current?.offsetHeight || 190;
-            const wh = rect.width || 320;
-            const vSplit = hv / (hv + wh);
-            pct = vSplit + frac * (1 - vSplit);
-          }
+          const pct = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
           const seekTime = pct * duration;
           if (videoRef.current) videoRef.current.currentTime = seekTime;
           setCurrentTime(seekTime);
@@ -1757,14 +1748,7 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           if (!isDraggingProgress.current || !duration) return;
           e.stopPropagation();
           const rect = e.currentTarget.getBoundingClientRect();
-          const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-          let pct = frac;
-          if (isPortrait && !isFullscreen) {
-            const hv = vCtrlRef.current?.offsetHeight || 190;
-            const wh = rect.width || 320;
-            const vSplit = hv / (hv + wh);
-            pct = vSplit + frac * (1 - vSplit);
-          }
+          const pct = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
           const seekTime = pct * duration;
           if (videoRef.current) videoRef.current.currentTime = seekTime;
           setCurrentTime(seekTime);
@@ -1789,42 +1773,29 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         }}
         onClick={(e) => e.stopPropagation()}
         style={{
-          transform: `translateY(${showHud ? '0px' : '16px'})`,
           borderRadius: 0,
           outline: 'none',
         }}
-        className={`fixed ${
-          isPortrait && !isFullscreen
-            ? 'bottom-4 left-3.5 flex-row gap-1.5 p-1.5 max-w-[calc(100vw-1.75rem)] cursor-ew-resize'
-            : 'bottom-4 left-4 sm:bottom-6 sm:left-6 flex-row gap-2 p-2 max-w-[calc(100vw-2rem)] cursor-ew-resize'
-        } z-50 flex items-center rounded-none bg-black/70 backdrop-blur-md border border-white/10 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 overflow-hidden select-none [&>*:not(.ctrl-progress-layer)]:relative [&>*:not(.ctrl-progress-layer)]:z-10 ${
-          showHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
+        className={`fixed left-2 sm:left-4 top-1/2 -translate-y-1/2 flex-col gap-1 p-1.5 max-h-[calc(100dvh-1.5rem)] overflow-y-auto scrollbar-none cursor-ns-resize z-50 flex items-center rounded-none bg-black/70 backdrop-blur-md border border-white/10 outline-none shadow-[0_12px_45px_rgba(0,0,0,0.65)] pointer-events-auto transition-all duration-300 select-none [&>*:not(.ctrl-progress-layer)]:relative [&>*:not(.ctrl-progress-layer)]:z-10 ${
+          showHud ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none'
         }`}
       >
-          {/* Live Blue Fill progress layer behind horizontal controls (continues from vertical box on portrait) */}
+          {/* Live Vertical Blue Fill progress layer behind controls (top to bottom) */}
           {(() => {
             const p = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
-            let hPct = p * 100;
-            let showEdge = p > 0;
-            if (isPortrait && !isFullscreen) {
-              const hv = vCtrlRef.current?.offsetHeight || 190;
-              const wh = hCtrlRef.current?.offsetWidth || 320;
-              const vSplit = hv / (hv + wh);
-              hPct = p <= vSplit ? 0 : ((p - vSplit) / (1 - vSplit)) * 100;
-              showEdge = p > vSplit;
-            }
+            const vPct = p * 100;
             return (
               <div
-                className="ctrl-progress-layer absolute top-0 bottom-0 left-0 pointer-events-none z-0"
+                className="ctrl-progress-layer absolute top-0 left-0 right-0 pointer-events-none z-0"
                 style={{
-                  width: `${hPct}%`,
-                  background: 'linear-gradient(90deg, rgba(14, 165, 233, 0.36) 0%, rgba(37, 99, 235, 0.62) 100%)',
-                  transition: isDraggingProgress.current || gestureSeek.isActive ? 'none' : 'width 0.1s linear',
+                  height: `${vPct}%`,
+                  background: 'linear-gradient(180deg, rgba(14, 165, 233, 0.34) 0%, rgba(37, 99, 235, 0.62) 100%)',
+                  transition: isDraggingProgress.current || gestureSeek.isActive ? 'none' : 'height 0.1s linear',
                 }}
               >
-                {showEdge && (
+                {p > 0 && (
                   <div
-                    className="absolute top-0 bottom-0 right-0 w-[2px]"
+                    className="absolute bottom-0 left-0 right-0 h-[2px]"
                     style={{
                       background: '#38bdf8',
                       boxShadow: '0 0 10px rgba(56, 189, 248, 0.95)',
@@ -1849,26 +1820,17 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
             )}
           </button>
 
-          {/* Current Time / Duration (Stacked on Portrait, Inline on Horizontal) */}
-          {isPortrait && !isFullscreen ? (
-            <div
-              className="flex flex-col items-center text-[9px] font-mono font-medium text-white/90 leading-tight select-none py-0.5 shrink-0"
-              style={{ textShadow: '0 1px 4px #000, 0 0 8px #000' }}
-            >
-              <span>{formatTime(currentTime)}</span>
-              <span className="text-white/40 text-[8px] leading-none">{formatTime(duration)}</span>
-            </div>
-          ) : (
-            <span
-              className="px-2 text-xs font-mono font-medium text-white/90 tracking-wider whitespace-nowrap select-none"
-              style={{ textShadow: '0 1px 4px #000, 0 0 8px #000' }}
-            >
-              {formatTime(currentTime)} <span className="text-white/40">/</span> {formatTime(duration)}
-            </span>
-          )}
+          {/* Current Time / Duration (Compact stacked layout for slim vertical rail) */}
+          <div
+            className="flex flex-col items-center text-[9px] font-mono font-medium text-white/90 leading-tight select-none py-0.5 shrink-0"
+            style={{ textShadow: '0 1px 4px #000, 0 0 8px #000' }}
+          >
+            <span>{formatTime(currentTime)}</span>
+            <span className="text-white/40 text-[8px] leading-none">{formatTime(duration)}</span>
+          </div>
 
-          {/* Prev / Next Buttons & Index Counter (Desktop & Tablet ONLY — hidden on phones to save space) */}
-          {(isDesktop || isTablet) && playlist.length > 0 && currentPlaylistIndex >= 0 && (
+          {/* Prev / Next Buttons & Index Counter (Always visible on ALL screens when inside a playlist) */}
+          {playlist.length > 0 && currentPlaylistIndex >= 0 && (
             <>
               <button
                 type="button"
