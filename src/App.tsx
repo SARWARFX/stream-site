@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } fro
 import { useBackButton } from './utils/backButtonManager';
 import { useMediaData } from './useMediaData';
 import { organizeVaultFeed } from './utils/vaultFeedOrganizer';
-const CyberVideoPlayer = lazy(() => import('./components/CyberVideoPlayer'));
+const VideoPlayer = lazy(() => import('./components/VideoPlayer'));
 const MediaModal = lazy(() => import('./components/MediaModal'));
 const FullAlbumViewModal = lazy(() => import('./components/FullAlbumViewModal'));
 import { getActiveAccent, applyAccentToDom } from './utils/themeAccentManager';
@@ -658,7 +658,7 @@ function App() {
       {theaterState.isOpen && theaterState.item && (
         <PlayerErrorBoundary onClose={() => handleCloseModal('theater')} fallbackTitle="Video Player Error">
           <Suspense fallback={null}>
-            <CyberVideoPlayer
+            <VideoPlayer
               isOpen={theaterState.isOpen}
               onClose={() => handleCloseModal('theater')}
               item={theaterState.item}
@@ -685,11 +685,11 @@ function App() {
         </PlayerErrorBoundary>
       )}
 
-      {/* 4. Shorts routed through the single unified CyberVideoPlayer */}
+      {/* 4. Shorts routed through the single unified VideoPlayer */}
       {shortsState.isOpen && shortsState.shorts[shortsState.initialIndex] && (
         <PlayerErrorBoundary onClose={() => handleCloseModal('shorts')} fallbackTitle="Shorts Player Error">
           <Suspense fallback={null}>
-            <CyberVideoPlayer
+            <VideoPlayer
               isOpen={shortsState.isOpen}
               onClose={() => handleCloseModal('shorts')}
               item={shortsState.shorts[shortsState.initialIndex]}

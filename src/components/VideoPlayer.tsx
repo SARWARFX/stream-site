@@ -41,7 +41,7 @@ import {
 
 export type VideoRepeatMode = 'off' | 'all' | 'one';
 
-export interface CyberVideoPlayerProps {
+export interface VideoPlayerProps {
   isOpen: boolean;
   onClose: () => void;
   item: StageMediaItem | null;
@@ -63,7 +63,7 @@ function formatTime(seconds: number): string {
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
-export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
+export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   isOpen,
   onClose,
   item,
@@ -2193,5 +2193,5 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   );
 };
 
-export default CyberVideoPlayer;
+export default VideoPlayer;
 
