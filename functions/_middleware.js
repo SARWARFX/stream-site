@@ -978,6 +978,39 @@ function buildOfflineHtml() {
           x.send(file);
         });
       }
+      function cleanFriendlyStem(raw){
+        var s=String(raw||"");
+        if(s.normalize)s=s.normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"");
+        s=s.replace(/[\\\\/]+/g," ");
+        s=s.replace(/[^a-zA-Z0-9 _-]+/g," ");
+        s=s.replace(/\\s+/g," ").replace(/^[\\s_-]+|[\\s_-]+$/g,"");
+        return s||"file";
+      }
+      function stripSlashes(raw){
+        return String(raw||"").replace(/[\\\\/]+/g,"").replace(/\\s+/g," ").trim();
+      }
+      function normKey(s){
+        var x=String(s||"").trim();
+        if(x.normalize)x=x.normalize("NFC");
+        return x.toLowerCase();
+      }
+      function hasUnsafeChars(raw){
+        var s=String(raw||"");
+        return /[^a-zA-Z0-9 _.\\-]|^\\s|\\s$|\\s{2,}/.test(s);
+      }
+      if(batchIn)batchIn.addEventListener("input",function(){
+        var v=batchIn.value||"";
+        if(/[\\\\/]/.test(v)){
+          batchIn.value=v.replace(/[\\\\/]+/g,"");
+          upStatus.textContent="Warning: '/' and '\\\\' are not allowed in filenames and were removed.";
+          return;
+        }
+        if(v&&hasUnsafeChars(v)){
+          upStatus.textContent="Tip: Friendly name suggestion: \\""+cleanFriendlyStem(v)+"\\"";
+        }else if(upStatus.textContent.indexOf("Tip: Friendly name")===0||upStatus.textContent.indexOf("Warning: '/'")===0){
+          upStatus.textContent="";
+        }
+      });
       if(upStartBtn)upStartBtn.addEventListener("click",function(){
         if(isUploading||!selectedFiles.length)return;
         var LIMIT_200MB=200*1024*1024;
@@ -992,28 +1025,78 @@ function buildOfflineHtml() {
           var proceed=window.confirm("You are on mobile data and selected a video/short larger than 200 MB. You should upload it later when connected to Wi-Fi.\\n\\nDo you still want to upload now?");
           if(!proceed)return;
         }
+        var rawBase=(batchIn.value||"");
+        var base=rawBase.trim();
+        var fileNameOverrides=selectedFiles.map(function(f){return f.name;});
+        // 1. Warn & remove any '/' or '\\' from custom name or filenames first
+        var foundSlash=false;
+        if(/[\\\\/]/.test(base)){
+          base=stripSlashes(base);
+          batchIn.value=base;
+          foundSlash=true;
+        }
+        fileNameOverrides=fileNameOverrides.map(function(nm){
+          if(/[\\\\/]/.test(nm)){
+            foundSlash=true;
+            var d=nm.lastIndexOf("."),st=d>0?nm.slice(0,d):nm,ex=d>0?nm.slice(d):"";
+            return (stripSlashes(st)||"file")+ex;
+          }
+          return nm;
+        });
+        if(foundSlash){
+          var okSlash=window.confirm("Warning: '/' or '\\\\' was found in the name and has been removed to prevent uploading into the wrong folder.\\n\\nContinue uploading?");
+          if(!okSlash)return;
+        }
+        // 2. Detect non-English / special / messy spaces & suggest a simple friendly name
+        if(base){
+          if(hasUnsafeChars(rawBase)){
+            var sugBase=cleanFriendlyStem(base);
+            if(sugBase&&sugBase!==base){
+              if(window.confirm("Non-standard characters or extra spaces found in your custom name.\\n\\nCurrent: \\""+base+"\\"\\nSuggested: \\""+sugBase+"\\"\\n\\nUse the suggested English letter/number name?")){
+                base=sugBase;
+                batchIn.value=sugBase;
+              }
+            }
+          }
+        }else{
+          var sugList=[];
+          fileNameOverrides.forEach(function(nm,idx){
+            var d=nm.lastIndexOf("."),st=d>0?nm.slice(0,d):nm,ex=d>0?nm.slice(d):"";
+            if(hasUnsafeChars(st)){
+              var clean=cleanFriendlyStem(st);
+              if(clean&&clean+ex!==nm)sugList.push({idx:idx,from:nm,to:clean+ex});
+            }
+          });
+          if(sugList.length){
+            var preview=sugList.slice(0,4).map(function(x){return "• "+x.from+"  →  "+x.to;}).join("\\n");
+            if(sugList.length>4)preview+="\\n...and "+(sugList.length-4)+" more";
+            if(window.confirm("Some file names have special/non-English characters or extra spaces.\\n\\nSuggested simpler names:\\n"+preview+"\\n\\nUse the suggested friendly names?")){
+              sugList.forEach(function(x){fileNameOverrides[x.idx]=x.to;});
+            }
+          }
+        }
         isUploading=true;upStartBtn.disabled=true;upStartBtn.className="up-btn busy";
         upBtnTxt.textContent="HASHING...";upMeta.style.display="none";upResults.style.display="none";upResults.innerHTML="";
         var folder=tabSel.value+"/"+pageSel.value;
-        var base=(batchIn.value||"").trim();
         upStatus.textContent="Checking existing files in "+folder+"...";
         fetch("/_gate/folders?folder="+encodeURIComponent(folder),{cache:"no-store",headers:authHeaders()})
           .then(function(r){if(!r.ok)throw new Error("Folders HTTP "+r.status);return r.json();})
           .then(function(fd){
             var used={};
-            (fd.items||[]).forEach(function(it){if(it.path)used[it.path.split("/").pop().toLowerCase()]=1;});
+            (fd.items||[]).forEach(function(it){if(it.path)used[normKey(it.path.split("/").pop())]=1;});
             var planned=[],counter=1;
-            selectedFiles.forEach(function(f){
-              var dot=f.name.lastIndexOf("."),stem=dot>0?f.name.slice(0,dot):f.name,ext=dot>0?f.name.slice(dot):"";
+            selectedFiles.forEach(function(f,idx){
+              var origNm=fileNameOverrides[idx]||f.name;
+              var dot=origNm.lastIndexOf("."),stem=(dot>0?origNm.slice(0,dot):origNm).trim(),ext=dot>0?origNm.slice(dot):"";
               var cand;
               if(base){
-                while(used[(base+" "+counter+ext).toLowerCase()])counter++;
+                while(used[normKey(base+" "+counter+ext)])counter++;
                 cand=base+" "+counter+ext;counter++;
               }else{
-                cand=f.name;
-                if(used[cand.toLowerCase()]){var n=2;while(used[(stem+" ("+n+")"+ext).toLowerCase()])n++;cand=stem+" ("+n+")"+ext;}
+                cand=stem+ext;
+                if(used[normKey(cand)]){var n=2;while(used[normKey(stem+" ("+n+")"+ext)])n++;cand=stem+" ("+n+")"+ext;}
               }
-              used[cand.toLowerCase()]=1;
+              used[normKey(cand)]=1;
               planned.push({file:f,path:folder+"/"+cand});
             });
             var totBytes=planned.reduce(function(s,x){return s+x.file.size;},0),doneBytes=0,t0=performance.now(),committed=[];
