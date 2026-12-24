@@ -10,7 +10,7 @@ import { PlayerErrorBoundary } from './components/PlayerErrorBoundary';
 import { addCachedMediaItem } from './utils/cachedMediaManager';
 import { NetworkStatusDialog } from './components/common/NetworkStatusDialog';
 import { BatteryStatusDialog } from './components/common/BatteryStatusDialog';
-import { PillarBarGate } from './components/gate/PillarBarGate';
+import { MainLayout } from './components/gate/MainLayout';
 import type { StageMediaItem, SortOrder } from './types';
 import { isVideoExtension } from './utils/mediaTypeDetector';
 import { trackActivityEvent } from './utils/usageTelemetry';
@@ -639,7 +639,7 @@ function App() {
       style={{ isolation: 'isolate' }}
     >
       <Suspense fallback={null}>
-        <PillarBarGate
+        <MainLayout
           items={rawFeed.allMediaPool}
           initialAlbum={initialAlbumTarget}
           isModalOpen={

@@ -33,7 +33,7 @@ import { ClearCacheConfirmDialog } from '../common/ClearCacheConfirmDialog';
 import { AddToHomeScreenDialog } from '../common/AddToHomeScreenDialog';
 import { isStandalone, subscribeInstallable } from '../../utils/pwaInstallManager';
 
-export interface PillarBarGateProps {
+export interface MainLayoutProps {
   items: StageMediaItem[];
   onOpenPhoto: (item: StageMediaItem, playlist: StageMediaItem[], index: number) => void;
   onOpenVideo: (item: StageMediaItem, playlist: StageMediaItem[]) => void;
@@ -128,7 +128,7 @@ export const BANDHOBI_FEATURED_PHOTO_FILENAMES: string[] = [
   'FAV_Drthrinaislam.jpg',
 ];
 
-export const PillarBarGate: React.FC<PillarBarGateProps> = ({
+export const MainLayout: React.FC<MainLayoutProps> = ({
   items,
   onOpenPhoto,
   onOpenVideo,
@@ -1815,4 +1815,4 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   );
 };
 
-export default PillarBarGate;
+export default MainLayout;
