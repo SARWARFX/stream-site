@@ -1347,19 +1347,16 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               }}
             >
               {PORTRAIT_TAB_ORDER.map((tIdx, pIdx) => {
-                const secs = portraitAllPanes[pIdx] || [];
+                const isPaneActive = pIdx === portraitPagerIdx;
+                const secs = isPaneActive ? portraitAllPanes[pIdx] || [] : [];
                 return (
                   <div
                     key={`pane-${tIdx}`}
                     ref={(el) => { portraitPaneRefs.current[pIdx] = el; }}
                     onScroll={(e) => {
-                      if (pIdx !== portraitPagerIdx) return;
+                      if (!isPaneActive) return;
                       const pane = e.currentTarget;
                       const top = pane.scrollTop;
-                      const delta = top - lastScrollTopRef.current;
-                      if (top <= 16) setBarsHidden(false);
-                      else if (delta > 8 && top > 36) setBarsHidden(true);
-                      else if (delta < -8) setBarsHidden(false);
                       lastScrollTopRef.current = top;
 
                       let cur = 0;
@@ -1377,7 +1374,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                     className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pr-12 pt-3 pb-6"
                   >
                     <div className="w-full min-h-full flex flex-col gap-3">
-                      {secs.length === 0 ? (
+                      {!isPaneActive ? null : secs.length === 0 ? (
                         tIdx === 0 ? null : (
                           <div className="w-full flex-1 flex items-center justify-center py-20 text-center text-[11px] tracking-[0.2em] uppercase text-[#64748b]">
                             // NO MEDIA FOUND
@@ -1407,6 +1404,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                                   item={item}
                                   aspectRatio={sec.aspect}
                                   delayIdx={idx}
+                                  priority={sIdx === 0 && idx < 6}
                                   onClick={() => {
                                     hapticMedium();
                                     trackActivityEvent(1);

@@ -11,18 +11,20 @@ export interface LivingMediaCardProps {
   onClick: () => void;
   delayIdx?: number;
   featuredBadge?: string;
+  priority?: boolean;
 }
 
 /**
  * Pure Distraction-Free Media Card:
  * - Zero outlines, zero borders, zero rounded corners
- * - Direct instant display: thumbnails are pre-buffered by the tab/page loading gate
+ * - Lazy async decoding by default (first visible cards marked priority for instant paint)
  * - Micro video hover preview (10% to 35% continuous loop)
  */
 export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
   item,
   aspectRatio,
   onClick,
+  priority = false,
 }) => {
   const [isPreviewActive, setIsPreviewActive] = useState(false);
   const [previewProgress, setPreviewProgress] = useState(0);
@@ -58,23 +60,9 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
       ? 'aspect-video'
       : 'aspect-[3/4]';
 
-  // Pause living animation when off-screen + clean up hover timer on unmount
+  // Clean up hover timer on unmount (no heavy per-card IntersectionObserver)
   useEffect(() => {
-    const el = cardRef.current;
-    const io =
-      el && 'IntersectionObserver' in window
-        ? new IntersectionObserver(
-            (entries) => {
-              for (const entry of entries) {
-                entry.target.classList.toggle('offscreen', !entry.isIntersecting);
-              }
-            },
-            { rootMargin: '40px' }
-          )
-        : null;
-    if (io && el) io.observe(el);
     return () => {
-      io?.disconnect();
       if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
     };
   }, []);
@@ -152,11 +140,13 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
       }}
       className={`relative group cursor-pointer ${aspectClass} select-none bg-[#080b12] overflow-hidden w-full living-photo-card`}
     >
-      {/* Main Image: Bufferless instant display with smooth 1.05x hover zoom */}
+      {/* Main Image: Lazy + async decode (priority eager only for first visible cards) */}
       <img
         src={imageSrc}
         alt=""
-        loading="eager"
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchPriority={priority ? 'high' : 'low'}
         className="w-full h-full object-cover filter saturate-[0.95] contrast-[1.05] transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
       />
