@@ -1249,13 +1249,12 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
           handleClose();
         }
       }}
-      className="fixed inset-0 z-50 bg-[#020408] text-white overflow-hidden h-[100dvh] w-full max-w-full select-none font-sans touch-none touch-action-none overscroll-contain animate-keynote-modal"
+      className="fixed inset-0 z-50 bg-black/75 text-white overflow-hidden h-[100dvh] w-full max-w-full select-none font-sans touch-none touch-action-none overscroll-contain animate-keynote-modal"
       style={{
-        backgroundColor: '#020408',
+        backgroundColor: 'rgba(2, 4, 8, 0.75)',
       }}
     >
-      {/* 1. Clean Ambient Backdrop (Zero extra decoders, zero showcase overlays) */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.06)_0%,_transparent_70%)]" />
+      {/* 1. Clean Transparent Backdrop matching MediaModal */}
 
       {/* Retro Sci-Fi Video Stream Telemetry HUD Overlay */}
       {showTelemetry && (
