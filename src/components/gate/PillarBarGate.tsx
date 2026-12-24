@@ -1313,7 +1313,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               />
             ) : (
               <div
-                className="font-firjar w-full flex-1 flex items-center justify-center py-24 text-white/40 text-xs tracking-widest uppercase font-bold"
+                className="font-firjar w-full flex-1 flex items-center justify-center py-24 text-[#6e6e73] text-xs tracking-widest uppercase font-bold"
                 style={{ fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
               >
                 // NO MEDIA FOUND
