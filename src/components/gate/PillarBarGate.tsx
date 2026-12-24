@@ -16,7 +16,6 @@ import { BufferedMediaGrid } from './BufferedMediaGrid';
 import { LivingMediaCard } from './LivingMediaCard';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
 import { HomepageCachedFeatured, PORTRAIT_BG_PATH, VIDEO_PATHS } from './HomepageCachedFeatured';
-import { CenterTrioShowcase } from './CenterTrioShowcase';
 import { getMediaUrl } from '../../utils/imageUrlResolver';
 import { AdminControlModal } from './AdminControlModal';
 import { getGateToken, subscribeGateAuth } from '../../utils/gateAuth';
@@ -382,7 +381,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     results: [],
   });
 
-  const canAutoHideBars = !isPortrait && (searchState.isActive || tabIndex !== 0);
+  const hasCached = cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0;
+  const canAutoHideBars = !isPortrait && (searchState.isActive || tabIndex !== 0 || hasCached);
 
   const updateBarsVisibilityForScroll = useCallback(
     (top: number) => {
@@ -1173,8 +1173,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
   const portraitSections = portraitAllPanes[portraitPagerIdx] || [];
   const widescreenSections = useMemo(
-    () => (!isPortrait && tabIndex !== 0 ? buildSectionsForTab(tabIndex) : []),
-    [isPortrait, tabIndex, buildSectionsForTab]
+    () => (!isPortrait && (tabIndex !== 0 || hasCached) ? buildSectionsForTab(tabIndex) : []),
+    [isPortrait, tabIndex, hasCached, buildSectionsForTab]
   );
   const activeNavSections = isPortrait ? portraitSections : widescreenSections;
   const activeNavDotIdx = isPortrait ? (portraitActiveDots[portraitPagerIdx] || 0) : widescreenActiveDot;
@@ -1184,7 +1184,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   }, [tabIndex]);
 
   useEffect(() => {
-    if (isPortrait || tabIndex === 0 || searchState.isActive || widescreenSections.length <= 1) return;
+    if (isPortrait || searchState.isActive || widescreenSections.length <= 1) return;
     const onScroll = () => {
       const y = window.scrollY;
       let cur = 0;
@@ -1226,29 +1226,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
   const renderViewContent = useCallback(
     (viewTab: number, _viewSub: string) => {
-      if (viewTab === 0) {
-        const allCached = [...cachedPhotos, ...cachedShorts, ...cachedClips];
-        if (allCached.length === 0) return null;
-        return (
-          <div className="w-full h-full flex items-center justify-center overflow-hidden">
-            <CenterTrioShowcase
-              items={allCached}
-              kind="photo"
-              onOpenItem={(item: StageMediaItem) => {
-                const sIdx = cachedShorts.indexOf(item);
-                if (sIdx !== -1) { onOpenShort(item, cachedShorts, sIdx, 'Cached'); return; }
-                const cIdx = cachedClips.indexOf(item);
-                if (cIdx !== -1) { onOpenVideo(item, cachedClips); return; }
-                const pIdx = cachedPhotos.indexOf(item);
-                onOpenPhoto(item, cachedPhotos, pIdx !== -1 ? pIdx : 0);
-              }}
-              randomSeed={shuffleTrigger}
-            />
-          </div>
-        );
+      if (viewTab === 0 && !hasCached) {
+        return null;
       }
 
-      // Unified Tabs-Only Sections on Widescreen (identical structure to Portrait)
+      // Unified Tabs-Only Sections on Widescreen (Homepage with cached files + all other tabs)
       const secs = buildSectionsForTab(viewTab);
       if (secs.length === 0) {
         return (
@@ -1298,7 +1280,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         </div>
       );
     },
-    [buildSectionsForTab, cachedPhotos, cachedShorts, cachedClips, shuffleTrigger, onOpenPhoto, onOpenShort, onOpenVideo]
+    [hasCached, buildSectionsForTab, onOpenPhoto, onOpenShort, onOpenVideo]
   );
 
   return (
@@ -1315,8 +1297,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     >
       {/* Clean Midnight Obsidian Backdrop (No artificial particle animation) */}
 
-      {/* Homepage-Only Widescreen Horizontal Showcase (Standing Short + Right Reel behind Center Trio) */}
-      {!searchState.isActive && tabIndex === 0 && !isPortrait && (
+      {/* Homepage Empty-Cache Widescreen Showcase (Standing Short + Standing Video Reel) */}
+      {!searchState.isActive && tabIndex === 0 && !isPortrait && !hasCached && (
         <HomepageCachedFeatured
           allItems={items}
           onOpenPhoto={onOpenPhoto}
@@ -1698,73 +1680,59 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                     className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pt-[76px] pb-6"
                   >
                     <div className="w-full min-h-full flex flex-col gap-3">
-                      {/* Portrait A: Pure Vertical Stack Showcase (Homepage ONLY) */}
-                      {tIdx === 0 && (() => {
-                        const trioPool = [...cachedPhotos, ...cachedShorts, ...cachedClips];
-                        const trioItems = (trioPool.length > 0 ? trioPool : allPhotosFiles).slice(0, 3);
-                        return (
-                          <div className="w-full flex flex-col gap-2.5 pt-1 pb-2">
-                            {/* Top: Standing Short / Wallpaper */}
-                            <div className="relative w-full h-[210px] overflow-hidden rounded-[6px] bg-black/50">
-                              <img
-                                src={getMediaUrl(`/media/${PORTRAIT_BG_PATH}`)}
-                                alt=""
-                                decoding="async"
-                                draggable={false}
-                                className="w-full h-full object-cover block pointer-events-none"
-                              />
-                              <span
-                                className="sarwarfx-logo-text absolute left-[12px] bottom-[10px] z-[2] whitespace-nowrap pointer-events-none select-none"
-                                style={{ fontSize: 'clamp(14px, 4vw, 20px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
-                              >
-                                SARWARFX
-                              </span>
-                            </div>
-
-                            {/* Middle: Center Trio (3 cards in a row) */}
-                            {trioItems.length > 0 && (
-                              <div className="w-full grid grid-cols-3 gap-1.5">
-                                {trioItems.map((item, idx) => (
-                                  <LivingMediaCard
-                                    key={`p-trio-${item.id || item.url || item.name}-${idx}`}
-                                    item={item}
-                                    aspectRatio="9/16"
-                                    delayIdx={idx}
-                                    onClick={() => {
-                                      hapticMedium();
-                                      trackActivityEvent(1);
-                                      const sIdx = cachedShorts.indexOf(item);
-                                      if (sIdx !== -1) { onOpenShort(item, cachedShorts, sIdx, 'Cached'); return; }
-                                      const cIdx = cachedClips.indexOf(item);
-                                      if (cIdx !== -1) { onOpenVideo(item, cachedClips); return; }
-                                      const pIdx = cachedPhotos.indexOf(item);
-                                      if (pIdx !== -1) { onOpenPhoto(item, cachedPhotos, pIdx); return; }
-                                      onOpenPhoto(item, allPhotosFiles, idx);
-                                    }}
-                                  />
-                                ))}
-                              </div>
-                            )}
-
-                            {/* Bottom: Standing Video Reel thumbnails */}
-                            <div className="relative w-full h-[180px] overflow-hidden rounded-[6px] bg-black/50 grid grid-cols-2 gap-1">
-                              {portraitReelThumbs.map((relPath, idx) => {
-                                const thumbPath = `Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`;
-                                return (
-                                  <img
-                                    key={`p-reel-${relPath}-${idx}`}
-                                    src={getMediaUrl(`/media/${thumbPath}`)}
-                                    alt=""
-                                    decoding="async"
-                                    draggable={false}
-                                    className="w-full h-full object-cover block pointer-events-none"
-                                  />
-                                );
-                              })}
-                            </div>
+                      {/* Portrait Empty-Cache Showcase: Side-by-side angular Standing Short + Showcase Reel */}
+                      {tIdx === 0 && !hasCached && (
+                        <div
+                          className="w-full flex-1 grid grid-cols-2 items-center gap-3 py-6 px-1"
+                          style={{ perspective: '900px', perspectiveOrigin: '50% 50%' }}
+                        >
+                          {/* Left: Angular Standing Shot */}
+                          <div
+                            className="relative w-full aspect-[9/16] overflow-hidden bg-black/50 shadow-[0_18px_45px_rgba(0,0,0,0.85)]"
+                            style={{
+                              transform: 'rotateY(22deg)',
+                              transformOrigin: 'left center',
+                            }}
+                          >
+                            <img
+                              src={getMediaUrl(`/media/${PORTRAIT_BG_PATH}`)}
+                              alt=""
+                              decoding="async"
+                              draggable={false}
+                              className="w-full h-full object-cover block pointer-events-none"
+                            />
+                            <span
+                              className="sarwarfx-logo-text absolute left-[10px] bottom-[10px] z-[2] whitespace-nowrap pointer-events-none select-none"
+                              style={{ fontSize: 'clamp(12px, 3.6vw, 18px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
+                            >
+                              SARWARFX
+                            </span>
                           </div>
-                        );
-                      })()}
+
+                          {/* Right: Angular Showcase Videos Reel */}
+                          <div
+                            className="relative w-full aspect-[9/16] overflow-hidden bg-black/50 shadow-[0_18px_45px_rgba(0,0,0,0.85)] flex flex-col gap-1.5"
+                            style={{
+                              transform: 'rotateY(-22deg)',
+                              transformOrigin: 'right center',
+                            }}
+                          >
+                            {portraitReelThumbs.map((relPath, idx) => {
+                              const thumbPath = `Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`;
+                              return (
+                                <img
+                                  key={`p-reel-${relPath}-${idx}`}
+                                  src={getMediaUrl(`/media/${thumbPath}`)}
+                                  alt=""
+                                  decoding="async"
+                                  draggable={false}
+                                  className="w-full flex-1 min-h-0 object-cover block pointer-events-none"
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       {secs.length === 0 ? (
                         tIdx === 0 ? null : (
