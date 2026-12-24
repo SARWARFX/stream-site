@@ -138,7 +138,7 @@ export const LivingMediaCard: React.FC<LivingMediaCardProps> = ({
         outline: 'none',
         border: 'none',
       }}
-      className={`relative group cursor-pointer ${aspectClass} select-none bg-[#080b12] overflow-hidden w-full living-photo-card`}
+      className={`relative group cursor-pointer ${aspectClass} select-none bg-[#f5f5f7] overflow-hidden w-full living-photo-card`}
     >
       {/* Main Image: Lazy + async decode (priority eager only for first visible cards) */}
       <img

@@ -21,7 +21,6 @@ import { PlayerErrorBoundary } from './components/PlayerErrorBoundary';
 import { addCachedMediaItem } from './utils/cachedMediaManager';
 import { NetworkStatusDialog } from './components/common/NetworkStatusDialog';
 import { BatteryStatusDialog } from './components/common/BatteryStatusDialog';
-import { CinematicBackdropCanvas } from './components/gate/CinematicBackdropCanvas';
 import { PillarBarGate } from './components/gate/PillarBarGate';
 import {
   ACTIVE_INTERFACE,
@@ -783,8 +782,7 @@ function App() {
       className="relative w-full min-h-[100dvh] overflow-x-clip select-none text-white bg-transparent"
       style={{ isolation: 'isolate' }}
     >
-      {/* Universal Animated Graphical Background (Entire Website) */}
-      <CinematicBackdropCanvas isPaused={theaterState.isOpen} />
+      {/* Clean static Apple (Light) background — zero 60fps canvas animation */}
 
       <Suspense fallback={null}>
         {ENABLE_CSPR_SHOWCASE || ACTIVE_INTERFACE === 'CSPR_SHOWCASE' ? (

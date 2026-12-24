@@ -1174,7 +1174,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
   return (
     <div
-      className="w-full flex flex-col bg-transparent relative select-none font-sans text-white h-[100dvh] max-h-[100dvh] overflow-hidden"
+      className="w-full flex flex-col bg-white relative select-none font-sans text-[#1d1d1f] h-[100dvh] max-h-[100dvh] overflow-hidden"
       style={{
         isolation: 'isolate',
         borderRadius: 0,
@@ -1222,9 +1222,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }}
       />
 
-      {/* Floating Search Popover (Triggered from right-middle rail search icon) */}
+      {/* Floating Search Popover (Apple Light style) */}
       {(showRailSearch || searchState.isActive) && (
-        <div className="fixed right-[52px] top-1/2 -translate-y-1/2 z-40 bg-[#04070d]/95 backdrop-blur-md border border-[#38bdf8]/40 px-3 py-2 flex items-center gap-2 shadow-[0_8px_30px_rgba(0,0,0,0.75)]">
+        <div className="fixed right-[54px] top-1/2 -translate-y-1/2 z-40 bg-white/95 backdrop-blur-md border border-black/10 px-3 py-2 flex items-center gap-2 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
           <CyberSearchBar
             onSearch={(q) => {
               setShowRailSearch(false);
@@ -1242,7 +1242,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               setShowRailSearch(false);
               if (searchState.isActive) handleClearSearch();
             }}
-            className="text-slate-400 hover:text-white text-xs bg-transparent border-0 p-1 cursor-pointer"
+            className="text-[#6e6e73] hover:text-[#1d1d1f] text-xs bg-transparent border-0 p-1 cursor-pointer"
             title="Close Search"
             aria-label="Close Search"
           >
@@ -1387,9 +1387,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                             ref={(el) => { portraitSectionRefs.current[`${pIdx}-${sIdx}`] = el; }}
                             className="scroll-mt-20 flex flex-col gap-1.5"
                           >
-                            <div className="flex items-center justify-between px-0.5 text-[9.5px] tracking-[0.16em] uppercase text-[#64748b]">
+                            <div className="flex items-center justify-between px-0.5 pb-1.5 border-b border-black/10 text-[12px] tracking-[-0.01em] font-semibold text-[#1d1d1f]">
                               <span>{sec.label}</span>
-                              <span>{sec.items.length}</span>
+                              <span className="text-[10.5px] font-medium text-[#6e6e73] tracking-wider">{sec.items.length}</span>
                             </div>
                             <div
                               className={`w-full grid gap-1 sm:gap-2 ${
@@ -1419,14 +1419,14 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                         ))
                       )}
 
-                      {/* Portrait Page-End Footer (Bottom Left: + APP, Bottom Middle: Styled Logo, Bottom Right: CLEAR CACHE) */}
-                      <footer className="w-full mt-auto pt-6 pb-2 px-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                      {/* Apple Light Page-End Footer (+ APP left, SARWARFX middle, CLEAR CACHE right) */}
+                      <footer className="w-full mt-auto pt-6 pb-3 px-2 border-t border-black/10 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                         <div className="justify-self-start">
                           {tIdx === 0 && !appStandalone && (
                             <button
                               type="button"
                               onClick={() => { hapticLight(); setIsInstallDialogOpen(true); }}
-                              className="font-firjar text-[11px] text-[#38bdf8] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
+                              className="text-[11px] text-[#0071e3] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
                             >
                               + APP
                             </button>
@@ -1440,18 +1440,18 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                           }}
                           className="justify-self-center inline-flex items-center gap-2 bg-transparent border-0 outline-none p-0 cursor-pointer"
                         >
-                          <span className="w-6 h-[1px] bg-gradient-to-r from-transparent via-[#0071e3]/70 to-[#38bdf8]/70" />
-                          <span className="w-1 h-1 bg-[#38bdf8]" />
-                          <span className="sarwarfx-logo-text text-[12px] tracking-[0.34em] pl-[0.34em]">SARWARFX</span>
-                          <span className="w-1 h-1 bg-[#38bdf8]" />
-                          <span className="w-6 h-[1px] bg-gradient-to-l from-transparent via-[#0071e3]/70 to-[#38bdf8]/70" />
+                          <span className="w-6 h-[1px] bg-[#0071e3]/60" />
+                          <span className="w-1 h-1 bg-[#0071e3]" />
+                          <span className="text-[12px] font-bold tracking-[0.3em] pl-[0.3em] text-[#1d1d1f]">SARWARFX</span>
+                          <span className="w-1 h-1 bg-[#0071e3]" />
+                          <span className="w-6 h-[1px] bg-[#0071e3]/60" />
                         </button>
                         <div className="justify-self-end">
                           {tIdx === 0 && (cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0) && (
                             <button
                               type="button"
                               onClick={() => { hapticMedium(); setIsClearConfirmOpen(true); }}
-                              className="font-firjar text-[11px] text-[#ef4444] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
+                              className="text-[11px] text-[#ff3b30] tracking-widest uppercase font-bold bg-transparent border-0 outline-none p-0 cursor-pointer"
                             >
                               CLEAR CACHE
                             </button>
@@ -1467,15 +1467,15 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         )}
       </main>
 
-      {/* #2 CYAN ACCENT EDGE — RIGHT-MIDDLE VERTICAL SQUARE RAIL (Icons + P/V/S/B + ↑/↓ Arrows) */}
+      {/* #2 APPLE LIGHT ACCENT EDGE — RIGHT-MIDDLE VERTICAL SQUARE RAIL (Icons + P/V/S/B + ↑/↓ Arrows) */}
       <nav
         aria-label="Primary Controls"
-        className="fixed right-0 top-1/2 -translate-y-1/2 z-30 w-[44px] py-2 flex flex-col items-center gap-0.5 bg-[#04070d]/90 backdrop-blur-md border-l-2 border-[#38bdf8]/75 shadow-[-6px_0_24px_rgba(56,189,248,0.18)] select-none"
+        className="fixed right-0 top-1/2 -translate-y-1/2 z-30 w-[44px] py-2 flex flex-col items-center gap-0.5 bg-[#fafafc]/90 backdrop-blur-md border-l-2 border-[#0071e3] shadow-[-4px_0_20px_rgba(0,0,0,0.08)] select-none"
       >
         {/* Network Status (only when Mobile Data or Offline) */}
         {networkType === 'cellular' && (
           <span
-            className="w-[42px] h-[28px] flex items-center justify-center text-amber-400"
+            className="w-[42px] h-[28px] flex items-center justify-center text-amber-500"
             title="Connected to Mobile Data (Metered)"
             aria-label="Mobile Data Connection"
           >
@@ -1491,7 +1491,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           <button
             type="button"
             onClick={triggerOpenOfflineModal}
-            className="w-[42px] h-[30px] flex items-center justify-center text-[#ef4444] bg-transparent border-0 p-0 cursor-pointer"
+            className="w-[42px] h-[30px] flex items-center justify-center text-[#ff3b30] bg-transparent border-0 p-0 cursor-pointer"
             title="No Internet Connection"
             aria-label="No Internet Connection"
           >
@@ -1513,7 +1513,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             setShowRailSearch((v) => !v);
           }}
           className={`w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors ${
-            showRailSearch || searchState.isActive ? 'text-[#38bdf8]' : 'text-[#7c8aa0] hover:text-white'
+            showRailSearch || searchState.isActive ? 'text-[#0071e3]' : 'text-[#6e6e73] hover:text-[#1d1d1f]'
           }`}
           title="Search"
           aria-label="Search"
@@ -1531,7 +1531,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             hapticLight();
             setShowStoriesModal(true);
           }}
-          className="w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#7c8aa0] hover:text-white"
+          className="w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#6e6e73] hover:text-[#1d1d1f]"
           title="Stories"
           aria-label="Open Stories"
         >
@@ -1551,7 +1551,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             handleOpenTelemetry();
           }}
           className={`w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors ${
-            showTelemetry ? 'text-white' : 'text-[#7c8aa0] hover:text-white'
+            showTelemetry ? 'text-[#0071e3]' : 'text-[#6e6e73] hover:text-[#1d1d1f]'
           }`}
           title="Telemetry"
           aria-label="Open Telemetry Graphs"
@@ -1571,7 +1571,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             hapticLight();
             setShowAdminControl(true);
           }}
-          className="w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#7c8aa0] hover:text-[#38bdf8]"
+          className="w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#6e6e73] hover:text-[#0071e3]"
           title="Upload & Sign Out"
           aria-label="Open Upload & Sign Out"
         >
@@ -1582,7 +1582,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           </svg>
         </button>
 
-        <div className="w-[60%] h-[1px] bg-white/12 my-1" />
+        <div className="w-[60%] h-[1px] bg-black/10 my-1" />
 
         {/* Tab Initials: P / V / S / B */}
         {[
@@ -1607,11 +1607,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               title={t.label}
               aria-label={t.label}
               className={`relative w-[42px] h-[32px] flex items-center justify-center text-[13px] font-bold tracking-wide border-0 p-0 cursor-pointer transition-colors ${
-                isActive ? 'text-white bg-[#38bdf8]/16' : 'text-[#7c8aa0] bg-transparent hover:text-white'
+                isActive ? 'text-[#0071e3] bg-[#0071e3]/12' : 'text-[#6e6e73] bg-transparent hover:text-[#1d1d1f]'
               }`}
             >
               {isActive && (
-                <span className="absolute left-0 top-[6px] bottom-[6px] w-[2px] bg-[#38bdf8] shadow-[0_0_8px_#38bdf8]" />
+                <span className="absolute left-0 top-[6px] bottom-[6px] w-[2px] bg-[#0071e3]" />
               )}
               {t.ltr}
             </button>
@@ -1621,7 +1621,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         {/* Quick Section Nav Arrows (↑ / ↓) inside the same rail */}
         {!searchState.isActive && activeNavSections.length > 1 && (
           <>
-            <div className="w-[60%] h-[1px] bg-white/12 my-1" />
+            <div className="w-[60%] h-[1px] bg-black/10 my-1" />
             <button
               type="button"
               onClick={() => {
@@ -1630,7 +1630,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               }}
               title="Previous Section"
               aria-label="Previous Section"
-              className="w-[42px] h-[30px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#7c8aa0] hover:text-white"
+              className="w-[42px] h-[30px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#6e6e73] hover:text-[#1d1d1f]"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="18 15 12 9 6 15" />
@@ -1644,7 +1644,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
               }}
               title="Next Section"
               aria-label="Next Section"
-              className="w-[42px] h-[30px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#7c8aa0] hover:text-white"
+              className="w-[42px] h-[30px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#6e6e73] hover:text-[#1d1d1f]"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="6 9 12 15 18 9" />
@@ -1656,7 +1656,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
 
       {/* 1s Toast beside Right Rail */}
       {portraitDotToast && (
-        <div className="fixed right-[54px] top-1/2 -translate-y-1/2 z-30 bg-[#05080e]/90 border border-[#38bdf8]/40 text-[#38bdf8] text-[10px] font-bold tracking-[0.16em] uppercase px-2.5 py-1 pointer-events-none">
+        <div className="fixed right-[54px] top-1/2 -translate-y-1/2 z-30 bg-white/95 border border-black/10 text-[#0071e3] text-[10px] font-bold tracking-[0.16em] uppercase px-2.5 py-1 shadow-md pointer-events-none">
           {portraitDotToast}
         </div>
       )}

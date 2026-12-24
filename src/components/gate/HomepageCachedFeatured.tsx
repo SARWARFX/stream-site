@@ -194,14 +194,10 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   // Single unified showcase with exact user-tuned Widescreen & Portrait specs
   return (
     <>
-      {/* 1. Clean Ambient Obsidian Backdrop (matches other tabs) */}
+      {/* 1. Clean Apple (Light) Gallery Canvas */}
       <div
-        className="fixed inset-0 pointer-events-none select-none overflow-hidden"
-        style={{
-          zIndex: 1,
-          background:
-            'radial-gradient(ellipse at 25% 35%, rgba(56,189,248,0.08), transparent 55%), radial-gradient(ellipse at 75% 65%, rgba(168,85,247,0.07), transparent 55%), #070a11',
-        }}
+        className="fixed inset-0 pointer-events-none select-none overflow-hidden bg-white"
+        style={{ zIndex: 1 }}
       />
 
       {/* 2. Exact Spec 3D Stage: Left Standing Short + Right Scrolling Video Reel + 3 Photo Media Cards */}
