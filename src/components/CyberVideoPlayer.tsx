@@ -19,7 +19,6 @@ import { lockToLandscape, unlockOrientation } from '../utils/orientationManager'
 import { useBackButton } from '../utils/backButtonManager';
 import { hapticLight, hapticWarning } from '../utils/hapticsManager';
 import { getGlobalAudioMuted } from '../utils/audioMuteManager';
-import { PORTRAIT_BG_PATH, VIDEO_PATHS } from './gate/HomepageCachedFeatured';
 import { getMediaPageUrl, updateBrowserUrl } from '../utils/urlRouter';
 import { acquirePlayerWakeLock, releasePlayerWakeLock } from '../utils/keepAwakeManager';
 import {
@@ -155,19 +154,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const [isTablet, setIsTablet] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024);
   const [isPortrait, setIsPortrait] = useState(() => typeof window !== 'undefined' && window.innerHeight > window.innerWidth);
 
-  const playerWallpaperUrl = useMemo(() => getMediaUrl(`/media/${PORTRAIT_BG_PATH}`), []);
   const vCtrlRef = useRef<HTMLDivElement | null>(null);
   const hCtrlRef = useRef<HTMLDivElement | null>(null);
-
-  const playerReelThumbs = useMemo(() => {
-    const arr = [...VIDEO_PATHS];
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    const base = arr.slice(0, 6);
-    return [...base, ...base];
-  }, [item?.id, item?.url]);
   const [isFullscreen, setIsFullscreen] = useState(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement));
 
   const currentPlaylistIndex = useMemo(() => {
@@ -1276,88 +1264,8 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
         backgroundColor: '#020408',
       }}
     >
-      {/* 1. Ambient CSS Glow (Zero extra video decoders) */}
+      {/* 1. Clean Ambient Backdrop (Zero extra decoders, zero showcase overlays) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.06)_0%,_transparent_70%)]" />
-
-      {/* 1b. Standing Wallpaper & Video Reel Thumbnails behind Video (z-20) on all screens */}
-      {!isFullscreen && (
-        <>
-          <style>{`@keyframes svWallDown{0%{transform:translateY(-50%)}100%{transform:translateY(0%)}}@keyframes svPlayerReelUp{0%{transform:translateY(0)}100%{transform:translateY(-50%)}}`}</style>
-          {isPortrait ? (
-            <div
-              className="fixed left-[10px] top-0 bottom-0 w-[67vw] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
-            >
-              <div className="w-full flex flex-col" style={{ animation: 'svWallDown 10s linear infinite' }}>
-                {[0, 1, 2, 3].map((k) => (
-                  <img
-                    key={k}
-                    src={playerWallpaperUrl}
-                    alt=""
-                    decoding="async"
-                    draggable={false}
-                    className="w-full aspect-[9/16] object-fill block shrink-0 pointer-events-none"
-                  />
-                ))}
-              </div>
-              <span
-                className="sarwarfx-logo-text absolute left-[12px] bottom-[10px] z-[4] whitespace-nowrap pointer-events-none select-none"
-                style={{ fontSize: 'clamp(12px, 3vw, 18px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
-              >
-                SARWARFX
-              </span>
-            </div>
-          ) : (
-            <div
-              className="fixed left-[18px] top-1/2 w-[min(328px,24vw)] aspect-[9/16] overflow-hidden opacity-100 pointer-events-none select-none z-[5] shadow-[0_20px_55px_rgba(0,0,0,0.85)]"
-              style={{
-                transform: 'translateY(-50%) perspective(950px) rotateY(19deg)',
-                transformOrigin: 'left center',
-              }}
-            >
-              <img
-                src={playerWallpaperUrl}
-                alt=""
-                decoding="async"
-                draggable={false}
-                className="w-full h-full object-fill block pointer-events-none"
-              />
-              <span
-                className="sarwarfx-logo-text absolute left-[12px] bottom-[10px] z-[4] whitespace-nowrap pointer-events-none select-none"
-                style={{ fontSize: 'clamp(12px, 1.3vw, 18px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
-              >
-                SARWARFX
-              </span>
-            </div>
-          )}
-
-          <div
-            className={`fixed right-[10px] sm:right-[18px] top-[-25dvh] bottom-[-25dvh] ${
-              isPortrait ? 'w-[57vw]' : 'w-[min(480px,34vw)]'
-            } overflow-hidden opacity-100 pointer-events-none select-none z-[5]`}
-            style={{
-              transform: 'perspective(950px) rotateY(-43deg)',
-              transformOrigin: 'right center',
-            }}
-          >
-            <div
-              className="w-full flex flex-col gap-3.5"
-              style={{ animation: 'svPlayerReelUp 28s linear infinite', willChange: 'transform' }}
-            >
-              {playerReelThumbs.map((relPath, idx) => (
-                <div key={`${relPath}-${idx}`} className="w-full aspect-video overflow-hidden bg-[#0b1120] shrink-0">
-                  <img
-                    src={getMediaUrl(`/media/Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`)}
-                    alt=""
-                    decoding="async"
-                    draggable={false}
-                    className="w-full h-full object-cover block pointer-events-none"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
 
       {/* Retro Sci-Fi Video Stream Telemetry HUD Overlay */}
       {showTelemetry && (
