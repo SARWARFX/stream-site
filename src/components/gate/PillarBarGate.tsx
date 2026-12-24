@@ -1188,7 +1188,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
           onOpenPhoto={onOpenPhoto}
           onOpenShort={(item, playlist, idx, folder) => onOpenShort(item, playlist, idx, folder || 'Cached')}
           onOpenVideo={onOpenVideo}
-          isPortrait={false}
+          isPortrait={isPortrait}
           portraitSelectedDay={portraitSelectedDay}
           setPortraitSelectedDay={setPortraitSelectedDay}
           randomSeed={shuffleTrigger}

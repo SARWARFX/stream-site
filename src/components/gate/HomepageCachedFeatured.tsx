@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import type { StageMediaItem } from '../../types';
 import { getMediaUrl, getVideoStreamUrl } from '../../utils/imageUrlResolver';
 
@@ -91,12 +91,30 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   isStaticMode,
   theaterZIndex = 2,
   isPaused = false,
-  compactSideMode = false,
+  compactSideMode: _compactSideMode = false,
 }) => {
-  const effectiveStatic = isStaticMode ?? isPortrait;
+  const effectiveStatic = isStaticMode ?? false;
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
   const reelContainerRef = useRef<HTMLDivElement | null>(null);
-  const marqueeLoop = useMemo(() => [...SLIDESHOW_PATHS, ...SLIDESHOW_PATHS], []);
+
+  // Rotating 3 Photo Media Cards (Trio) sourced from SLIDESHOW_PATHS
+  const [trioOffset, setTrioOffset] = useState(0);
+  useEffect(() => {
+    if (!showTheater || isPaused) return;
+    const t = window.setInterval(() => {
+      setTrioOffset((prev) => (prev + 3) % SLIDESHOW_PATHS.length);
+    }, 4200);
+    return () => window.clearInterval(t);
+  }, [showTheater, isPaused]);
+
+  const trioPaths = useMemo(() => {
+    return [0, 1, 2].map((i) => SLIDESHOW_PATHS[(trioOffset + i) % SLIDESHOW_PATHS.length]);
+  }, [trioOffset]);
+
+  // Exact user-tuned specs from homepage-showcase-sliders.html
+  const spec = isPortrait
+    ? { shortW: 67, shortAngle: 45, shortX: 6, shortY: 38, reelW: 57, reelH: 160, reelAngle: -52, reelX: 3, reelY: 60, trioW: 21, trioGap: 10, trioY: 85 }
+    : { shortW: 26, shortAngle: 75, shortX: 3, shortY: 52, reelW: 33, reelH: 160, reelAngle: -80, reelX: 3, reelY: 64, trioW: 18, trioGap: 15, trioY: 51 };
 
   const reelLoop = useMemo(() => {
     const picks: string[] = [];
@@ -173,81 +191,76 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
     };
   }, [showTheater, effectiveStatic, isPaused, reelLoop]);
 
-  // Single unified showcase across all screen sizes (widescreen design)
+  // Single unified showcase with exact user-tuned Widescreen & Portrait specs
   return (
     <>
-      {/* 1. Global Full-Screen Sliding Background Wallpaper (Zero transparency, no filtering) */}
+      {/* 1. Clean Ambient Obsidian Backdrop (matches other tabs) */}
       <div
-        className="fixed inset-0 flex items-center overflow-hidden pointer-events-none select-none opacity-100"
-        style={{ zIndex: 1 }}
-      >
-        <div className="sv-home-track flex items-center gap-0 w-max">
-          {marqueeLoop.map((relPath, idx) => (
-            <img
-              key={`${relPath}-${idx}`}
-              src={getMediaUrl(`/media/${relPath}`)}
-              alt=""
-              loading={idx < 3 ? 'eager' : 'lazy'}
-              decoding="async"
-              draggable={false}
-              className="h-[100dvh] w-auto max-w-none object-cover block bg-transparent"
-            />
-          ))}
-        </div>
-      </div>
+        className="fixed inset-0 pointer-events-none select-none overflow-hidden"
+        style={{
+          zIndex: 1,
+          background:
+            'radial-gradient(ellipse at 25% 35%, rgba(56,189,248,0.08), transparent 55%), radial-gradient(ellipse at 75% 65%, rgba(168,85,247,0.07), transparent 55%), #070a11',
+        }}
+      />
 
-      {/* 2. Unified 3D Theater: Left Standing Short + Right Scrolling Video Reel */}
+      {/* 2. Exact Spec 3D Stage: Left Standing Short + Right Scrolling Video Reel + 3 Photo Media Cards */}
       {showTheater && (
         <div
-          className="fixed inset-0 w-screen h-[100dvh] px-[2vw] grid grid-cols-2 items-center gap-[4vw] pointer-events-none select-none"
+          className="fixed inset-0 w-screen h-[100dvh] pointer-events-none select-none overflow-hidden"
           style={{ zIndex: theaterZIndex, perspective: '950px', perspectiveOrigin: '50% 50%' }}
         >
-          <section
-            className="relative w-full h-[96dvh] flex items-center justify-start pl-0 pointer-events-none"
+          {/* Left: Standing Short (No SARWARFX text) */}
+          <div
+            className="absolute aspect-[9/16] overflow-hidden shadow-[0_20px_55px_rgba(0,0,0,0.85)] pointer-events-none"
             style={{
-              transform: compactSideMode ? 'rotateY(0deg)' : 'rotateY(38deg) translateZ(10px)',
+              width: `${spec.shortW}vw`,
+              left: `${spec.shortX}%`,
+              top: `${spec.shortY}%`,
               transformOrigin: 'left center',
-              transformStyle: compactSideMode ? 'flat' : 'preserve-3d',
+              transform: `translateY(-50%) rotateY(${spec.shortAngle}deg)`,
+              zIndex: 3,
             }}
           >
-            <div className={`relative ${compactSideMode ? 'w-[min(360px,42vw)] aspect-[9/16]' : 'w-[46.8%] h-[92dvh]'} overflow-hidden pointer-events-none transition-all duration-300`}>
-              {effectiveStatic ? (
-                <img
-                  src={portraitSrc}
-                  alt=""
-                  decoding="async"
-                  draggable={false}
-                  className="block w-full h-full object-fill pointer-events-none"
-                />
-              ) : (
-                <video
-                  ref={heroVideoRef}
-                  src={heroShortSrc}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  disablePictureInPicture
-                  disableRemotePlayback
-                  tabIndex={-1}
-                  className="block w-full h-full object-fill pointer-events-none"
-                />
-              )}
-            </div>
-          </section>
+            {effectiveStatic ? (
+              <img
+                src={portraitSrc}
+                alt=""
+                decoding="async"
+                draggable={false}
+                className="block w-full h-full object-fill pointer-events-none"
+              />
+            ) : (
+              <video
+                ref={heroVideoRef}
+                src={heroShortSrc}
+                autoPlay
+                muted
+                loop
+                playsInline
+                disablePictureInPicture
+                disableRemotePlayback
+                tabIndex={-1}
+                className="block w-full h-full object-fill pointer-events-none"
+              />
+            )}
+          </div>
 
-          <section
+          {/* Right: Scrolling Video Showcase Reels */}
+          <div
             ref={reelContainerRef}
-            className={`fixed top-[-35dvh] bottom-[-35dvh] ${
-              compactSideMode ? 'right-[1.5vw] w-[min(520px,44vw)]' : 'right-[2vw] w-[46vw]'
-            } h-auto overflow-hidden pointer-events-none transition-all duration-300`}
+            className="absolute overflow-hidden pointer-events-none"
             style={{
-              zIndex: theaterZIndex,
-              transform: compactSideMode ? 'perspective(950px) rotateY(-70deg)' : 'perspective(950px) rotateY(-38deg)',
+              width: `${spec.reelW}vw`,
+              height: `${spec.reelH}dvh`,
+              right: `${spec.reelX}%`,
+              top: `${spec.reelY}%`,
               transformOrigin: 'right center',
+              transform: `translateY(-50%) rotateY(${spec.reelAngle}deg)`,
+              zIndex: 2,
             }}
           >
-            <div className={`sv-home-reel-track ${compactSideMode ? 'w-full' : 'w-[78%]'} ml-auto flex flex-col gap-4`}>
+            <div className="sv-home-reel-track w-full flex flex-col gap-3">
               {reelLoop.map((relPath, idx) => {
                 const thumbPath = `Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`;
                 return (
@@ -262,7 +275,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
                         decoding="async"
                         loading="lazy"
                         draggable={false}
-                        className="w-full h-full object-cover scale-[1.25] block pointer-events-none"
+                        className="w-full h-full object-cover scale-[1.2] block pointer-events-none"
                       />
                     ) : (
                       <video
@@ -274,14 +287,52 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
                         disablePictureInPicture
                         disableRemotePlayback
                         tabIndex={-1}
-                        className="w-full h-full object-cover scale-[1.25] block pointer-events-none"
+                        className="w-full h-full object-cover scale-[1.2] block pointer-events-none"
                       />
                     )}
                   </div>
                 );
               })}
             </div>
-          </section>
+          </div>
+
+          {/* 3 Photo Media Cards (Trio): Centered on Widescreen, Bottom-Left on Portrait */}
+          <div
+            className="absolute flex items-center pointer-events-none"
+            style={
+              isPortrait
+                ? {
+                    left: '3%',
+                    top: `${spec.trioY}%`,
+                    transform: 'translateY(-50%)',
+                    gap: `${spec.trioGap}px`,
+                    zIndex: 6,
+                  }
+                : {
+                    left: '50%',
+                    top: `${spec.trioY}%`,
+                    transform: 'translate(-50%, -50%)',
+                    gap: `${spec.trioGap}px`,
+                    zIndex: 6,
+                  }
+            }
+          >
+            {trioPaths.map((relPath, i) => (
+              <div
+                key={`${relPath}-${trioOffset}-${i}`}
+                className="aspect-[9/16] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.75)] bg-[#0b1120] border border-white/15 shrink-0"
+                style={{ width: `${spec.trioW}vw` }}
+              >
+                <img
+                  src={getMediaUrl(`/media/${relPath}`)}
+                  alt=""
+                  decoding="async"
+                  draggable={false}
+                  className="w-full h-full object-cover block pointer-events-none"
+                />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
