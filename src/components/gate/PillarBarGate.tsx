@@ -202,6 +202,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const [portraitActiveDots, setPortraitActiveDots] = useState<number[]>([0, 0, 0, 0, 0]);
   const [portraitDotToast, setPortraitDotToast] = useState<string | null>(null);
   const [showRailSearch, setShowRailSearch] = useState<boolean>(false);
+  const [railHidden, setRailHidden] = useState<boolean>(false);
+  const railHideTimerRef = useRef<number | null>(null);
   const portraitPaneRefs = useRef<(HTMLDivElement | null)[]>([]);
   const portraitSectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const portraitToastTimerRef = useRef<number | null>(null);
@@ -1155,6 +1157,32 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   const activeNavSections = portraitSections;
   const activeNavDotIdx = portraitActiveDots[portraitPagerIdx] || 0;
 
+  // Auto-hide right-middle vertical control rail after 3s idle; wake on any interaction
+  useEffect(() => {
+    const keepOpen = showRailSearch || searchState.isActive || isModalOpen || showStoriesModal || showTelemetry || showAdminControl;
+    const schedule = () => {
+      if (railHideTimerRef.current) window.clearTimeout(railHideTimerRef.current);
+      if (keepOpen) return;
+      railHideTimerRef.current = window.setTimeout(() => setRailHidden(true), 3000);
+    };
+    const wake = () => {
+      setRailHidden(false);
+      schedule();
+    };
+    wake();
+    window.addEventListener('mousemove', wake, { passive: true });
+    window.addEventListener('touchstart', wake, { passive: true });
+    window.addEventListener('pointerdown', wake, { passive: true });
+    window.addEventListener('keydown', wake);
+    return () => {
+      if (railHideTimerRef.current) window.clearTimeout(railHideTimerRef.current);
+      window.removeEventListener('mousemove', wake);
+      window.removeEventListener('touchstart', wake);
+      window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('keydown', wake);
+    };
+  }, [showRailSearch, searchState.isActive, isModalOpen, showStoriesModal, showTelemetry, showAdminControl]);
+
   const handlePortraitDotClick = useCallback((sIdx: number, label: string) => {
     hapticLight();
     setPortraitActiveDots((prev) => {
@@ -1259,7 +1287,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         {searchState.isActive ? (
           <div
             onScroll={handleSearchScroll}
-            className="w-full h-full overflow-y-auto scrollbar-none flex flex-col px-3 pr-14 pt-4 pb-8"
+            className="w-full h-full overflow-y-auto scrollbar-none flex flex-col px-1.5 pt-3 pb-8"
           >
             {searchState.isLoading ? (
               /* High-Tech Cybernetic Text-as-Slider Loading */
@@ -1355,6 +1383,9 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                     ref={(el) => { portraitPaneRefs.current[pIdx] = el; }}
                     onScroll={(e) => {
                       if (!isPaneActive) return;
+                      setRailHidden(false);
+                      if (railHideTimerRef.current) window.clearTimeout(railHideTimerRef.current);
+                      railHideTimerRef.current = window.setTimeout(() => setRailHidden(true), 3000);
                       const pane = e.currentTarget;
                       const top = pane.scrollTop;
                       lastScrollTopRef.current = top;
@@ -1371,7 +1402,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                         return next;
                       });
                     }}
-                    className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pr-12 pt-3 pb-6"
+                    className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pt-3 pb-6"
                   >
                     <div className="w-full min-h-full flex flex-col gap-3">
                       {!isPaneActive ? null : secs.length === 0 ? (
@@ -1467,10 +1498,12 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         )}
       </main>
 
-      {/* #2 APPLE LIGHT ACCENT EDGE — RIGHT-MIDDLE VERTICAL SQUARE RAIL (Icons + P/V/S/B + ↑/↓ Arrows) */}
+      {/* #2 APPLE LIGHT ACCENT EDGE — RIGHT-MIDDLE VERTICAL SQUARE RAIL (Floats over cards, auto-hides after 3s) */}
       <nav
         aria-label="Primary Controls"
-        className="fixed right-0 top-1/2 -translate-y-1/2 z-30 w-[44px] py-2 flex flex-col items-center gap-0.5 bg-[#fafafc]/90 backdrop-blur-md border-l-2 border-[#0071e3] shadow-[-4px_0_20px_rgba(0,0,0,0.08)] select-none"
+        className={`fixed right-0 top-1/2 -translate-y-1/2 z-30 w-[44px] py-2 flex flex-col items-center gap-0.5 bg-[#fafafc]/90 backdrop-blur-md border-l-2 border-[#0071e3] shadow-[-4px_0_20px_rgba(0,0,0,0.12)] select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          railHidden ? 'translate-x-full opacity-0 pointer-events-none' : 'translate-x-0 opacity-100'
+        }`}
       >
         {/* Network Status (only when Mobile Data or Offline) */}
         {networkType === 'cellular' && (
