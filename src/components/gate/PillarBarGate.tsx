@@ -197,10 +197,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   // Scroll position preservation per subfolder page (guarantees zero jump-to-top on modal close)
   const pageScrollPositionsRef = useRef<Map<string, number>>(new Map());
   const activeScrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const [barsHidden, setBarsHidden] = useState<boolean>(false);
+  const [, setBarsHidden] = useState<boolean>(false);
   const [, setShowBackToTop] = useState<boolean>(false);
   const [portraitActiveDots, setPortraitActiveDots] = useState<number[]>([0, 0, 0, 0, 0]);
   const [portraitDotToast, setPortraitDotToast] = useState<string | null>(null);
+  const [showRailSearch, setShowRailSearch] = useState<boolean>(false);
   const portraitPaneRefs = useRef<(HTMLDivElement | null)[]>([]);
   const portraitSectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const portraitToastTimerRef = useRef<number | null>(null);
@@ -1221,214 +1222,34 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         }}
       />
 
-      {/* UNIFIED TOP HEADER (Portrait minimalist top-left bar on ALL screen sizes) */}
-      <header
-        className="fixed top-0 left-0 right-0 z-30 flex items-start justify-start bg-transparent pointer-events-none"
-        style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-      >
-        <div
-          className={`flex flex-col w-full items-start gap-2 bg-[#030407]/88 backdrop-blur-md px-3.5 pt-3 pb-2.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${
-            barsHidden ? '-translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
-          }`}
-        >
-          <div className="flex items-center max-w-full flex-wrap justify-start gap-3.5 w-full">
-
-            {/* Network Status Icon (Left of Search Icon: shown only on Mobile Data or Offline) */}
-            {networkType === 'cellular' && (
-              <span
-                className="shrink-0 flex items-center text-amber-400 select-none"
-                title="Connected to Mobile Data (Metered)"
-                aria-label="Mobile Data Connection"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                  <rect x="2" y="15" width="3.5" height="6" rx="0.75" />
-                  <rect x="7.5" y="11" width="3.5" height="10" rx="0.75" />
-                  <rect x="13" y="7" width="3.5" height="14" rx="0.75" />
-                  <rect x="18.5" y="3" width="3.5" height="18" rx="0.75" />
-                </svg>
-              </span>
-            )}
-            {networkType === 'offline' && (
-              <span
-                onClick={triggerOpenOfflineModal}
-                className="shrink-0 flex items-center text-[#ef4444] cursor-pointer select-none"
-                title="No Internet Connection (Click to open network dialog)"
-                aria-label="No Internet Connection"
-              >
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <line x1="2" y1="2" x2="22" y2="22" />
-                  <path d="M8.5 16.5a5 5 0 0 1 7 0" />
-                  <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
-                  <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
-                  <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
-                  <path d="M5 13a10 10 0 0 1 5.24-2.76" />
-                  <circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" />
-                </svg>
-              </span>
-            )}
-
-            {/* Universal Search Bar in Top-Left Header */}
-            <CyberSearchBar
-              onSearch={handleWebImageSearch}
-              onClear={handleClearSearch}
-              isLoading={searchState.isLoading}
-            />
-
-            {/* Stories Icon beside Search Bar (Always visible across all tabs) */}
-            <button
-                type="button"
-                onClick={() => {
-                  hapticLight();
-                  setShowStoriesModal(true);
-                }}
-                className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none text-[#64748b] hover:text-white"
-                style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-                title="Stories"
-                aria-label="Open Stories"
-              >
-                <svg
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="8" y1="13" x2="16" y2="13" />
-                  <line x1="8" y1="17" x2="13" y2="17" />
-                </svg>
-              </button>
-
-            {/* Activity Telemetry Graph Icon (Always visible across all tabs — Widescreen & Portrait, unified 7D + 24H HoloModal) */}
-            <button
-                type="button"
-                onClick={() => {
-                  hapticLight();
-                  handleOpenTelemetry();
-                }}
-                className={`shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none ${
-                  showTelemetry ? 'text-white' : 'text-[#64748b] hover:text-white'
-                }`}
-                style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-                title="Open 7-Day & 24-Hour Telemetry"
-                aria-label="Open Telemetry Graphs"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <rect x="3" y="13" width="3" height="8" />
-                  <rect x="8.5" y="7" width="3" height="14" />
-                  <rect x="14" y="10" width="3" height="11" />
-                  <rect x="19.5" y="4" width="3" height="17" />
-                </svg>
-              </button>
-
-            {/* Upload Icon beside Search Box (Always visible across all tabs) */}
-            <button
-                type="button"
-                onClick={() => {
-                  hapticLight();
-                  setShowAdminControl(true);
-                }}
-                className="shrink-0 flex items-center justify-center p-0 bg-transparent border-0 outline-none transition-colors cursor-pointer select-none text-[#64748b] hover:text-[#38bdf8]"
-                style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-                title="Upload & Sign Out"
-                aria-label="Open Upload & Sign Out"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-              </button>
-
-          </div>
-
-          {/* Major Folders (Unified Portrait-style tabs on ALL screen sizes) */}
-          <nav className="flex items-center justify-start gap-3.5 sm:gap-5 overflow-x-auto max-w-full scrollbar-none">
-            <a
-              href="/photographs"
-              onClick={(e) => {
-                e.preventDefault();
-                if (tabIndex === 1) portraitPaneRefs.current[1]?.scrollTo({ top: 0, behavior: 'smooth' });
-                else switchTab(1);
-              }}
-              className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline whitespace-nowrap ${
-                tabIndex === 1 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
-              }`}
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-            >
-              Photographs
-            </a>
-            <a
-              href="/clips"
-              onClick={(e) => {
-                e.preventDefault();
-                if (tabIndex === 3) portraitPaneRefs.current[2]?.scrollTo({ top: 0, behavior: 'smooth' });
-                else switchTab(3);
-              }}
-              className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline whitespace-nowrap ${
-                tabIndex === 3 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
-              }`}
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-            >
-              Video Clips
-            </a>
-            <a
-              href="/shorts"
-              onClick={(e) => {
-                e.preventDefault();
-                if (tabIndex === 2) portraitPaneRefs.current[3]?.scrollTo({ top: 0, behavior: 'smooth' });
-                else switchTab(2);
-              }}
-              className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline whitespace-nowrap ${
-                tabIndex === 2 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
-              }`}
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-            >
-              Shorts
-            </a>
-            <a
-              href="/bandhobiz"
-              onClick={(e) => {
-                e.preventDefault();
-                if (tabIndex === 4) portraitPaneRefs.current[4]?.scrollTo({ top: 0, behavior: 'smooth' });
-                else switchTab(4);
-              }}
-              className={`text-[14px] sm:text-[15.5px] tracking-wide transition-colors cursor-pointer p-0 bg-transparent no-underline ${
-                tabIndex === 4 ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
-              }`}
-              style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-            >
-              bandhobiz
-            </a>
-          </nav>
+      {/* Floating Search Popover (Triggered from right-middle rail search icon) */}
+      {(showRailSearch || searchState.isActive) && (
+        <div className="fixed right-[52px] top-1/2 -translate-y-1/2 z-40 bg-[#04070d]/95 backdrop-blur-md border border-[#38bdf8]/40 px-3 py-2 flex items-center gap-2 shadow-[0_8px_30px_rgba(0,0,0,0.75)]">
+          <CyberSearchBar
+            onSearch={(q) => {
+              setShowRailSearch(false);
+              handleWebImageSearch(q);
+            }}
+            onClear={() => {
+              setShowRailSearch(false);
+              handleClearSearch();
+            }}
+            isLoading={searchState.isLoading}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setShowRailSearch(false);
+              if (searchState.isActive) handleClearSearch();
+            }}
+            className="text-slate-400 hover:text-white text-xs bg-transparent border-0 p-1 cursor-pointer"
+            title="Close Search"
+            aria-label="Close Search"
+          >
+            ✕
+          </button>
         </div>
-      </header>
+      )}
 
       {/* MIDDLE PAGE SPACE: UNIFIED PRELOADED 5-TAB VIEWPAGER ON ALL SCREEN SIZES */}
       <main
@@ -1438,7 +1259,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         {searchState.isActive ? (
           <div
             onScroll={handleSearchScroll}
-            className="w-full flex flex-col px-6 sm:px-10 pt-[108px] sm:pt-[122px] pb-[64px] sm:pb-[74px]"
+            className="w-full h-full overflow-y-auto scrollbar-none flex flex-col px-3 pr-14 pt-4 pb-8"
           >
             {searchState.isLoading ? (
               /* High-Tech Cybernetic Text-as-Slider Loading */
@@ -1553,7 +1374,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                         return next;
                       });
                     }}
-                    className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pt-[76px] pb-6"
+                    className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pr-12 pt-3 pb-6"
                   >
                     <div className="w-full min-h-full flex flex-col gap-3">
                       {secs.length === 0 ? (
@@ -1648,31 +1469,198 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         )}
       </main>
 
-      {/* UNIFIED LEFT-MIDDLE VERTICAL DOT QUICK NAV + 1S SECTION TOAST */}
-      {!searchState.isActive && activeNavSections.length > 1 && (
-        <>
-          <div className="fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-black/70 backdrop-blur-md px-1.5 py-2.5 flex flex-col items-center gap-2.5">
-            {activeNavSections.map((sec, idx) => (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => handlePortraitDotClick(idx, sec.label)}
-                title={sec.label}
-                aria-label={`Jump to ${sec.label}`}
-                className={`w-2 h-2 rounded-full border-0 p-0 cursor-pointer transition-all duration-200 ${
-                  idx === activeNavDotIdx
-                    ? 'bg-[#38bdf8] scale-[1.35] shadow-[0_0_8px_rgba(56,189,248,0.85)]'
-                    : 'bg-slate-400/40 hover:bg-slate-200'
-                }`}
-              />
-            ))}
-          </div>
-          {portraitDotToast && (
-            <div className="fixed left-8 top-1/2 -translate-y-1/2 z-30 bg-black/80 backdrop-blur-md text-[#38bdf8] text-[10px] font-bold tracking-[0.16em] uppercase px-2.5 py-1 pointer-events-none">
-              {portraitDotToast}
-            </div>
-          )}
-        </>
+      {/* #2 CYAN ACCENT EDGE — RIGHT-MIDDLE VERTICAL SQUARE RAIL (Icons + P/V/S/B + ↑/↓ Arrows) */}
+      <nav
+        aria-label="Primary Controls"
+        className="fixed right-0 top-1/2 -translate-y-1/2 z-30 w-[44px] py-2 flex flex-col items-center gap-0.5 bg-[#04070d]/90 backdrop-blur-md border-l-2 border-[#38bdf8]/75 shadow-[-6px_0_24px_rgba(56,189,248,0.18)] select-none"
+      >
+        {/* Network Status (only when Mobile Data or Offline) */}
+        {networkType === 'cellular' && (
+          <span
+            className="w-[42px] h-[28px] flex items-center justify-center text-amber-400"
+            title="Connected to Mobile Data (Metered)"
+            aria-label="Mobile Data Connection"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="2" y="15" width="3.5" height="6" rx="0.75" />
+              <rect x="7.5" y="11" width="3.5" height="10" rx="0.75" />
+              <rect x="13" y="7" width="3.5" height="14" rx="0.75" />
+              <rect x="18.5" y="3" width="3.5" height="18" rx="0.75" />
+            </svg>
+          </span>
+        )}
+        {networkType === 'offline' && (
+          <button
+            type="button"
+            onClick={triggerOpenOfflineModal}
+            className="w-[42px] h-[30px] flex items-center justify-center text-[#ef4444] bg-transparent border-0 p-0 cursor-pointer"
+            title="No Internet Connection"
+            aria-label="No Internet Connection"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="2" y1="2" x2="22" y2="22" />
+              <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+              <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+              <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
+              <circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        )}
+
+        {/* Search */}
+        <button
+          type="button"
+          onClick={() => {
+            hapticLight();
+            setShowRailSearch((v) => !v);
+          }}
+          className={`w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors ${
+            showRailSearch || searchState.isActive ? 'text-[#38bdf8]' : 'text-[#7c8aa0] hover:text-white'
+          }`}
+          title="Search"
+          aria-label="Search"
+        >
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="20" y1="20" x2="16.2" y2="16.2" />
+          </svg>
+        </button>
+
+        {/* Stories */}
+        <button
+          type="button"
+          onClick={() => {
+            hapticLight();
+            setShowStoriesModal(true);
+          }}
+          className="w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#7c8aa0] hover:text-white"
+          title="Stories"
+          aria-label="Open Stories"
+        >
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="13" y2="17" />
+          </svg>
+        </button>
+
+        {/* Telemetry */}
+        <button
+          type="button"
+          onClick={() => {
+            hapticLight();
+            handleOpenTelemetry();
+          }}
+          className={`w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors ${
+            showTelemetry ? 'text-white' : 'text-[#7c8aa0] hover:text-white'
+          }`}
+          title="Telemetry"
+          aria-label="Open Telemetry Graphs"
+        >
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="3" y="13" width="3" height="8" />
+            <rect x="8.5" y="7" width="3" height="14" />
+            <rect x="14" y="10" width="3" height="11" />
+            <rect x="19.5" y="4" width="3" height="17" />
+          </svg>
+        </button>
+
+        {/* Upload */}
+        <button
+          type="button"
+          onClick={() => {
+            hapticLight();
+            setShowAdminControl(true);
+          }}
+          className="w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#7c8aa0] hover:text-[#38bdf8]"
+          title="Upload & Sign Out"
+          aria-label="Open Upload & Sign Out"
+        >
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </button>
+
+        <div className="w-[60%] h-[1px] bg-white/12 my-1" />
+
+        {/* Tab Initials: P / V / S / B */}
+        {[
+          { ltr: 'P', idx: 1, pane: 1, label: 'Photographs' },
+          { ltr: 'V', idx: 3, pane: 2, label: 'Video Clips' },
+          { ltr: 'S', idx: 2, pane: 3, label: 'Shorts' },
+          { ltr: 'B', idx: 4, pane: 4, label: 'bandhobiz' },
+        ].map((t) => {
+          const isActive = tabIndex === t.idx && !searchState.isActive;
+          return (
+            <button
+              key={t.ltr}
+              type="button"
+              onClick={() => {
+                if (searchState.isActive) handleClearSearch();
+                if (tabIndex === t.idx) portraitPaneRefs.current[t.pane]?.scrollTo({ top: 0, behavior: 'smooth' });
+                else switchTab(t.idx);
+                setPortraitDotToast(t.label);
+                if (portraitToastTimerRef.current) clearTimeout(portraitToastTimerRef.current);
+                portraitToastTimerRef.current = window.setTimeout(() => setPortraitDotToast(null), 900);
+              }}
+              title={t.label}
+              aria-label={t.label}
+              className={`relative w-[42px] h-[32px] flex items-center justify-center text-[13px] font-bold tracking-wide border-0 p-0 cursor-pointer transition-colors ${
+                isActive ? 'text-white bg-[#38bdf8]/16' : 'text-[#7c8aa0] bg-transparent hover:text-white'
+              }`}
+            >
+              {isActive && (
+                <span className="absolute left-0 top-[6px] bottom-[6px] w-[2px] bg-[#38bdf8] shadow-[0_0_8px_#38bdf8]" />
+              )}
+              {t.ltr}
+            </button>
+          );
+        })}
+
+        {/* Quick Section Nav Arrows (↑ / ↓) inside the same rail */}
+        {!searchState.isActive && activeNavSections.length > 1 && (
+          <>
+            <div className="w-[60%] h-[1px] bg-white/12 my-1" />
+            <button
+              type="button"
+              onClick={() => {
+                const prevIdx = (activeNavDotIdx - 1 + activeNavSections.length) % activeNavSections.length;
+                handlePortraitDotClick(prevIdx, activeNavSections[prevIdx].label);
+              }}
+              title="Previous Section"
+              aria-label="Previous Section"
+              className="w-[42px] h-[30px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#7c8aa0] hover:text-white"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="18 15 12 9 6 15" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const nextIdx = (activeNavDotIdx + 1) % activeNavSections.length;
+                handlePortraitDotClick(nextIdx, activeNavSections[nextIdx].label);
+              }}
+              title="Next Section"
+              aria-label="Next Section"
+              className="w-[42px] h-[30px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors text-[#7c8aa0] hover:text-white"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </>
+        )}
+      </nav>
+
+      {/* 1s Toast beside Right Rail */}
+      {portraitDotToast && (
+        <div className="fixed right-[54px] top-1/2 -translate-y-1/2 z-30 bg-[#05080e]/90 border border-[#38bdf8]/40 text-[#38bdf8] text-[10px] font-bold tracking-[0.16em] uppercase px-2.5 py-1 pointer-events-none">
+          {portraitDotToast}
+        </div>
       )}
 
       {/* Site Control & Direct Upload Modal */}
