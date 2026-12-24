@@ -1168,24 +1168,61 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     return picks;
   }, [shuffleTrigger]);
 
+  const widescreenSectionRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [widescreenActiveDot, setWidescreenActiveDot] = useState(0);
+
   const portraitSections = portraitAllPanes[portraitPagerIdx] || [];
+  const widescreenSections = useMemo(
+    () => (!isPortrait && tabIndex !== 0 ? buildSectionsForTab(tabIndex) : []),
+    [isPortrait, tabIndex, buildSectionsForTab]
+  );
+  const activeNavSections = isPortrait ? portraitSections : widescreenSections;
+  const activeNavDotIdx = isPortrait ? (portraitActiveDots[portraitPagerIdx] || 0) : widescreenActiveDot;
+
+  useEffect(() => {
+    setWidescreenActiveDot(0);
+  }, [tabIndex]);
+
+  useEffect(() => {
+    if (isPortrait || tabIndex === 0 || searchState.isActive || widescreenSections.length <= 1) return;
+    const onScroll = () => {
+      const y = window.scrollY;
+      let cur = 0;
+      widescreenSections.forEach((sec, sIdx) => {
+        const el = widescreenSectionRefs.current[sec.id];
+        if (el && y + 160 >= el.offsetTop) cur = sIdx;
+      });
+      setWidescreenActiveDot((prev) => (prev === cur ? prev : cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isPortrait, tabIndex, searchState.isActive, widescreenSections]);
 
   const handlePortraitDotClick = useCallback((sIdx: number, label: string) => {
     hapticLight();
-    setPortraitActiveDots((prev) => {
-      const next = [...prev];
-      next[portraitPagerIdx] = sIdx;
-      return next;
-    });
-    const pane = portraitPaneRefs.current[portraitPagerIdx];
-    const el = portraitSectionRefs.current[`${portraitPagerIdx}-${sIdx}`];
-    if (pane && el) {
-      pane.scrollTo({ top: Math.max(0, el.offsetTop - 76), behavior: 'smooth' });
+    if (isPortrait) {
+      setPortraitActiveDots((prev) => {
+        const next = [...prev];
+        next[portraitPagerIdx] = sIdx;
+        return next;
+      });
+      const pane = portraitPaneRefs.current[portraitPagerIdx];
+      const el = portraitSectionRefs.current[`${portraitPagerIdx}-${sIdx}`];
+      if (pane && el) {
+        pane.scrollTo({ top: Math.max(0, el.offsetTop - 76), behavior: 'smooth' });
+      }
+    } else {
+      setWidescreenActiveDot(sIdx);
+      const sec = widescreenSections[sIdx];
+      const el = sec ? widescreenSectionRefs.current[sec.id] : null;
+      if (el) {
+        window.scrollTo({ top: Math.max(0, el.offsetTop - 110), behavior: 'smooth' });
+      }
     }
     setPortraitDotToast(label);
     if (portraitToastTimerRef.current) clearTimeout(portraitToastTimerRef.current);
     portraitToastTimerRef.current = window.setTimeout(() => setPortraitDotToast(null), 1000);
-  }, [portraitPagerIdx]);
+  }, [isPortrait, portraitPagerIdx, widescreenSections]);
 
   const renderViewContent = useCallback(
     (viewTab: number, _viewSub: string) => {
@@ -1224,7 +1261,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       return (
         <div className="w-full flex flex-col gap-6">
           {secs.map((sec) => (
-            <section key={sec.id} className="flex flex-col gap-2.5">
+            <section
+              key={sec.id}
+              ref={(el) => { widescreenSectionRefs.current[sec.id] = el; }}
+              className="scroll-mt-28 flex flex-col gap-2.5"
+            >
               <div className="flex items-center justify-between px-0.5 text-[10.5px] tracking-[0.18em] uppercase text-[#64748b]">
                 <span>{sec.label}</span>
                 <span>{sec.items.length}</span>
@@ -1826,11 +1867,11 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         )}
       </main>
 
-      {/* PORTRAIT LEFT-MIDDLE VERTICAL DOT CONTROL BOX + 1S SECTION TOAST */}
-      {isPortrait && !searchState.isActive && portraitSections.length > 1 && (
+      {/* UNIFIED LEFT-MIDDLE VERTICAL DOT QUICK NAV + 1S SECTION TOAST (Portrait & Widescreen) */}
+      {!searchState.isActive && activeNavSections.length > 1 && (
         <>
           <div className="fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-black/70 backdrop-blur-md px-1.5 py-2.5 flex flex-col items-center gap-2.5">
-            {portraitSections.map((sec, idx) => (
+            {activeNavSections.map((sec, idx) => (
               <button
                 key={sec.id}
                 type="button"
@@ -1838,7 +1879,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                 title={sec.label}
                 aria-label={`Jump to ${sec.label}`}
                 className={`w-2 h-2 rounded-full border-0 p-0 cursor-pointer transition-all duration-200 ${
-                  idx === (portraitActiveDots[portraitPagerIdx] || 0)
+                  idx === activeNavDotIdx
                     ? 'bg-[#38bdf8] scale-[1.35] shadow-[0_0_8px_rgba(56,189,248,0.85)]'
                     : 'bg-slate-400/40 hover:bg-slate-200'
                 }`}
