@@ -332,27 +332,21 @@ export const CyberVideoPlayer: React.FC<CyberVideoPlayerProps> = ({
   const isDraggingProgress = useRef(false);
   const isVerticalScrubbingRef = useRef(false);
 
-  // Auto-hide HUD on inactivity (3 seconds) ONLY when in fullscreen
+  // Auto-hide HUD on inactivity (3 seconds) in both normal & fullscreen immersive view
   const resetHudTimer = useCallback(() => {
     setShowHud(true);
     if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
-    if (!isFullscreen) return;
     if (showSpeedMenu || isVerticalScrubbingRef.current || isDraggingProgress.current) return;
     hudTimerRef.current = window.setTimeout(() => {
       setShowHud(false);
       setShowSpeedMenu(false);
     }, 3000);
-  }, [isFullscreen, showSpeedMenu]);
+  }, [showSpeedMenu]);
 
-  // Keep non-fullscreen controls always visible; auto-hide only in fullscreen
+  // Start auto-hide timer when player opens or fullscreen changes
   useEffect(() => {
     if (!isOpen) return;
-    if (!isFullscreen) {
-      if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
-      setShowHud(true);
-    } else {
-      resetHudTimer();
-    }
+    resetHudTimer();
   }, [isOpen, isFullscreen, resetHudTimer]);
 
   // Robust Playback Speed Application Engine
