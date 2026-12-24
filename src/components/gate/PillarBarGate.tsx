@@ -15,9 +15,9 @@ import { MediaNotFoundDialog } from '../common/MediaNotFoundDialog';
 import { BufferedMediaGrid } from './BufferedMediaGrid';
 import { LivingMediaCard } from './LivingMediaCard';
 import { InitializingArchiveLoader } from './InitializingArchiveLoader';
-import { HomepageCachedFeatured } from './HomepageCachedFeatured';
-import { VideoClipsCinemaTheater } from './VideoClipsCinemaTheater';
+import { HomepageCachedFeatured, PORTRAIT_BG_PATH, VIDEO_PATHS } from './HomepageCachedFeatured';
 import { CenterTrioShowcase } from './CenterTrioShowcase';
+import { getMediaUrl } from '../../utils/imageUrlResolver';
 import { AdminControlModal } from './AdminControlModal';
 import { getGateToken, subscribeGateAuth } from '../../utils/gateAuth';
 import { DeepDiurnalTelemetryView } from '../telemetry/DeepDiurnalTelemetryView';
@@ -382,7 +382,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     results: [],
   });
 
-  const canAutoHideBars = !isPortrait && (searchState.isActive || currentSubfolder !== 'Featured');
+  const canAutoHideBars = !isPortrait && (searchState.isActive || tabIndex !== 0);
 
   const updateBarsVisibilityForScroll = useCallback(
     (top: number) => {
@@ -1096,8 +1096,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   ]);
 
   type PSection = { id: string; label: string; aspect: '9/16' | '16/9'; kind: 'photo' | 'short' | 'clip'; items: StageMediaItem[] };
-  const portraitAllPanes = useMemo(() => {
-    if (!isPortrait) return [] as PSection[][];
+  const buildSectionsForTab = useCallback((tIdx: number): PSection[] => {
     const getSubNode = (hubKey: string, subKey: string) => {
       const rootNode = rootMap.get(hubKey);
       if (!rootNode) return undefined;
@@ -1108,56 +1107,66 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
       }
       return undefined;
     };
-
-    const buildSectionsForTab = (tIdx: number): PSection[] => {
-      const out: PSection[] = [];
-      if (tIdx === 0) {
-        if (cachedPhotos.length > 0) out.push({ id: 'c-photos', label: 'Cached Photos', aspect: '9/16', kind: 'photo', items: cachedPhotos });
-        if (cachedShorts.length > 0) out.push({ id: 'c-shorts', label: 'Cached Shorts', aspect: '9/16', kind: 'short', items: cachedShorts });
-        if (cachedClips.length > 0) out.push({ id: 'c-clips', label: 'Cached Clips', aspect: '16/9', kind: 'clip', items: cachedClips });
-        return out;
-      }
-      if (tIdx === 1) {
-        PHOTO_SUBFOLDERS.forEach((s) => {
-          const node = getSubNode('Photographs', s);
-          if (node && node.files.length > 0) out.push({ id: `p-${s}`, label: s, aspect: '9/16', kind: 'photo', items: node.files });
-        });
-        if (out.length === 0 && allPhotosFiles.length > 0) out.push({ id: 'p-all', label: 'All', aspect: '9/16', kind: 'photo', items: allPhotosFiles });
-        return out;
-      }
-      if (tIdx === 2) {
-        SHORTS_SUBFOLDERS.forEach((s) => {
-          const node = getSubNode('Shorts', s);
-          if (node && node.files.length > 0) out.push({ id: `s-${s}`, label: s, aspect: '9/16', kind: 'short', items: node.files });
-        });
-        if (out.length === 0 && allShortsFiles.length > 0) out.push({ id: 's-all', label: 'All', aspect: '9/16', kind: 'short', items: allShortsFiles });
-        return out;
-      }
-      if (tIdx === 3) {
-        CLIPS_SUBFOLDERS.forEach((s) => {
-          const node = getSubNode('Video Clips', s);
-          if (node && node.files.length > 0) out.push({ id: `v-${s}`, label: s, aspect: '16/9', kind: 'clip', items: node.files });
-        });
-        if (out.length === 0 && allClipsFiles.length > 0) out.push({ id: 'v-all', label: 'All', aspect: '16/9', kind: 'clip', items: allClipsFiles });
-        return out;
-      }
-      BANDHOBI_SUBFOLDERS.forEach((s) => {
-        const node = getSubNode('bandhobiz', s) || getSubNode('Bandhobi', s);
-        if (node && node.files.length > 0) {
-          out.push({
-            id: `b-${s}`,
-            label: s,
-            aspect: s === 'Video Clips' ? '16/9' : '9/16',
-            kind: s === 'Video Clips' ? 'clip' : s === 'Shorts' ? 'short' : 'photo',
-            items: node.files,
-          });
-        }
-      });
+    const out: PSection[] = [];
+    if (tIdx === 0) {
+      if (cachedPhotos.length > 0) out.push({ id: 'c-photos', label: 'Cached Photos', aspect: '9/16', kind: 'photo', items: cachedPhotos });
+      if (cachedShorts.length > 0) out.push({ id: 'c-shorts', label: 'Cached Shorts', aspect: '9/16', kind: 'short', items: cachedShorts });
+      if (cachedClips.length > 0) out.push({ id: 'c-clips', label: 'Cached Clips', aspect: '16/9', kind: 'clip', items: cachedClips });
       return out;
-    };
+    }
+    if (tIdx === 1) {
+      PHOTO_SUBFOLDERS.forEach((s) => {
+        const node = getSubNode('Photographs', s);
+        if (node && node.files.length > 0) out.push({ id: `p-${s}`, label: s, aspect: '9/16', kind: 'photo', items: node.files });
+      });
+      if (out.length === 0 && allPhotosFiles.length > 0) out.push({ id: 'p-all', label: 'All', aspect: '9/16', kind: 'photo', items: allPhotosFiles });
+      return out;
+    }
+    if (tIdx === 2) {
+      SHORTS_SUBFOLDERS.forEach((s) => {
+        const node = getSubNode('Shorts', s);
+        if (node && node.files.length > 0) out.push({ id: `s-${s}`, label: s, aspect: '9/16', kind: 'short', items: node.files });
+      });
+      if (out.length === 0 && allShortsFiles.length > 0) out.push({ id: 's-all', label: 'All', aspect: '9/16', kind: 'short', items: allShortsFiles });
+      return out;
+    }
+    if (tIdx === 3) {
+      CLIPS_SUBFOLDERS.forEach((s) => {
+        const node = getSubNode('Video Clips', s);
+        if (node && node.files.length > 0) out.push({ id: `v-${s}`, label: s, aspect: '16/9', kind: 'clip', items: node.files });
+      });
+      if (out.length === 0 && allClipsFiles.length > 0) out.push({ id: 'v-all', label: 'All', aspect: '16/9', kind: 'clip', items: allClipsFiles });
+      return out;
+    }
+    BANDHOBI_SUBFOLDERS.forEach((s) => {
+      const node = getSubNode('bandhobiz', s) || getSubNode('Bandhobi', s);
+      if (node && node.files.length > 0) {
+        out.push({
+          id: `b-${s}`,
+          label: s,
+          aspect: s === 'Video Clips' ? '16/9' : '9/16',
+          kind: s === 'Video Clips' ? 'clip' : s === 'Shorts' ? 'short' : 'photo',
+          items: node.files,
+        });
+      }
+    });
+    return out;
+  }, [rootMap, cachedPhotos, cachedShorts, cachedClips, allPhotosFiles, allShortsFiles, allClipsFiles]);
 
+  const portraitAllPanes = useMemo(() => {
+    if (!isPortrait) return [] as PSection[][];
     return PORTRAIT_TAB_ORDER.map((tIdx) => buildSectionsForTab(tIdx));
-  }, [isPortrait, PORTRAIT_TAB_ORDER, rootMap, cachedPhotos, cachedShorts, cachedClips, allPhotosFiles, allShortsFiles, allClipsFiles]);
+  }, [isPortrait, PORTRAIT_TAB_ORDER, buildSectionsForTab]);
+
+  const portraitReelThumbs = useMemo(() => {
+    const pool = [...VIDEO_PATHS];
+    const picks: string[] = [];
+    while (picks.length < 4 && pool.length > 0) {
+      const idx = Math.floor(Math.random() * pool.length);
+      picks.push(pool.splice(idx, 1)[0]);
+    }
+    return picks;
+  }, [shuffleTrigger]);
 
   const portraitSections = portraitAllPanes[portraitPagerIdx] || [];
 
@@ -1179,212 +1188,76 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
   }, [portraitPagerIdx]);
 
   const renderViewContent = useCallback(
-    (viewTab: number, viewSub: string) => {
+    (viewTab: number, _viewSub: string) => {
       if (viewTab === 0) {
-        if (viewSub === 'Featured') {
-          const allCached = [...cachedPhotos, ...cachedShorts, ...cachedClips];
-          if (allCached.length === 0) return null;
-          return (
-            <div className="w-full h-full flex items-center justify-center overflow-hidden">
-              <CenterTrioShowcase
-                items={allCached}
-                kind="photo"
-                onOpenItem={(item: StageMediaItem) => {
-                  const sIdx = cachedShorts.indexOf(item);
-                  if (sIdx !== -1) { onOpenShort(item, cachedShorts, sIdx, 'Cached'); return; }
-                  const cIdx = cachedClips.indexOf(item);
-                  if (cIdx !== -1) { onOpenVideo(item, cachedClips); return; }
-                  const pIdx = cachedPhotos.indexOf(item);
-                  onOpenPhoto(item, cachedPhotos, pIdx !== -1 ? pIdx : 0);
-                }}
-                randomSeed={shuffleTrigger}
-              />
-            </div>
-          );
-        }
-
-        // Homepage Cached Subfolder Pages: Photographs, Shorts, Video Clips
-        let cachedItems: StageMediaItem[] = [];
-        let aspectRatio: '3/4' | '9/16' | '16/9' = '3/4';
-
-        if (viewSub === 'Photographs') {
-          cachedItems = cachedPhotos;
-          aspectRatio = '9/16';
-        } else if (viewSub === 'Shorts') {
-          cachedItems = cachedShorts;
-          aspectRatio = '9/16';
-        } else if (viewSub === 'Video Clips') {
-          cachedItems = cachedClips;
-          aspectRatio = '16/9';
-        }
-
-        if (cachedItems.length === 0) {
-          return (
-            <div className="w-full flex-1 flex flex-col items-center justify-center py-24 select-none">
-              <span
-                className="font-firjar text-[#64748b] text-xs font-mono tracking-widest uppercase"
-                style={{ fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-              >
-                // NO CACHED {viewSub.toUpperCase()}
-              </span>
-              <span className="text-[#475569] text-[11px] mt-2 font-mono tracking-wider">
-                MEDIA CACHES AUTOMATICALLY FOR 7 DAYS AS YOU BROWSE
-              </span>
-            </div>
-          );
-        }
-
-        return (
-          <BufferedMediaGrid
-            key={`cached-${viewSub}`}
-            pageKey={`cached-${viewSub}`}
-            itemsList={cachedItems}
-            aspectRatio={aspectRatio}
-            onOpenItem={(item: StageMediaItem, list: StageMediaItem[], idx: number) => {
-              if (viewSub === 'Photographs') onOpenPhoto(item, list, idx);
-              else if (viewSub === 'Shorts') onOpenShort(item, list, idx, 'Cached');
-              else onOpenVideo(item, list);
-            }}
-            hapticMedium={hapticMedium}
-            trackActivityEvent={trackActivityEvent}
-          />
-        );
-      }
-
-      if (viewTab === 1 && viewSub === 'Featured') {
+        const allCached = [...cachedPhotos, ...cachedShorts, ...cachedClips];
+        if (allCached.length === 0) return null;
         return (
           <div className="w-full h-full flex items-center justify-center overflow-hidden">
             <CenterTrioShowcase
-              items={allPhotosFiles}
+              items={allCached}
               kind="photo"
-              onOpenItem={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
-                onOpenPhoto(item, playlist, idx)
-              }
+              onOpenItem={(item: StageMediaItem) => {
+                const sIdx = cachedShorts.indexOf(item);
+                if (sIdx !== -1) { onOpenShort(item, cachedShorts, sIdx, 'Cached'); return; }
+                const cIdx = cachedClips.indexOf(item);
+                if (cIdx !== -1) { onOpenVideo(item, cachedClips); return; }
+                const pIdx = cachedPhotos.indexOf(item);
+                onOpenPhoto(item, cachedPhotos, pIdx !== -1 ? pIdx : 0);
+              }}
               randomSeed={shuffleTrigger}
             />
           </div>
         );
       }
 
-      if (viewTab === 2 && viewSub === 'Featured') {
+      // Unified Tabs-Only Sections on Widescreen (identical structure to Portrait)
+      const secs = buildSectionsForTab(viewTab);
+      if (secs.length === 0) {
         return (
-          <div className="w-full h-full flex items-center justify-center overflow-hidden">
-            <CenterTrioShowcase
-              items={allShortsFiles}
-              kind="short"
-              randomSeed={shuffleTrigger}
-              onOpenItem={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
-                onOpenShort(item, playlist, idx, 'Shorts')
-              }
-            />
+          <div className="w-full flex-1 flex items-center justify-center py-24 text-center text-xs tracking-[0.2em] uppercase text-[#64748b]">
+            // NO MEDIA FOUND
           </div>
         );
-      }
-
-      if (viewTab === 3 && viewSub === 'Featured') {
-        return (
-          <div className="w-full h-full flex items-center justify-center overflow-hidden">
-            <VideoClipsCinemaTheater
-              clips={allClipsFiles}
-              onOpenVideo={(item: StageMediaItem, playlist: StageMediaItem[]) => onOpenVideo(item, playlist)}
-              randomSeed={shuffleTrigger}
-              isPortrait={isPortrait}
-            />
-          </div>
-        );
-      }
-
-      if (viewTab === 4 && viewSub === 'Featured') {
-        return (
-          <div className="w-full h-full flex items-center justify-center overflow-hidden">
-            <CenterTrioShowcase
-              items={activeBandhobiList}
-              kind="photo"
-              randomSeed={shuffleTrigger}
-              onOpenItem={(item: StageMediaItem, playlist: StageMediaItem[], idx: number) =>
-                onOpenPhoto(item, playlist, idx)
-              }
-            />
-          </div>
-        );
-      }
-
-      // Subfolder Media Grids
-      let itemsList: StageMediaItem[] = [];
-      let aspectRatio: '3/4' | '9/16' | '16/9' = '16/9';
-
-      const getSubNode = (hubKey: string, subKey: string) => {
-        const rootNode = rootMap.get(hubKey);
-        if (!rootNode) return undefined;
-        if (rootNode.subfolders.has(subKey)) return rootNode.subfolders.get(subKey);
-        const subLower = subKey.toLowerCase();
-        for (const [k, v] of rootNode.subfolders.entries()) {
-          if (k.toLowerCase() === subLower) return v;
-        }
-        return undefined;
-      };
-
-      if (viewTab === 1) {
-        aspectRatio = '9/16';
-        if (viewSub === 'Featured' || viewSub === 'ALL') itemsList = allPhotosFiles;
-        else {
-          const node = getSubNode('Photographs', viewSub);
-          itemsList = node && node.files.length > 0 ? node.files : allPhotosFiles;
-        }
-      } else if (viewTab === 2) {
-        aspectRatio = '9/16';
-        if (viewSub === 'Featured') itemsList = allShortsFiles;
-        else {
-          const node = getSubNode('Shorts', viewSub);
-          itemsList = node && node.files.length > 0 ? node.files : allShortsFiles;
-        }
-      } else if (viewTab === 3) {
-        aspectRatio = '16/9';
-        if (viewSub === 'Featured' || viewSub === 'ALL') itemsList = allClipsFiles;
-        else {
-          const node = getSubNode('Video Clips', viewSub);
-          itemsList = node && node.files.length > 0 ? node.files : allClipsFiles;
-        }
-      } else if (viewTab === 4) {
-        if (viewSub === 'Photographs') {
-          aspectRatio = '9/16';
-          const node = getSubNode('bandhobiz', 'Photographs') || getSubNode('Bandhobi', 'Photographs');
-          itemsList = node && node.files.length > 0 ? node.files : [];
-        } else if (viewSub === 'Shorts') {
-          aspectRatio = '9/16';
-          const node = getSubNode('bandhobiz', 'Shorts') || getSubNode('Bandhobi', 'Shorts');
-          itemsList = node && node.files.length > 0 ? node.files : [];
-        } else {
-          aspectRatio = '16/9';
-          const node = getSubNode('bandhobiz', 'Video Clips') || getSubNode('Bandhobi', 'Video Clips');
-          itemsList = node && node.files.length > 0 ? node.files : [];
-        }
       }
 
       return (
-        <BufferedMediaGrid
-          key={`page-${viewTab}-${viewSub}`}
-          pageKey={`page-${viewTab}-${viewSub}`}
-          itemsList={itemsList}
-          aspectRatio={aspectRatio}
-          onOpenItem={(item: StageMediaItem, list: StageMediaItem[], idx: number) => {
-            const isPhoto = item.type === 'image' || isPhotoExtension(item.path || item.url || item.name || '');
-            const isShort = item.mediaType === 'short' || (item.path || item.url || '').toLowerCase().includes('/shorts/');
-            if (viewTab === 1) onOpenPhoto(item, list, idx);
-            else if (viewTab === 2) onOpenShort(item, list, idx, 'Shorts');
-            else if (viewTab === 3) onOpenVideo(item, list);
-            else if (viewTab === 4) {
-              if (viewSub === 'Photographs' || isPhoto) onOpenPhoto(item, list, idx);
-              else if (viewSub === 'Shorts' || isShort) onOpenShort(item, list, idx, 'Bandhobi');
-              else onOpenVideo(item, list);
-            }
-          }}
-          hapticMedium={hapticMedium}
-          trackActivityEvent={trackActivityEvent}
-        />
+        <div className="w-full flex flex-col gap-6">
+          {secs.map((sec) => (
+            <section key={sec.id} className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between px-0.5 text-[10.5px] tracking-[0.18em] uppercase text-[#64748b]">
+                <span>{sec.label}</span>
+                <span>{sec.items.length}</span>
+              </div>
+              <div
+                className={`w-full grid gap-2 ${
+                  sec.aspect === '16/9'
+                    ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+                    : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'
+                }`}
+              >
+                {sec.items.map((item, idx) => (
+                  <LivingMediaCard
+                    key={`${sec.id}-${item.id || item.url || item.name}-${idx}`}
+                    item={item}
+                    aspectRatio={sec.aspect}
+                    delayIdx={idx}
+                    onClick={() => {
+                      hapticMedium();
+                      trackActivityEvent(1);
+                      if (sec.kind === 'photo') onOpenPhoto(item, sec.items, idx);
+                      else if (sec.kind === 'short') onOpenShort(item, sec.items, idx, sec.label);
+                      else onOpenVideo(item, sec.items);
+                    }}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       );
     },
-    [items, allPhotosFiles, allShortsFiles, allClipsFiles, activeBandhobiList, cachedPhotos, cachedShorts, cachedClips, rootMap, isPortrait, portraitSelectedDay, shuffleTrigger, onOpenPhoto, onOpenShort, onOpenVideo]
+    [buildSectionsForTab, cachedPhotos, cachedShorts, cachedClips, shuffleTrigger, onOpenPhoto, onOpenShort, onOpenVideo]
   );
 
   return (
@@ -1401,22 +1274,24 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
     >
       {/* Clean Midnight Obsidian Backdrop (No artificial particle animation) */}
 
-      {/* Global Sliding Background Wallpaper + Conditional 3D Theater / Standing Wallpaper */}
-      <HomepageCachedFeatured
-        allItems={items}
-        onOpenPhoto={onOpenPhoto}
-        onOpenShort={(item, playlist, idx, folder) => onOpenShort(item, playlist, idx, folder || 'Cached')}
-        onOpenVideo={onOpenVideo}
-        isPortrait={isPortrait}
-        portraitSelectedDay={portraitSelectedDay}
-        setPortraitSelectedDay={setPortraitSelectedDay}
-        randomSeed={shuffleTrigger}
-        showTheater={!searchState.isActive && currentSubfolder === 'Featured' && tabIndex !== 3}
-        isStaticMode={isPortrait || tabIndex === 2 || tabIndex === 3}
-        compactSideMode={!isPortrait && tabIndex !== 3}
-        theaterZIndex={2}
-        isPaused={isModalOpen}
-      />
+      {/* Homepage-Only Widescreen Horizontal Showcase (Standing Short + Right Reel behind Center Trio) */}
+      {!searchState.isActive && tabIndex === 0 && !isPortrait && (
+        <HomepageCachedFeatured
+          allItems={items}
+          onOpenPhoto={onOpenPhoto}
+          onOpenShort={(item, playlist, idx, folder) => onOpenShort(item, playlist, idx, folder || 'Cached')}
+          onOpenVideo={onOpenVideo}
+          isPortrait={false}
+          portraitSelectedDay={portraitSelectedDay}
+          setPortraitSelectedDay={setPortraitSelectedDay}
+          randomSeed={shuffleTrigger}
+          showTheater={true}
+          isStaticMode={false}
+          compactSideMode={true}
+          theaterZIndex={2}
+          isPaused={isModalOpen}
+        />
+      )}
 
       {/* 404 Route Not Found Dialog (Centered with 20px blur) */}
       <MediaNotFoundDialog
@@ -1782,10 +1657,80 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                     className="w-[20%] h-full overflow-y-auto overflow-x-hidden scrollbar-none px-1.5 pt-[76px] pb-6"
                   >
                     <div className="w-full min-h-full flex flex-col gap-3">
+                      {/* Portrait A: Pure Vertical Stack Showcase (Homepage ONLY) */}
+                      {tIdx === 0 && (() => {
+                        const trioPool = [...cachedPhotos, ...cachedShorts, ...cachedClips];
+                        const trioItems = (trioPool.length > 0 ? trioPool : allPhotosFiles).slice(0, 3);
+                        return (
+                          <div className="w-full flex flex-col gap-2.5 pt-1 pb-2">
+                            {/* Top: Standing Short / Wallpaper */}
+                            <div className="relative w-full h-[210px] overflow-hidden rounded-[6px] bg-black/50">
+                              <img
+                                src={getMediaUrl(`/media/${PORTRAIT_BG_PATH}`)}
+                                alt=""
+                                decoding="async"
+                                draggable={false}
+                                className="w-full h-full object-cover block pointer-events-none"
+                              />
+                              <span
+                                className="sarwarfx-logo-text absolute left-[12px] bottom-[10px] z-[2] whitespace-nowrap pointer-events-none select-none"
+                                style={{ fontSize: 'clamp(14px, 4vw, 20px)', paddingLeft: 0, filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.9))' }}
+                              >
+                                SARWARFX
+                              </span>
+                            </div>
+
+                            {/* Middle: Center Trio (3 cards in a row) */}
+                            {trioItems.length > 0 && (
+                              <div className="w-full grid grid-cols-3 gap-1.5">
+                                {trioItems.map((item, idx) => (
+                                  <LivingMediaCard
+                                    key={`p-trio-${item.id || item.url || item.name}-${idx}`}
+                                    item={item}
+                                    aspectRatio="9/16"
+                                    delayIdx={idx}
+                                    onClick={() => {
+                                      hapticMedium();
+                                      trackActivityEvent(1);
+                                      const sIdx = cachedShorts.indexOf(item);
+                                      if (sIdx !== -1) { onOpenShort(item, cachedShorts, sIdx, 'Cached'); return; }
+                                      const cIdx = cachedClips.indexOf(item);
+                                      if (cIdx !== -1) { onOpenVideo(item, cachedClips); return; }
+                                      const pIdx = cachedPhotos.indexOf(item);
+                                      if (pIdx !== -1) { onOpenPhoto(item, cachedPhotos, pIdx); return; }
+                                      onOpenPhoto(item, allPhotosFiles, idx);
+                                    }}
+                                  />
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Bottom: Standing Video Reel thumbnails */}
+                            <div className="relative w-full h-[180px] overflow-hidden rounded-[6px] bg-black/50 grid grid-cols-2 gap-1">
+                              {portraitReelThumbs.map((relPath, idx) => {
+                                const thumbPath = `Thumbnails/${relPath.replace(/\.mp4$/i, '.webp')}`;
+                                return (
+                                  <img
+                                    key={`p-reel-${relPath}-${idx}`}
+                                    src={getMediaUrl(`/media/${thumbPath}`)}
+                                    alt=""
+                                    decoding="async"
+                                    draggable={false}
+                                    className="w-full h-full object-cover block pointer-events-none"
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
                       {secs.length === 0 ? (
-                        <div className="w-full flex-1 flex items-center justify-center py-20 text-center text-[11px] tracking-[0.2em] uppercase text-[#64748b]">
-                          {tIdx === 0 ? '// NO CACHED MEDIA YET' : '// NO MEDIA FOUND'}
-                        </div>
+                        tIdx === 0 ? null : (
+                          <div className="w-full flex-1 flex items-center justify-center py-20 text-center text-[11px] tracking-[0.2em] uppercase text-[#64748b]">
+                            // NO MEDIA FOUND
+                          </div>
+                        )
                       ) : (
                         secs.map((sec, sIdx) => (
                           <section
@@ -1908,8 +1853,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
         </>
       )}
 
-      {/* WIDESCREEN BOTTOM NAVIGATION BAR (Hidden on Portrait) */}
-      {!isPortrait && (
+      {/* WIDESCREEN BOTTOM ACTION BAR (Tabs-Only: No Subfolder Pages Bar) */}
+      {!isPortrait && (searchState.isActive || tabIndex !== 0 || !appStandalone || cachedPhotos.length > 0 || cachedShorts.length > 0 || cachedClips.length > 0 || showBackToTop) && (
       <footer
         className="fixed bottom-0 left-0 right-0 z-30 px-4 sm:px-8 pb-3 sm:pb-4 flex items-end justify-center bg-transparent pointer-events-none"
         style={{ borderRadius: 0, outline: 'none', border: 'none' }}
@@ -1919,42 +1864,19 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
             barsHidden ? 'translate-y-[130%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
           }`}
         >
-        <div className="flex items-center gap-4 sm:gap-5 overflow-x-auto scrollbar-none">
-          {searchState.isActive ? (
-            <button
-              onClick={handleClearSearch}
-              className="font-firjar text-[13px] sm:text-[14px] tracking-wider text-[#38bdf8] hover:text-white font-bold cursor-pointer p-0 bg-transparent border-0 outline-none flex items-center gap-2 transition-colors uppercase"
-              style={{ borderRadius: 0, fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-            >
-              <span>✕</span>
-              <span>CLEAR SEARCH</span>
-            </button>
-          ) : (
-            currentSubfolderList.map((sub) => {
-              const isActive = currentSubfolder === sub;
-              const href = getSubfolderHref(tabIndex, sub);
-              return (
-                <a
-                  key={sub}
-                  href={href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleSelectSubfolder(sub);
-                  }}
-                  className={`text-[13px] sm:text-[14px] tracking-wide transition-colors cursor-pointer whitespace-nowrap p-0 bg-transparent no-underline ${
-                    isActive ? 'text-white font-bold' : 'text-[#64748b] font-medium hover:text-white'
-                  }`}
-                  style={{ borderRadius: 0, outline: 'none', border: 'none' }}
-                >
-                  {sub}
-                </a>
-              );
-            })
-          )}
-        </div>
+        {searchState.isActive && (
+          <button
+            onClick={handleClearSearch}
+            className="font-firjar text-[13px] sm:text-[14px] tracking-wider text-[#38bdf8] hover:text-white font-bold cursor-pointer p-0 bg-transparent border-0 outline-none flex items-center gap-2 transition-colors uppercase"
+            style={{ borderRadius: 0, fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
+          >
+            <span>✕</span>
+            <span>CLEAR SEARCH</span>
+          </button>
+        )}
 
-        {/* Bottom Right Corner: Controls (INSTALL APP + CLEAR CACHE) */}
-        <div className="flex items-center shrink-0 ml-auto pl-4">
+        {/* Bottom Controls (INSTALL APP + BACK HOME + BACK TO TOP + CLEAR CACHE) */}
+        <div className="flex items-center shrink-0">
           {!appStandalone && tabIndex === 0 && !searchState.isActive && (
             <button
               onClick={() => {
