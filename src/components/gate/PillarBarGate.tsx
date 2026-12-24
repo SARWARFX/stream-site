@@ -1450,7 +1450,8 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                         ))
                       )}
 
-                      {/* Apple Light Page-End Footer (+ APP left, SARWARFX middle, CLEAR CACHE right) */}
+                      {/* Apple Light Page-End Footer (hidden during empty-cache Homepage showcase) */}
+                      {!(tIdx === 0 && !hasCached) && (
                       <footer className="w-full mt-auto pt-6 pb-3 px-2 border-t border-black/10 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                         <div className="justify-self-start">
                           {tIdx === 0 && !appStandalone && (
@@ -1489,6 +1490,7 @@ export const PillarBarGate: React.FC<PillarBarGateProps> = ({
                           )}
                         </div>
                       </footer>
+                      )}
                     </div>
                   </div>
                 );

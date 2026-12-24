@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect, useState } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import type { StageMediaItem } from '../../types';
 import { getMediaUrl, getVideoStreamUrl } from '../../utils/imageUrlResolver';
 
@@ -96,25 +96,13 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   const effectiveStatic = isStaticMode ?? false;
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
   const reelContainerRef = useRef<HTMLDivElement | null>(null);
+  const marqueeLoop = useMemo(() => [...SLIDESHOW_PATHS, ...SLIDESHOW_PATHS], []);
 
-  // Rotating 3 Photo Media Cards (Trio) sourced from SLIDESHOW_PATHS
-  const [trioOffset, setTrioOffset] = useState(0);
-  useEffect(() => {
-    if (!showTheater || isPaused) return;
-    const t = window.setInterval(() => {
-      setTrioOffset((prev) => (prev + 3) % SLIDESHOW_PATHS.length);
-    }, 4200);
-    return () => window.clearInterval(t);
-  }, [showTheater, isPaused]);
-
-  const trioPaths = useMemo(() => {
-    return [0, 1, 2].map((i) => SLIDESHOW_PATHS[(trioOffset + i) % SLIDESHOW_PATHS.length]);
-  }, [trioOffset]);
-
-  // Exact user-tuned specs from homepage-showcase-sliders.html
+  // Exact user-tuned specs from empty-homepage-identical-demo.html
+  // (bgSpeed scaled for 30-photo track vs 5-photo demo track for matching visual speed)
   const spec = isPortrait
-    ? { shortW: 67, shortAngle: 45, shortX: 6, shortY: 38, reelW: 57, reelH: 160, reelAngle: -52, reelX: 3, reelY: 60, trioW: 21, trioGap: 10, trioY: 85 }
-    : { shortW: 26, shortAngle: 75, shortX: 3, shortY: 52, reelW: 33, reelH: 160, reelAngle: -80, reelX: 3, reelY: 64, trioW: 18, trioGap: 15, trioY: 51 };
+    ? { shortW: 58, shortH: 60, shortAngle: 37, shortX: 2, shortY: 50, reelW: 52, reelH: 120, reelAngle: -42, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 120 }
+    : { shortW: 21, shortH: 87, shortAngle: 68, shortX: 2, shortY: 51, reelW: 27, reelH: 168, reelAngle: -78, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 60 };
 
   const reelLoop = useMemo(() => {
     const picks: string[] = [];
@@ -191,16 +179,33 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
     };
   }, [showTheater, effectiveStatic, isPaused, reelLoop]);
 
-  // Single unified showcase with exact user-tuned Widescreen & Portrait specs
+  // Unified Empty-Cache Homepage Showcase: Sliding Photo BG + Standing Short + Showcase Reels
   return (
     <>
-      {/* 1. Clean Apple (Light) Gallery Canvas */}
+      {/* 1. Full-Height Sliding Right-to-Left Photo Background (100% opacity, no filter) */}
       <div
-        className="fixed inset-0 pointer-events-none select-none overflow-hidden bg-white"
-        style={{ zIndex: 1 }}
-      />
+        className="fixed inset-0 flex items-center overflow-hidden pointer-events-none select-none"
+        style={{ zIndex: 1, opacity: spec.bgOpacity }}
+      >
+        <div
+          className="sv-home-track flex items-center gap-0 w-max h-full"
+          style={{ animationDuration: `${spec.bgDur}s` }}
+        >
+          {marqueeLoop.map((relPath, idx) => (
+            <img
+              key={`${relPath}-${idx}`}
+              src={getMediaUrl(`/media/${relPath}`)}
+              alt=""
+              loading={idx < 4 ? 'eager' : 'lazy'}
+              decoding="async"
+              draggable={false}
+              className="h-[100dvh] w-auto max-w-none object-cover block bg-transparent shrink-0"
+            />
+          ))}
+        </div>
+      </div>
 
-      {/* 2. Exact Spec 3D Stage: Left Standing Short + Right Scrolling Video Reel + 3 Photo Media Cards */}
+      {/* 2. Exact Spec 3D Stage: Left Standing Short + Right Scrolling Video Reel */}
       {showTheater && (
         <div
           className="fixed inset-0 w-screen h-[100dvh] pointer-events-none select-none overflow-hidden"
@@ -208,9 +213,10 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
         >
           {/* Left: Standing Short (No SARWARFX text) */}
           <div
-            className="absolute aspect-[9/16] overflow-hidden shadow-[0_20px_55px_rgba(0,0,0,0.85)] pointer-events-none"
+            className="absolute overflow-hidden shadow-[0_20px_55px_rgba(0,0,0,0.75)] pointer-events-none"
             style={{
               width: `${spec.shortW}vw`,
+              height: `${spec.shortH}dvh`,
               left: `${spec.shortX}%`,
               top: `${spec.shortY}%`,
               transformOrigin: 'left center',
@@ -224,7 +230,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
                 alt=""
                 decoding="async"
                 draggable={false}
-                className="block w-full h-full object-fill pointer-events-none"
+                className="block w-full h-full object-cover pointer-events-none"
               />
             ) : (
               <video
@@ -237,7 +243,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
                 disablePictureInPicture
                 disableRemotePlayback
                 tabIndex={-1}
-                className="block w-full h-full object-fill pointer-events-none"
+                className="block w-full h-full object-cover pointer-events-none"
               />
             )}
           </div>
@@ -290,44 +296,6 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
                 );
               })}
             </div>
-          </div>
-
-          {/* 3 Photo Media Cards (Trio): Centered on Widescreen, Bottom-Left on Portrait */}
-          <div
-            className="absolute flex items-center pointer-events-none"
-            style={
-              isPortrait
-                ? {
-                    left: '3%',
-                    top: `${spec.trioY}%`,
-                    transform: 'translateY(-50%)',
-                    gap: `${spec.trioGap}px`,
-                    zIndex: 6,
-                  }
-                : {
-                    left: '50%',
-                    top: `${spec.trioY}%`,
-                    transform: 'translate(-50%, -50%)',
-                    gap: `${spec.trioGap}px`,
-                    zIndex: 6,
-                  }
-            }
-          >
-            {trioPaths.map((relPath, i) => (
-              <div
-                key={`${relPath}-${trioOffset}-${i}`}
-                className="aspect-[9/16] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.75)] bg-[#0b1120] border border-white/15 shrink-0"
-                style={{ width: `${spec.trioW}vw` }}
-              >
-                <img
-                  src={getMediaUrl(`/media/${relPath}`)}
-                  alt=""
-                  decoding="async"
-                  draggable={false}
-                  className="w-full h-full object-cover block pointer-events-none"
-                />
-              </div>
-            ))}
           </div>
         </div>
       )}
