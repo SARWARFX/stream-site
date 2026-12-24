@@ -1254,7 +1254,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         backgroundColor: 'rgba(2, 4, 8, 0.75)',
       }}
     >
-      {/* 1. Clean Transparent Backdrop matching MediaModal */}
+      {/* 1. Clean Transparent Backdrop matching ImageViewer */}
 
       {/* Retro Sci-Fi Video Stream Telemetry HUD Overlay */}
       {showTelemetry && (

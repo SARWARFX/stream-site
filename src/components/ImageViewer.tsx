@@ -30,7 +30,7 @@ import {
 } from './brand/LaserIcons';
 import type { StageMediaItem, MediaFolderEntry } from '../types';
 
-interface MediaModalProps {
+interface ImageViewerProps {
   isOpen: boolean;
   onClose: () => void;
   url: string | null;
@@ -43,7 +43,7 @@ interface MediaModalProps {
   onSelectFolder?: (folder: MediaFolderEntry) => void;
 }
 
-export const MediaModal: React.FC<MediaModalProps> = ({
+export const ImageViewer: React.FC<ImageViewerProps> = ({
   isOpen,
   onClose,
   url,
@@ -1306,4 +1306,4 @@ export const MediaModal: React.FC<MediaModalProps> = ({
   );
 };
 
-export default MediaModal;
+export default ImageViewer;

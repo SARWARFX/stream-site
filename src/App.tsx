@@ -3,7 +3,7 @@ import { useBackButton } from './utils/backButtonManager';
 import { useMediaData } from './useMediaData';
 import { organizeVaultFeed } from './utils/vaultFeedOrganizer';
 const VideoPlayer = lazy(() => import('./components/VideoPlayer'));
-const MediaModal = lazy(() => import('./components/MediaModal'));
+const ImageViewer = lazy(() => import('./components/ImageViewer'));
 const FullAlbumViewModal = lazy(() => import('./components/FullAlbumViewModal'));
 import { getActiveAccent, applyAccentToDom } from './utils/themeAccentManager';
 import { PlayerErrorBoundary } from './components/PlayerErrorBoundary';
@@ -729,7 +729,7 @@ function App() {
       {lightboxState.isOpen && lightboxState.item && (
         <PlayerErrorBoundary onClose={() => handleCloseModal('lightbox')} fallbackTitle="Image Viewer Error">
           <Suspense fallback={null}>
-            <MediaModal
+            <ImageViewer
               isOpen={lightboxState.isOpen}
               onClose={() => handleCloseModal('lightbox')}
               url={lightboxState.item?.url || null}
