@@ -101,8 +101,8 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   // Exact user-tuned specs from empty-homepage-identical-demo.html
   // (bgSpeed scaled for 30-photo track vs 5-photo demo track for matching visual speed)
   const spec = isPortrait
-    ? { shortW: 58, shortH: 60, shortAngle: 37, shortX: 2, shortY: 50, reelW: 52, reelH: 120, reelAngle: -42, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 120 }
-    : { shortW: 21, shortH: 87, shortAngle: 68, shortX: 2, shortY: 51, reelW: 27, reelH: 168, reelAngle: -78, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 60 };
+    ? { shortW: 72, shortH: 60, shortAngle: 46, shortX: 3, shortY: 50, reelW: 54, reelH: 114, reelAngle: -42, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 204 }
+    : { shortW: 24, shortH: 76, shortAngle: 22, shortX: 3, shortY: 50, reelW: 34, reelH: 144, reelAngle: -38, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 204 };
 
   const reelLoop = useMemo(() => {
     const picks: string[] = [];
