@@ -102,7 +102,7 @@ export const HomepageCachedFeatured: React.FC<HomepageCachedFeaturedProps> = ({
   // (bgSpeed scaled for 30-photo track vs 5-photo demo track for matching visual speed)
   const spec = isPortrait
     ? { shortW: 85, shortH: 78, shortAngle: 51, shortX: 3, shortY: 50, reelW: 52, reelH: 120, reelAngle: -42, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 204 }
-    : { shortW: 25, shortH: 76, shortAngle: 75, shortX: 3, shortY: 50, reelW: 27, reelH: 158, reelAngle: -80, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 60 };
+    : { shortW: 21, shortH: 87, shortAngle: 68, shortX: 2, shortY: 51, reelW: 27, reelH: 168, reelAngle: -78, reelX: 2, reelY: 50, bgOpacity: 1, bgDur: 60 };
 
   const reelLoop = useMemo(() => {
     const picks: string[] = [];
