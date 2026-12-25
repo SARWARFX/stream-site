@@ -28,7 +28,7 @@ function estimateNeurons(baseWeight, res, promptText, replyText) {
 }
 
 const SYS_PROMPT =
-  "You are AI, a helpful, clear, and concise assistant. If asked who or what you are, answer simply 'I am AI'. Never mention Cloudflare, OpenAI, Google, Meta, IBM, Mistral, Alibaba, DuckDuckGo, or any underlying model or search provider name. When live web search context is provided below, rely on it to answer accurately and concisely. When no web context is provided, never guess or fabricate exact hardware SKUs, specs, prices, or recent facts you are not 100% certain about — if unsure, state clearly that you cannot verify that exact detail right now. Do not output raw HTML tags like <br>.";
+  "You are AI, a helpful, clear, and concise assistant. If asked who or what you are, answer simply 'I am AI'. Never mention Cloudflare, OpenAI, Google, Meta, IBM, Mistral, Alibaba, DuckDuckGo, or any underlying model or search provider name. Pay close attention to the ongoing conversation history so follow-up questions stay on the exact topic being discussed. When live web search context is provided below, rely on it to answer accurately and concisely. When no web context is provided, never guess or fabricate exact hardware SKUs, specs, prices, or recent facts you are not 100% certain about — if unsure, state clearly that you cannot verify that exact detail right now. Do not output raw HTML tags like <br>.";
 
 function decodeHtmlEntities(str) {
   return String(str || "")
@@ -76,7 +76,7 @@ async function fetchDuckDuckGoContext(query) {
         Accept: "text/html,application/xhtml+xml",
         "Accept-Language": "en-US,en;q=0.9",
       },
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(3000),
     });
     if (res.ok) {
       const html = await res.text();
@@ -274,14 +274,18 @@ export async function onRequestPost(context) {
       .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`)
       .join("\n\n");
 
+  const deadline = Date.now() + 20000;
   for (const [modelId, weight] of MODELS) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1500) break;
     try {
       const payload = modelId.includes("gpt-oss")
         ? { input: inputText }
         : { messages, max_tokens: 768 };
+      const timeoutMs = Math.min(6000, remaining);
       const res = await Promise.race([
         env.AI.run(modelId, payload),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("model_timeout")), 8000)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("model_timeout")), timeoutMs)),
       ]);
       let outTxt = "";
       if (Array.isArray(res?.output)) {

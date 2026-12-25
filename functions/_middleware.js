@@ -689,7 +689,7 @@ function buildOfflineHtml() {
         var histSnap=aiHistory.slice(-10);
         appendAiMsg("user",txt||"(Screenshot)",att,false);
         var loader=appendAiMsg("bot","...",null,false);
-        getTsToken(function(tok){
+        function attemptPost(tok,retriesLeft){
           fetch("/api/ai",{
             method:"POST",
             headers:{"Content-Type":"application/json"},
@@ -699,20 +699,34 @@ function buildOfflineHtml() {
               history:histSnap,
               turnstileToken:tok
             })
-          }).then(function(r){return r.json();})
-            .then(function(d){
-              if(d&&typeof d.remainingPct==="number")setLimitFill(d.remainingPct);
-              if(d&&d.ok&&d.text){
-                aiHistory.push({role:"user",content:txt||"Analyze image"});
-                aiHistory.push({role:"assistant",content:d.text});
-                if(loader)loader.textContent=d.text;
-              }else{
-                if(loader){loader.classList.add("err");loader.textContent=(d&&d.error)||"Daily AI capacity reached.";}
-              }
-            }).catch(function(err){
-              if(loader){loader.classList.add("err");loader.textContent=(err&&err.message)||"Network error";}
+          }).then(function(r){
+            return r.text().then(function(raw){
+              var d=null;
+              try{d=JSON.parse(raw);}catch(e){}
+              if(!d)throw new Error("bad_response");
+              return d;
             });
-        });
+          }).then(function(d){
+            if(d&&typeof d.remainingPct==="number")setLimitFill(d.remainingPct);
+            if(d&&d.ok&&d.text){
+              aiHistory.push({role:"user",content:txt||"Analyze image"});
+              aiHistory.push({role:"assistant",content:d.text});
+              if(loader)loader.textContent=d.text;
+            }else{
+              if(loader){loader.classList.add("err");loader.textContent=(d&&d.error)||"Daily AI capacity reached.";}
+            }
+          }).catch(function(){
+            if(retriesLeft>0){
+              if(loader)loader.textContent="Retrying...";
+              setTimeout(function(){
+                getTsToken(function(freshTok){attemptPost(freshTok,retriesLeft-1);});
+              },600);
+            }else{
+              if(loader){loader.classList.add("err");loader.textContent="Connection hiccup. Please try sending again.";}
+            }
+          });
+        }
+        getTsToken(function(tok){attemptPost(tok,1);});
       }
 
       if(veilSearchWrap){veilSearchWrap.addEventListener("click",function(e){e.stopPropagation();});}
