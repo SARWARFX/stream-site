@@ -51,6 +51,46 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [frames, setFrames] = useState<OpenFrameState[]>([]);
   const [activeUnmutedId, setActiveUnmutedId] = useState<string | null>(null);
+  const [visibleUiIds, setVisibleUiIds] = useState<Set<string>>(new Set());
+  const [stageUiVisible, setStageUiVisible] = useState(true);
+  const uiTimersRef = useRef<Record<string, number>>({});
+  const stageTimerRef = useRef<number | null>(null);
+
+  const wakeStageUi = useCallback(() => {
+    setStageUiVisible(true);
+    if (stageTimerRef.current) window.clearTimeout(stageTimerRef.current);
+    stageTimerRef.current = window.setTimeout(() => setStageUiVisible(false), 3000);
+  }, []);
+
+  const wakeFrameUi = useCallback((id: string) => {
+    wakeStageUi();
+    setVisibleUiIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+    if (uiTimersRef.current[id]) window.clearTimeout(uiTimersRef.current[id]);
+    uiTimersRef.current[id] = window.setTimeout(() => {
+      setVisibleUiIds((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }, 3000);
+  }, [wakeStageUi]);
+
+  useEffect(() => {
+    return () => {
+      if (stageTimerRef.current) window.clearTimeout(stageTimerRef.current);
+      Object.values(uiTimersRef.current).forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!showPicker && isOpen) wakeStageUi();
+  }, [showPicker, isOpen, wakeStageUi]);
 
   const catalog = React.useMemo(() => {
     const out: { id: string; item: StageMediaItem; kind: 'image' | 'video' }[] = [];
@@ -288,18 +328,31 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
 
       {/* Step 2: Pure Black Floating Stage */}
       {!showPicker && (
-        <>
-          <div className="fixed top-2.5 right-3 z-[950] flex items-center gap-1.5">
+        <div
+          onPointerDown={() => wakeStageUi()}
+          className="absolute inset-0 bg-black overflow-hidden"
+        >
+          <div
+            className={`fixed top-2.5 right-3 z-[950] flex items-center gap-1.5 transition-opacity duration-300 ${
+              stageUiVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            }`}
+          >
             <button
               type="button"
-              onClick={() => setShowPicker(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowPicker(true);
+              }}
               className="px-3 py-1.5 text-[11px] font-semibold bg-black/80 border border-white/25 text-white hover:bg-[#0071e3] cursor-pointer"
             >
               + Add Files
             </button>
             <button
               type="button"
-              onClick={handleExit}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleExit();
+              }}
               className="px-3 py-1.5 text-[11px] font-semibold bg-black/80 border border-white/25 text-white hover:bg-[#ff3b30] hover:border-[#ff3b30] cursor-pointer"
             >
               ✕ Exit
@@ -313,9 +366,15 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
               ? getVideoStreamUrl(frame.item) || getMediaUrl(frame.item.url || '')
               : getMediaUrl(frame.item.url || (frame.item as any).thumbnail || '');
 
+            const showControls = visibleUiIds.has(frame.id) || (isVid && !frame.playing);
+            const ctrlCls = showControls
+              ? 'opacity-100 pointer-events-auto'
+              : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto';
+
             const startDragMove = (e: React.PointerEvent<HTMLElement>, allowTapToggle: boolean) => {
               if (allowTapToggle && (e.target as HTMLElement).closest('button')) return;
               e.stopPropagation();
+              wakeFrameUi(frame.id);
               bringToFront(frame.id);
               const el = e.currentTarget;
               const sx = e.clientX;
@@ -425,49 +484,49 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
                   )}
                 </div>
 
-                {/* Top-Left: Move Handle (Always visible on both images & videos) */}
+                {/* Top-Left: Move Handle (auto-hides after 3s, reappears on touch) */}
                 <button
                   type="button"
                   onPointerDown={(e) => startDragMove(e, false)}
                   title="Move Frame"
-                  className="absolute top-1 left-1 z-10 w-7 h-7 bg-black/78 border border-white/30 text-white text-xs font-bold flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-[#0071e3]"
+                  className={`absolute top-1 left-1 z-10 w-7 h-7 bg-black/78 border border-white/30 text-white text-xs font-bold flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-[#0071e3] transition-opacity duration-200 ${ctrlCls}`}
                 >
                   ✥
                 </button>
 
-                {/* Top-Right: Rotate 90° (Always visible on both images & videos) */}
+                {/* Top-Right: Rotate 90° (auto-hides after 3s, reappears on touch) */}
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    wakeFrameUi(frame.id);
                     bringToFront(frame.id);
                     setFrames((prev) =>
                       prev.map((f) => (f.id === frame.id ? { ...f, rot: (f.rot + 90) % 360 } : f))
                     );
                   }}
                   title="Rotate 90°"
-                  className="absolute top-1 right-1 z-10 w-7 h-7 bg-black/78 border border-white/30 text-white text-xs font-bold flex items-center justify-center cursor-pointer hover:bg-[#0071e3]"
+                  className={`absolute top-1 right-1 z-10 w-7 h-7 bg-black/78 border border-white/30 text-white text-xs font-bold flex items-center justify-center cursor-pointer hover:bg-[#0071e3] transition-opacity duration-200 ${ctrlCls}`}
                 >
                   ↻
                 </button>
 
-                {/* Bottom-Right: Resize Handle (Always visible on both images & videos) */}
+                {/* Bottom-Right: Resize Handle (auto-hides after 3s, reappears on touch) */}
                 <button
                   type="button"
-                  onPointerDown={startResize}
+                  onPointerDown={(e) => {
+                    wakeFrameUi(frame.id);
+                    startResize(e);
+                  }}
                   title="Drag to Resize"
-                  className="absolute bottom-1 right-1 z-10 w-7 h-7 bg-black/78 border border-white/30 text-white text-xs font-bold flex items-center justify-center cursor-nwse-resize hover:bg-[#0071e3]"
+                  className={`absolute bottom-1 right-1 z-10 w-7 h-7 bg-black/78 border border-white/30 text-white text-xs font-bold flex items-center justify-center cursor-nwse-resize hover:bg-[#0071e3] transition-opacity duration-200 ${ctrlCls}`}
                 >
                   ⤢
                 </button>
 
-                {/* Bottom-Left: Media Controls (Videos auto-hide while playing, show on hover or pause) */}
+                {/* Bottom-Left: Media Controls (auto-hides after 3s, reappears on touch or pause) */}
                 <div
-                  className={`absolute bottom-1 left-1 z-10 flex items-center gap-1 transition-opacity duration-150 ${
-                    isVid && frame.playing
-                      ? 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
-                      : 'opacity-100 pointer-events-auto'
-                  }`}
+                  className={`absolute bottom-1 left-1 z-10 flex items-center gap-1 transition-opacity duration-200 ${ctrlCls}`}
                 >
                   {isVid ? (
                     <>
@@ -547,7 +606,7 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
               </div>
             );
           })}
-        </>
+        </div>
       )}
     </div>
   );
