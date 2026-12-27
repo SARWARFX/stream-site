@@ -22,6 +22,7 @@ interface OpenFrameState {
   h: number;
   rot: number;
   zoom: number;
+  speed: number;
   z: number;
   playing: boolean;
 }
@@ -173,6 +174,7 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
           h,
           rot: 0,
           zoom: 1,
+          speed: 1,
           z: ++zCounterRef.current,
           playing: true,
         });
@@ -213,6 +215,20 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
           else v.pause();
         }
         return { ...f, playing: nextPlay };
+      })
+    );
+  }, []);
+
+  const cycleSpeed = useCallback((id: string) => {
+    const SPEEDS = [0.5, 1, 1.5, 2];
+    setFrames((prev) =>
+      prev.map((f) => {
+        if (f.id !== id || f.kind !== 'video') return f;
+        const idx = SPEEDS.indexOf(f.speed);
+        const nextSpeed = SPEEDS[(idx + 1) % SPEEDS.length];
+        const v = videoElsRef.current[id];
+        if (v) v.playbackRate = nextSpeed;
+        return { ...f, speed: nextSpeed };
       })
     );
   }, []);
@@ -463,7 +479,10 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
                     <video
                       ref={(el) => {
                         videoElsRef.current[frame.id] = el;
-                        if (el) el.muted = isMuted;
+                        if (el) {
+                          el.muted = isMuted;
+                          el.playbackRate = frame.speed;
+                        }
                       }}
                       src={mediaSrc}
                       autoPlay
@@ -540,6 +559,22 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
                         className="w-7 h-7 bg-black/80 border border-white/30 text-white text-[11px] font-bold flex items-center justify-center cursor-pointer hover:bg-[#0071e3]"
                       >
                         {frame.playing ? '❚❚' : '▶'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          wakeFrameUi(frame.id);
+                          cycleSpeed(frame.id);
+                        }}
+                        title="Playback Speed"
+                        className={`h-7 px-1.5 border text-[10px] font-bold flex items-center justify-center cursor-pointer ${
+                          frame.speed !== 1
+                            ? 'bg-[#0071e3] border-[#38bdf8] text-white'
+                            : 'bg-black/80 border-white/30 text-white hover:bg-[#0071e3]'
+                        }`}
+                      >
+                        {frame.speed}x
                       </button>
                       <button
                         type="button"
