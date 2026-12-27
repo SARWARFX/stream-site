@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef, lazy, Suspense } from 'react';
+const MultiFileViewer = lazy(() => import('../MultiFileViewer'));
 import type { StageMediaItem } from '../../types';
 import { isPhotoExtension, isVideoExtension } from '../../utils/mediaTypeDetector';
 import { sortMediaItemsDescending } from '../../utils/albumExtractor';
@@ -202,6 +203,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
   const [portraitActiveDots, setPortraitActiveDots] = useState<number[]>([0, 0, 0, 0, 0]);
   const [portraitDotToast, setPortraitDotToast] = useState<string | null>(null);
   const [showRailSearch, setShowRailSearch] = useState<boolean>(false);
+  const [showMultiViewer, setShowMultiViewer] = useState<boolean>(false);
   const [railHidden, setRailHidden] = useState<boolean>(false);
   const railHideTimerRef = useRef<number | null>(null);
   const portraitPaneRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -1475,9 +1477,16 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            if (tabIndex === 0) portraitPaneRefs.current[0]?.scrollTo({ top: 0, behavior: 'smooth' });
-                            else switchTab(0);
+                            if (hasCached) {
+                              hapticMedium();
+                              setShowMultiViewer(true);
+                            } else if (tabIndex === 0) {
+                              portraitPaneRefs.current[0]?.scrollTo({ top: 0, behavior: 'smooth' });
+                            } else {
+                              switchTab(0);
+                            }
                           }}
+                          title={hasCached ? 'Open Multi-File Viewer' : 'SARWARFX'}
                           className="justify-self-center inline-flex items-center gap-2 bg-transparent border-0 outline-none p-0 cursor-pointer"
                         >
                           <span className="w-6 h-[1px] bg-[#0071e3]/60" />
@@ -1710,6 +1719,19 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
         isOpen={showAdminControl}
         onClose={() => setShowAdminControl(false)}
       />
+
+      {/* Lazy-Loaded Pure Black Fullscreen Multi-File Viewer (triggered from SARWARFX footer) */}
+      {showMultiViewer && (
+        <Suspense fallback={null}>
+          <MultiFileViewer
+            isOpen={showMultiViewer}
+            cachedPhotos={cachedPhotos}
+            cachedShorts={cachedShorts}
+            cachedClips={cachedClips}
+            onClose={() => setShowMultiViewer(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Clear Cache Confirmation Dialog */}
       <ClearCacheConfirmDialog
