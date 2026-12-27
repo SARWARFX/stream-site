@@ -154,22 +154,53 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
   const handleOpenSelected = useCallback(() => {
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+    const margin = 16;
+    const topStart = 20;
+    const gap = 14;
 
     setFrames((prev) => {
       const existing = new Set(prev.map((f) => f.id));
-      const additions: OpenFrameState[] = [];
-      let idx = prev.length;
-      for (const entry of catalog) {
-        if (!selectedIds.has(entry.id) || existing.has(entry.id)) continue;
+      const newEntries = catalog.filter((e) => selectedIds.has(e.id) && !existing.has(e.id));
+      if (newEntries.length === 0) return prev;
+
+      // Smart side-by-side shelf layout: zero overlap whenever screen space permits
+      const placed = [...prev];
+      let cursorX = margin;
+      let cursorY = topStart;
+      let rowH = 0;
+      let overflowPass = 0;
+
+      // If frames already exist, start after the rightmost/bottommost occupied spot
+      if (prev.length > 0) {
+        const last = prev[prev.length - 1];
+        cursorX = last.x + last.w + gap;
+        cursorY = last.y;
+        rowH = last.h;
+      }
+
+      for (const entry of newEntries) {
         const isVid = entry.kind === 'video';
-        const w = isVid ? Math.min(280, Math.round(vw * 0.44)) : Math.min(220, Math.round(vw * 0.36));
+        const w = isVid ? Math.min(300, Math.round(vw * 0.44)) : Math.min(220, Math.round(vw * 0.36));
         const h = isVid ? Math.round(w * 0.62) : Math.round(w * 1.38);
-        additions.push({
+
+        if (cursorX + w > vw - margin && cursorX > margin) {
+          cursorX = margin + overflowPass * 22;
+          cursorY += rowH + gap;
+          rowH = 0;
+        }
+        if (cursorY + h > vh - margin && cursorY > topStart) {
+          overflowPass++;
+          cursorX = margin + (overflowPass % 4) * 26;
+          cursorY = topStart + (overflowPass % 4) * 22;
+          rowH = 0;
+        }
+
+        placed.push({
           id: entry.id,
           item: entry.item,
           kind: entry.kind,
-          x: Math.max(12, Math.min(vw - w - 12, 24 + (idx % 4) * 90)),
-          y: Math.max(48, Math.min(vh - h - 12, 60 + Math.floor(idx / 2) * 110)),
+          x: Math.max(margin, Math.min(vw - w - margin, cursorX)),
+          y: Math.max(topStart, Math.min(vh - h - margin, cursorY)),
           w,
           h,
           rot: 0,
@@ -178,9 +209,12 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
           z: ++zCounterRef.current,
           playing: true,
         });
-        idx++;
+
+        cursorX += w + gap;
+        if (h > rowH) rowH = h;
       }
-      return [...prev, ...additions];
+
+      return placed;
     });
     setSelectedIds(new Set());
     setShowPicker(false);
