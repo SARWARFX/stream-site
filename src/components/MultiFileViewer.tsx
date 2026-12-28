@@ -54,6 +54,7 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
   const [activeUnmutedId, setActiveUnmutedId] = useState<string | null>(null);
   const [visibleUiIds, setVisibleUiIds] = useState<Set<string>>(new Set());
   const [stageUiVisible, setStageUiVisible] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const uiTimersRef = useRef<Record<string, number>>({});
   const stageTimerRef = useRef<number | null>(null);
 
@@ -110,22 +111,31 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
     return out;
   }, [cachedPhotos, cachedShorts, cachedClips]);
 
-  // Enter pure-black fullscreen on open, exit cleanly on close
+  // Track fullscreen state (manual toggle only — no auto-fullscreen on open)
   useEffect(() => {
     if (!isOpen) return;
     setShowPicker(true);
-    const el = rootRef.current;
-    if (el && el.requestFullscreen && !document.fullscreenElement) {
-      el.requestFullscreen().catch(() => {});
-    }
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    onFsChange();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleExit();
+      if (e.key === 'Escape' && !document.fullscreenElement) handleExit();
     };
+    document.addEventListener('fullscreenchange', onFsChange);
     window.addEventListener('keydown', onKey);
     return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
       window.removeEventListener('keydown', onKey);
     };
   }, [isOpen]);
+
+  const toggleFullscreen = useCallback(() => {
+    const el = rootRef.current;
+    if (!document.fullscreenElement) {
+      if (el && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }, []);
 
   const releaseVideo = useCallback((id: string) => {
     const v = videoElsRef.current[id];
@@ -316,6 +326,20 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
               </button>
               <button
                 type="button"
+                onClick={toggleFullscreen}
+                title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+                aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+                className={`px-3 py-1.5 text-[12px] font-semibold border cursor-pointer flex items-center gap-1.5 ${
+                  isFullscreen
+                    ? 'bg-[#0071e3]/20 border-[#0071e3] text-[#38bdf8]'
+                    : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
+                }`}
+              >
+                <span>{isFullscreen ? '⤡' : '⛶'}</span>
+                <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleExit}
                 className="px-3 py-1.5 text-[12px] font-semibold bg-white/10 border border-white/20 text-white hover:bg-[#ff3b30] hover:border-[#ff3b30] cursor-pointer"
               >
@@ -396,6 +420,21 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
               className="px-3 py-1.5 text-[11px] font-semibold bg-black/80 border border-white/25 text-white hover:bg-[#0071e3] cursor-pointer"
             >
               + Add Files
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFullscreen();
+              }}
+              title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+              className={`px-3 py-1.5 text-[11px] font-semibold border cursor-pointer ${
+                isFullscreen
+                  ? 'bg-[#0071e3]/25 border-[#0071e3] text-[#38bdf8]'
+                  : 'bg-black/80 border-white/25 text-white hover:bg-[#0071e3]'
+              }`}
+            >
+              {isFullscreen ? '⤡ Exit Full' : '⛶ Fullscreen'}
             </button>
             <button
               type="button"

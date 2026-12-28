@@ -1477,16 +1477,13 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            if (hasCached) {
-                              hapticMedium();
-                              setShowMultiViewer(true);
-                            } else if (tabIndex === 0) {
+                            if (tabIndex === 0) {
                               portraitPaneRefs.current[0]?.scrollTo({ top: 0, behavior: 'smooth' });
                             } else {
                               switchTab(0);
                             }
                           }}
-                          title={hasCached ? 'Open Multi-File Viewer' : 'SARWARFX'}
+                          title="SARWARFX"
                           className="justify-self-center inline-flex items-center gap-2 bg-transparent border-0 outline-none p-0 cursor-pointer"
                         >
                           <span className="w-6 h-[1px] bg-[#0071e3]/60" />
@@ -1616,6 +1613,27 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           </svg>
         </button>
 
+        {/* Multi-File Viewer */}
+        <button
+          type="button"
+          onClick={() => {
+            hapticMedium();
+            setShowMultiViewer(true);
+          }}
+          className={`w-[42px] h-[32px] flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-colors ${
+            showMultiViewer ? 'text-[#0071e3]' : 'text-[#6e6e73] hover:text-[#0071e3]'
+          }`}
+          title="Multi-File Viewer"
+          aria-label="Open Multi-File Viewer"
+        >
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="7.5" height="7.5" rx="1" />
+            <rect x="13.5" y="3" width="7.5" height="7.5" rx="1" />
+            <rect x="3" y="13.5" width="7.5" height="7.5" rx="1" />
+            <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1" />
+          </svg>
+        </button>
+
         {/* Upload */}
         <button
           type="button"
@@ -1720,7 +1738,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
         onClose={() => setShowAdminControl(false)}
       />
 
-      {/* Lazy-Loaded Pure Black Fullscreen Multi-File Viewer (triggered from SARWARFX footer) */}
+      {/* Lazy-Loaded Multi-File Viewer (triggered from right control panel rail) */}
       {showMultiViewer && (
         <Suspense fallback={null}>
           <MultiFileViewer
