@@ -509,32 +509,44 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
                 }}
               >
                 <div className="w-full h-full overflow-hidden flex items-center justify-center">
-                  {isVid ? (
-                    <video
-                      ref={(el) => {
-                        videoElsRef.current[frame.id] = el;
-                        if (el) {
-                          el.muted = isMuted;
-                          el.playbackRate = frame.speed;
-                        }
-                      }}
-                      src={mediaSrc}
-                      autoPlay
-                      loop
-                      muted={isMuted}
-                      playsInline
-                      className="w-full h-full object-cover pointer-events-none block"
-                      style={{ transform: `rotate(${frame.rot}deg) scale(${frame.zoom})` }}
-                    />
-                  ) : (
-                    <img
-                      src={mediaSrc}
-                      alt=""
-                      draggable={false}
-                      className="w-full h-full object-cover pointer-events-none block"
-                      style={{ transform: `rotate(${frame.rot}deg) scale(${frame.zoom})` }}
-                    />
-                  )}
+                  {(() => {
+                    const isQuarter = Math.abs(frame.rot) % 180 === 90;
+                    const mediaStyle: React.CSSProperties = {
+                      width: isQuarter ? `${frame.h}px` : '100%',
+                      height: isQuarter ? `${frame.w}px` : '100%',
+                      maxWidth: 'none',
+                      maxHeight: 'none',
+                      flexShrink: 0,
+                      transform: `rotate(${frame.rot}deg) scale(${frame.zoom})`,
+                      transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+                    };
+                    return isVid ? (
+                      <video
+                        ref={(el) => {
+                          videoElsRef.current[frame.id] = el;
+                          if (el) {
+                            el.muted = isMuted;
+                            el.playbackRate = frame.speed;
+                          }
+                        }}
+                        src={mediaSrc}
+                        autoPlay
+                        loop
+                        muted={isMuted}
+                        playsInline
+                        className="object-cover pointer-events-none block"
+                        style={mediaStyle}
+                      />
+                    ) : (
+                      <img
+                        src={mediaSrc}
+                        alt=""
+                        draggable={false}
+                        className="object-cover pointer-events-none block"
+                        style={mediaStyle}
+                      />
+                    );
+                  })()}
                 </div>
 
                 {/* Top-Left: Move Handle (auto-hides after 3s, reappears on touch) */}
@@ -555,7 +567,25 @@ export const MultiFileViewer: React.FC<MultiFileViewerProps> = ({
                     wakeFrameUi(frame.id);
                     bringToFront(frame.id);
                     setFrames((prev) =>
-                      prev.map((f) => (f.id === frame.id ? { ...f, rot: (f.rot + 90) % 360 } : f))
+                      prev.map((f) => {
+                        if (f.id !== frame.id) return f;
+                        const cx = f.x + f.w / 2;
+                        const cy = f.y + f.h / 2;
+                        const nw = f.h;
+                        const nh = f.w;
+                        const vw = window.innerWidth;
+                        const vh = window.innerHeight;
+                        const nx = Math.max(8, Math.min(vw - nw - 8, cx - nw / 2));
+                        const ny = Math.max(8, Math.min(vh - nh - 8, cy - nh / 2));
+                        return {
+                          ...f,
+                          x: nx,
+                          y: ny,
+                          w: nw,
+                          h: nh,
+                          rot: f.rot + 90,
+                        };
+                      })
                     );
                   }}
                   title="Rotate 90°"
