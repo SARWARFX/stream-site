@@ -368,6 +368,7 @@ function buildOfflineHtml() {
     margin-bottom:24px;transition:transform .2s,box-shadow .2s;
   }
   .nw-lead:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(0,0,0,0.08)}
+  .nw-lead.no-img{grid-template-columns:1fr}
   .nw-lead-img{width:100%;height:100%;min-height:280px;max-height:360px;object-fit:cover;display:block;background:#e5e5ea}
   .nw-lead-body{padding:26px 28px;display:flex;flex-direction:column;justify-content:center;gap:12px}
   .nw-meta{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:#6e6e73;flex-wrap:wrap}
@@ -443,6 +444,7 @@ function buildOfflineHtml() {
         </div>
         <nav class="nw-tabs" id="nwTabs">
           <button type="button" class="nw-tab active" data-tag="All">All</button>
+          <button type="button" class="nw-tab" data-tag="Today">Today</button>
           <button type="button" class="nw-tab" data-tag="Tech">Tech</button>
           <button type="button" class="nw-tab" data-tag="Labs">Labs</button>
           <button type="button" class="nw-tab" data-tag="Research">Research</button>
@@ -561,7 +563,11 @@ function buildOfflineHtml() {
         function render(){
           var q=(searchInp?searchInp.value:"").trim().toLowerCase();
           var list=articles.filter(function(a){
-            if(activeTag!=="All"&&a.tag!==activeTag)return false;
+            if(activeTag==="Today"){
+              if(!a.ts||Date.now()-a.ts>24*60*60*1000)return false;
+            }else if(activeTag!=="All"&&a.tag!==activeTag){
+              return false;
+            }
             if(q){
               var hay=(a.title+" "+a.excerpt+" "+a.source+" "+a.tag).toLowerCase();
               return hay.indexOf(q)>=0;
@@ -574,10 +580,10 @@ function buildOfflineHtml() {
           }
           var html="";
           var gridStart=0;
-          if(activeTag==="All"&&!q&&list[0]){
+          if((activeTag==="All"||activeTag==="Today")&&!q&&list[0]){
             var lead=list[0];
             gridStart=1;
-            html+='<a class="nw-lead" href="'+esc(lead.link)+'" target="_blank" rel="noopener noreferrer">';
+            html+='<a class="nw-lead'+(lead.thumb?'':' no-img')+'" href="'+esc(lead.link)+'" target="_blank" rel="noopener noreferrer">';
             if(lead.thumb){
               html+='<img class="nw-lead-img" src="'+esc(lead.thumb)+'" alt="" loading="eager" onerror="this.remove()">';
             }
@@ -667,6 +673,8 @@ function buildOfflineHtml() {
         }
 
         loadNews(false);
+        // Silently refresh every 15 minutes while tab is open
+        setInterval(function(){if(!document.hidden)loadNews(false);},15*60*1000);
       })();
 
       // Global "/" login box shortcut (when not typing inside any input) + Escape close

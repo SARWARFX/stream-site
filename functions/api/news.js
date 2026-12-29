@@ -33,8 +33,13 @@ function decodeEntities(str) {
 }
 
 function stripHtml(html) {
-  const unescaped = String(html || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
-  return decodeEntities(unescaped.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " "));
+  const unescaped = decodeEntities(String(html || ""));
+  return decodeEntities(
+    unescaped
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]*>/g, " ")
+  );
 }
 
 function getTag(block, tagName) {
@@ -51,12 +56,14 @@ function getLink(block) {
   return decodeEntities(getTag(block, "link"));
 }
 
-function getThumb(block, rawDesc) {
-  const mc = block.match(/<media:(?:content|thumbnail)[^>]*url=["']([^"']+)["']/i);
+function getThumb(block, rawDesc, rawContent) {
+  const mc = block.match(/<media:(?:content|thumbnail)[^>]*\burl=["']([^"']+)["']/i);
   if (mc && /^https?:\/\//i.test(mc[1])) return decodeEntities(mc[1]);
-  const enc = block.match(/<enclosure[^>]*type=["']image\/[^"']*["'][^>]*url=["']([^"']+)["']/i);
+  const enc = block.match(/<enclosure[^>]*\burl=["']([^"']+)["'][^>]*\btype=["']image\//i) ||
+              block.match(/<enclosure[^>]*\btype=["']image\/[^"']*["'][^>]*\burl=["']([^"']+)["']/i);
   if (enc && /^https?:\/\//i.test(enc[1])) return decodeEntities(enc[1]);
-  const imgTag = String(rawDesc || "").match(/<img[^>]*src=["'](https?:\/\/[^"']+)["']/i);
+  const decoded = decodeEntities(`${rawDesc || ""}\n${rawContent || ""}`);
+  const imgTag = decoded.match(/<img[^>]*\bsrc=["'](https?:\/\/[^"']+)["']/i);
   if (imgTag) return decodeEntities(imgTag[1]);
   return "";
 }
@@ -73,11 +80,11 @@ function parseFeed(xml, feedMeta) {
     const link = getLink(block);
     if (!title || !link || !/^https?:\/\//i.test(link)) continue;
 
+    const rawContent = getTag(block, "content:encoded") || getTag(block, "content");
     const rawDesc =
       getTag(block, "description") ||
       getTag(block, "summary") ||
-      getTag(block, "content:encoded") ||
-      getTag(block, "content");
+      rawContent;
     let excerpt = stripHtml(rawDesc);
     if (excerpt.length > 200) excerpt = excerpt.slice(0, 197).replace(/\s+\S*$/, "") + "...";
 
@@ -87,7 +94,9 @@ function parseFeed(xml, feedMeta) {
       getTag(block, "updated") ||
       getTag(block, "dc:date");
     const ts = Date.parse(decodeEntities(dateRaw)) || 0;
-    const thumb = getThumb(block, rawDesc);
+    // Skip very stale articles (> 14 days old)
+    if (ts > 0 && Date.now() - ts > 14 * 24 * 60 * 60 * 1000) continue;
+    const thumb = getThumb(block, rawDesc, rawContent);
 
     // Filter general BBC/Ars feeds lightly so the newspaper stays AI-focused
     if (feedMeta.source === "BBC News" || feedMeta.source === "Ars Technica") {
