@@ -7,7 +7,7 @@ import { getGateAuthHeaders, subscribeGateAuth } from './utils/gateAuth';
 export const CATALOG_API_URL = '/api/catalog';
 export const MEDIA_JSON_URL = '/media/media.json';
 
-export const CACHE_STORAGE_KEY = 'stream_vault_catalog_cache_v8';
+export const CACHE_STORAGE_KEY = 'stream_vault_catalog_cache_v9';
 export const CACHE_TTL_MS = 60 * 1000; // 60 seconds TTL
 
 export interface HfTreeItem {
@@ -205,7 +205,7 @@ export async function fetchDynamicCatalog(forceBypassCache = false): Promise<HfM
     const catalogRes = await fetchWithTimeout(
       CATALOG_API_URL,
       { headers: getGateAuthHeaders(), cache: 'no-store' },
-      8000
+      15000
     );
     if (catalogRes.ok) {
       const payload = await catalogRes.json();

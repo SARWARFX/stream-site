@@ -56,9 +56,9 @@ export function extractTimestampFromPath(str: string): number {
 
 /**
  * Returns the effective timestamp for any media item, prioritizing:
- * 1. dateModified / modified / uploadDate / timestamp
- * 2. High-precision filename timestamp (capture/creation date embedded in filename)
- * 3. Explicit item.date / item.lastCommit.date
+ * 1. Explicit dateModified / modified / uploadDate / timestamp
+ * 2. Actual upload/commit date (item.date / item.lastCommit.date) so newly uploaded files ALWAYS appear first
+ * 3. Filename timestamp fallback (used when no upload date exists, and as a tiebreaker in compareMediaItemsDescending)
  */
 export function getItemTimestamp(item: {
   date?: number;
@@ -84,17 +84,18 @@ export function getItemTimestamp(item: {
     if (!isNaN(parsed) && parsed > 0) return parsed;
   }
 
-  // Prioritize specific capture/creation date embedded directly in filename
+  // Prefer actual upload/commit timestamp first so newly uploaded files always appear at the top
+  if (item.lastCommit?.date) {
+    const parsed = new Date(item.lastCommit.date).getTime();
+    if (!isNaN(parsed) && parsed > 0) return parsed;
+  }
+  if (item.date && item.date > 0) return item.date;
+
+  // Fallback to capture/creation date embedded directly in filename
   const filename = item.name || item.title || (item.path ? item.path.split('/').pop() : '') || '';
   const fnTime = extractTimestampFromPath(filename);
   if (fnTime > 0) {
     return fnTime;
-  }
-
-  if (item.date && item.date > 0) return item.date;
-  if (item.lastCommit?.date) {
-    const parsed = new Date(item.lastCommit.date).getTime();
-    if (!isNaN(parsed) && parsed > 0) return parsed;
   }
 
   return 0;
