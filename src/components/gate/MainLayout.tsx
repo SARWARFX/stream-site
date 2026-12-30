@@ -1260,8 +1260,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
 
       {/* Floating Search Popover (Apple Light style) */}
       {(showRailSearch || searchState.isActive) && (
-        <div className="fixed right-[54px] top-1/2 -translate-y-1/2 z-40 bg-white/95 backdrop-blur-md border border-black/10 px-3 py-2 flex items-center gap-2 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
+        <div className="fixed right-[54px] top-1/2 -translate-y-1/2 z-40 bg-white/95 backdrop-blur-md border border-black/10 rounded-[10px] px-3 py-1.5 flex items-center gap-2 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
           <CyberSearchBar
+            autoExpand
             onSearch={(q) => {
               setShowRailSearch(false);
               handleWebImageSearch(q);
@@ -1278,7 +1279,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
               setShowRailSearch(false);
               if (searchState.isActive) handleClearSearch();
             }}
-            className="text-[#6e6e73] hover:text-[#1d1d1f] text-xs bg-transparent border-0 p-1 cursor-pointer"
+            className="text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold bg-transparent border-0 p-1 cursor-pointer"
             title="Close Search"
             aria-label="Close Search"
           >

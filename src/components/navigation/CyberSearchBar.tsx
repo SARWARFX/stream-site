@@ -5,6 +5,7 @@ interface CyberSearchBarProps {
   onClear?: () => void;
   isLoading?: boolean;
   className?: string;
+  autoExpand?: boolean;
 }
 
 export const CyberSearchBar: React.FC<CyberSearchBarProps> = ({
@@ -12,10 +13,18 @@ export const CyberSearchBar: React.FC<CyberSearchBarProps> = ({
   onClear,
   isLoading = false,
   className = '',
+  autoExpand = false,
 }) => {
   const [query, setQuery] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
+  const [isFocused, setIsFocused] = useState(autoExpand);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (autoExpand) {
+      const t = window.setTimeout(() => inputRef.current?.focus(), 40);
+      return () => window.clearTimeout(t);
+    }
+  }, [autoExpand]);
 
   // Global '/' keyboard listener
   useEffect(() => {
@@ -70,35 +79,32 @@ export const CyberSearchBar: React.FC<CyberSearchBarProps> = ({
     }
   };
 
+  const expanded = autoExpand || isFocused || Boolean(query);
+
   return (
     <form
       onSubmit={handleSubmit}
       onClick={() => inputRef.current?.focus()}
-      className={`group font-firjar shrink-0 relative flex items-center h-[32px] bg-transparent transition-all duration-200 select-none border-0 outline-none ring-0 ${
-        isFocused || query
-          ? 'w-36 xs:w-44 sm:w-64 max-w-[calc(100vw-215px)] gap-1.5 sm:gap-2 cursor-text'
+      className={`group shrink-0 relative flex items-center h-[32px] bg-transparent transition-all duration-200 select-none border-0 outline-none ring-0 ${
+        expanded
+          ? 'w-48 sm:w-64 max-w-[calc(100vw-130px)] gap-2 cursor-text'
           : 'w-5 gap-0 cursor-pointer'
       } ${className}`}
-      style={{
-        borderRadius: 0,
-        fontFamily: "'Firjar', 'Science Gothic', sans-serif !important",
-        background: 'transparent',
-      }}
       title="Search (/)"
     >
-      {/* Search Reticle / Lens Icon matching website's cyan & slate telemetry color scheme */}
+      {/* Search Icon (Apple Light) */}
       <svg
-        className={`w-3.5 h-3.5 shrink-0 transition-colors duration-200 ${
+        className={`w-4 h-4 shrink-0 transition-colors duration-200 ${
           isLoading
-            ? 'text-[#38bdf8] animate-pulse drop-shadow-[0_0_6px_#38bdf8]'
+            ? 'text-[#0071e3] animate-pulse'
             : isFocused || query
-            ? 'text-[#38bdf8] drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]'
-            : 'text-[#64748b] group-hover:text-[#38bdf8]'
+            ? 'text-[#0071e3]'
+            : 'text-[#6e6e73] group-hover:text-[#1d1d1f]'
         }`}
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -106,44 +112,27 @@ export const CyberSearchBar: React.FC<CyberSearchBarProps> = ({
         <line x1="21" y1="21" x2="16.65" y2="16.65" />
       </svg>
 
-      {/* Input Field with MiniGraphs (Firjar) font */}
+      {/* Input Field (dark Apple Light text on white background) */}
       <input
         ref={inputRef}
         type="text"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
-          if (!e.target.value) {
+          if (!e.target.value && !autoExpand) {
             onClear?.();
           }
         }}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         onKeyDown={handleKeyDown}
-        placeholder="Search"
+        placeholder="Search..."
         autoComplete="off"
         spellCheck="false"
-        className={`font-firjar bg-transparent text-[14px] sm:text-[15.5px] font-medium text-white placeholder:text-[#64748b] group-hover:placeholder:text-white/60 tracking-normal outline-none border-none p-0 focus:ring-0 transition-all duration-200 ${
-          isFocused || query ? 'w-full opacity-100 pointer-events-auto' : 'w-0 opacity-0 pointer-events-none'
+        className={`bg-transparent text-[14px] font-medium text-[#1d1d1f] placeholder:text-[#86868b] tracking-normal outline-none border-none p-0 focus:ring-0 transition-all duration-200 ${
+          expanded ? 'w-full opacity-100 pointer-events-auto' : 'w-0 opacity-0 pointer-events-none'
         }`}
-        style={{
-          borderRadius: 0,
-          fontFamily: "'Firjar', 'Science Gothic', sans-serif !important",
-        }}
       />
-
-      {/* Clear button when active query exists */}
-      {query && (
-        <button
-          type="button"
-          onClick={handleClear}
-          className="font-firjar text-[#64748b] hover:text-[#ef4444] text-[13px] font-bold shrink-0 p-0.5 bg-transparent border-0 cursor-pointer outline-none transition-colors"
-          title="Clear Search"
-          style={{ borderRadius: 0, fontFamily: "'Firjar', 'Science Gothic', sans-serif !important" }}
-        >
-          ✕
-        </button>
-      )}
     </form>
   );
 };
